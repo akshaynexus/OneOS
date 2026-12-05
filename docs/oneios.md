@@ -1345,7 +1345,7 @@ runtime with xnuhost is staged, this is where every switch ends.**
 4. **One UI's framework.** `vdc volume abort_fuse`, a fresh zygote_next, `ctl.restart netd` (whose own restart
    list starts zygote; `ctl.start zygote` otherwise). First the USB gadget and adbd go back to One UI's where they differ (`usb:` lines; "USB and adb during a session").
 5. **Gate C.** system_server starts within 60 s; one that dies while it starts is followed to the framework's
-   next one (one restart), which must stay until user 0 is unlocked and 20 s more, within 180 s.
+   next one (one restart within 10 s), which must stay until user 0 is unlocked and 20 s more, within 180 s.
 
 **Every step has a time limit of its own** (0.4.81), kept by the return's guard, a process of its own: 90 s to
 stop the session, 45 s for Gate A, **75 s for Gate B**, 45 s to start One UI's zygote, 290 s for Gate C (its

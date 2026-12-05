@@ -1026,9 +1026,14 @@ while :; do
     if [ "$(cat "$P/$ss/comm" 2>/dev/null)" != system_server ]; then
         # One UI's framework restarts a system_server that a vendor service kills while it starts; the next one
         # can be the stable one (the A55's first, 2026-12-05). Follow it; a loop of deaths is still a reboot.
-        new=$(pidof system_server 2>/dev/null)
-        case "$new" in *" "*) new="" ;; esac
-        [ -n "$new" ] && [ "$new" != "$ss" ] || failsafe "One UI's system_server $ss died after ${t}s (now ${new:-none})"
+        new=""; n=0
+        while [ $n -lt 20 ]; do
+            new=$(pidof system_server 2>/dev/null)
+            case "$new" in *" "*) new="" ;; esac
+            [ -n "$new" ] && [ "$new" != "$ss" ] && break
+            new=""; n=$((n + 1)); sleep 0.5
+        done
+        [ -n "$new" ] || failsafe "One UI's system_server $ss died after ${t}s (none in 10 s)"
         deaths=$((deaths + 1))
         [ $deaths -lt 2 ] || failsafe "One UI's system_server died $deaths times (last $ss, now $new)"
         say "One UI's system_server $ss died after ${t}s; the framework restarted it as $new (${deaths} of 2)"

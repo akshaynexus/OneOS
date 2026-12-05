@@ -3499,6 +3499,20 @@ class OneiosScriptTest {
         assertTrue(f.returnLog, f.returnLog.contains("the framework restarted it as $next (1 of 2)"))
     }
 
+    /** A system_server that dies with no replacement in 10 s is still a reboot. */
+    @Test
+    fun aSystemServerThatDiesForGoodIsAReboot() = each { f ->
+        f.phone()
+        val p = f.start("oneios_return.sh", "manual", log = "log/return")
+        await("the first system_server") { f.returnLog.contains("One UI's system_server") }
+        val old = f.lines("pids/system_server").first().toInt()
+        f.file("pids/system_server").delete()
+        f.ends(old)
+        assertTrue("the return did not end:\n${f.returnLog}", p.waitFor(120, TimeUnit.SECONDS))
+        assertEquals(f.returnLog, 1, p.exitValue())
+        f.assertFailsafe("One UI's system_server $old died after", frameworkStarted = true)
+    }
+
     @Test
     fun aUserThatNeverUnlocksIsAReboot() = failsafe("user 0 not unlocked within 180 s", frameworkStarted = true) { f -> f.behave("locked") }
 
