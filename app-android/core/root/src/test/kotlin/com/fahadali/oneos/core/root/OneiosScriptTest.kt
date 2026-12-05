@@ -3484,7 +3484,7 @@ class OneiosScriptTest {
     /** A system_server that One UI's framework restarts while it starts is followed, not a reboot (the A55, 2026-12-05). */
     @Test
     fun aSystemServerThatOneUiRestartsIsFollowed() = each { f ->
-        f.phone()
+        f.phone(scale = 10)
         val p = f.start("oneios_return.sh", "manual", log = "log/return")
         await("the first system_server") { f.returnLog.contains("One UI's system_server") }
         val old = f.lines("pids/system_server").first().toInt()
@@ -3502,7 +3502,7 @@ class OneiosScriptTest {
     /** A system_server that dies with no replacement in 10 s is still a reboot. */
     @Test
     fun aSystemServerThatDiesForGoodIsAReboot() = each { f ->
-        f.phone()
+        f.phone(scale = 10)
         val p = f.start("oneios_return.sh", "manual", log = "log/return")
         await("the first system_server") { f.returnLog.contains("One UI's system_server") }
         val old = f.lines("pids/system_server").first().toInt()
