@@ -81,7 +81,7 @@ object OneiosFlow {
         val imageRecord: OneiosStaged? = null,
         /**
          * The phone row's name for a phone that takes the system but is not the one it is mainly tested on (the
-         * Galaxy A56: "Galaxy A56, iOS 16.5, untested there"); null: the Galaxy S24 Ultra's row, as before.
+         * Galaxy A56: "Galaxy A56, iOS 16.5, untested there"; the A55 the same); null: the Galaxy S24 Ultra's row, as before.
          */
         val phone: String? = null,
     )

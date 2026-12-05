@@ -300,7 +300,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
 
     /**
      * The image Make iOS image makes on this phone by default (the recommended one): iOS 16.5 (20F66) on the Galaxy
-     * A56, iOS 27.0.1 everywhere else. The last [offered] read's when there is one; else from Android's own model,
+     * A56 and A55, iOS 27.0.1 everywhere else. The last [offered] read's when there is one; else from Android's own model,
      * device and chip ids (cheap, for the confirm dialog on the main thread). Make iOS image's run resolves it again
      * ([phoneProfile]).
      */
@@ -308,7 +308,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
 
     /**
      * Every image Make iOS image offers on this phone, the recommended one first ([OneiosImageChoice.choicesOf]): iOS
-     * 27.0.1 (24A446), tested, and iOS 27.2.1 (24B156), not booted yet, on every phone but the A56; iOS 16.5 there.
+     * 27.0.1 (24A446), tested, and iOS 27.2.1 (24B156), not booted yet, on every phone but the A56 and A55; iOS 16.5 there.
      */
     fun imageChoices(): List<OneiosImageChoice> =
         OneiosImageChoice.choicesOf(choiceProfile ?: Profiles.resolve(android.os.Build.MODEL.orEmpty(), android.os.Build.DEVICE.orEmpty(), android.os.Build.SOC_MODEL.orEmpty()).profile)

@@ -1817,30 +1817,45 @@ class OneiosScriptTest {
             assertTrue(sh, warned(sh, "SM-A566B", device = "a56x", soc = "s5e8865"))
             assertTrue(sh, warned(sh, "SM-A566B", device = "a57x", soc = "s5e8855"))
             assertFalse(sh, output(sh, "SM-A576B", "a57x", "s5e8865").contains("Galaxy A56 path"))
-            assertFalse(sh, output(sh, "SM-S928B", "e3q", "SM8650").contains("A56"))
+            // The Galaxy A55 (SM-A556, a55x, s5e8845; docs/a55.md): its own path's lines (iOS 16.5, 2D, untested on an
+            // A55), not the A56's and not the S24-only warning. The same model on another chip or codename is warned.
+            for (m in listOf("SM-A556B", "SM-A556E")) {
+                val a55 = output(sh, m, "a55x", "s5e8845")
+                assertTrue(a55, a55.contains("Galaxy A55 path: this phone is $m (a55x, s5e8845): iOS 16.5 (20F66)"))
+                assertTrue(a55, a55.contains("WARNING: this path has not run on a Galaxy A55 yet (untested): it is 2D only (gpu=2d)"))
+                assertFalse(a55, a55.contains("WARNING: OneiOS is mainly tested"))
+                assertFalse(a55, a55.contains("Galaxy A56 path"))
+                assertFalse(a55, a55.contains(s26))
+            }
+            assertTrue(sh, warned(sh, "SM-A556B", device = "a55x", soc = "s5e8855"))
+            assertTrue(sh, warned(sh, "SM-A556B", device = "a56x", soc = "s5e8845"))
+            assertFalse(sh, output(sh, "SM-A576B", "a57x", "s5e8865").contains("Galaxy A55 path"))
+            assertFalse(sh, output(sh, "SM-S928B", "e3q", "SM8650").contains("A55"))
         }
     }
 
     /**
      * On the Galaxy A56 a staged image that is not iOS 16.5 (20F66) is warned, never refused (the owner's 2026-11-16
-     * rule): iOS 27 has no GPU path there. The check runs as written in the script, after the stage checks (which
-     * read I_BUILD); on the S24 Ultra (A56=0) it prints nothing, whatever the image.
+     * rule): iOS 27 has no GPU path on both. The check runs as written in the script, after the stage checks (which
+     * read I_BUILD); on every other phone (A55=0, A56=0) it prints nothing, whatever the image.
      */
     @Test
-    fun theA56WarnsAnImageThatIsNotIos165() {
+    fun theA56AndA55WarnAnImageThatIsNotIos165() {
         val lines = switchScript.readLines()
         val stage = lines.indexOf("stage_checks")
         assertTrue(lines[stage - 1].startsWith("# The stage first"))
-        val from = lines.indexOfFirst { it == "if [ \"\$A56\" = 1 ] && [ \"\$I_BUILD\" != 20F66 ]; then" }
+        val from = lines.indexOfFirst { it == "A165_NAME=\"\"" }
         val to = (from until lines.size).first { lines[it] == "fi" }
         assertTrue("$stage $from", stage > 0 && from > stage && to > from)
-        // Nothing but echo lines inside: a warning, no refuse, no exit.
-        val body = lines.subList(from + 1, to)
+        // Nothing but echo lines inside the if: a warning, no refuse, no exit.
+        val body = lines.subList(lines.indexOfFirst { it.startsWith("if [ -n \"\$A165_NAME\"") } + 1, to)
         assertTrue(body.toString(), body.all { it.trimStart().startsWith("echo \"WARNING: ") })
         val check = lines.subList(from, to + 1).joinToString("\n")
-        fun output(sh: String, a56: String, build: String): String {
+        fun output(sh: String, a55: String, a56: String, build: String): String {
             val pb = ProcessBuilder(sh, "-c", "$check\necho done").redirectErrorStream(true)
-            pb.environment().putAll(mapOf("A56" to a56, "I_BUILD" to build, "I_VERSION" to if (build == "20F66") "16.5" else "27.0.1"))
+            pb.environment().putAll(
+                mapOf("A55" to a55, "A56" to a56, "I_BUILD" to build, "I_VERSION" to if (build == "20F66") "16.5" else "27.0.1"),
+            )
             val p = pb.start()
             val out = p.inputStream.readBytes().toString(Charsets.UTF_8)
             assertTrue(p.waitFor(30, TimeUnit.SECONDS))
@@ -1848,12 +1863,18 @@ class OneiosScriptTest {
             return out
         }
         for (sh in shells) {
-            val warned = output(sh, "1", "24A446")
-            assertTrue(warned, warned.contains("WARNING: the staged image is iOS 27.0.1 (24A446), not iOS 16.5 (20F66): iOS 27 has no GPU"))
-            assertTrue(warned, warned.endsWith("done\n"))
-            assertEquals(sh, "done\n", output(sh, "1", "20F66"))
-            assertEquals(sh, "done\n", output(sh, "0", "24A446"))
-            assertEquals(sh, "done\n", output(sh, "0", "20F66"))
+            for ((a55, a56, name) in listOf(
+                Triple("1", "0", "the Galaxy A55"),
+                Triple("0", "1", "the Galaxy A56"),
+            )) {
+                val warned = output(sh, a55, a56, "24A446")
+                assertTrue(warned, warned.contains("WARNING: the staged image is iOS 27.0.1 (24A446), not iOS 16.5 (20F66): iOS 27 has no GPU"))
+                assertTrue(warned, warned.contains("WARNING: path on $name, so it may not draw."))
+                assertTrue(warned, warned.endsWith("done\n"))
+                assertEquals(sh, "done\n", output(sh, a55, a56, "20F66"))
+            }
+            assertEquals(sh, "done\n", output(sh, "0", "0", "24A446"))
+            assertEquals(sh, "done\n", output(sh, "0", "0", "20F66"))
         }
     }
 
@@ -1875,12 +1896,14 @@ class OneiosScriptTest {
         ))
         assertEquals(1, Regex("""exec "\${'$'}@"""").findAll(inner).count())
         assertFalse(inner.contains("A56") || inner.contains("a56"))
-        // A56 is read only by the device lines and the image warning, both in the preflight.
+        // A56 and A55 are read only by the device lines and the image warning, both in the preflight.
         val code = code(switchScript)
-        val uses = code.withIndex().filter { "\$A56" in it.value }.map { it.index }
-        val session = code.indexOfFirst { it.contains("echo \"=== [1/5]") }
-        assertEquals(2, uses.size)
-        assertTrue(uses.toString(), uses.all { it < session })
+        for (phone in listOf("\$A56", "\$A55")) {
+            val uses = code.withIndex().filter { phone in it.value }.map { it.index }
+            val session = code.indexOfFirst { it.contains("echo \"=== [1/5]") }
+            assertEquals(phone, 2, uses.size)
+            assertTrue(uses.toString(), uses.all { it < session })
+        }
         // No A56-only xnuhost argument of the other fork (OneiOS docs/a56-oneos-fork.md section 1).
         for (never in listOf("--display shm", "--gpu 2d", "--ram 4096M", "ONEIOS_AMDGPU_RENDER_NODE")) {
             assertFalse(never, code.joinToString("\n").contains(never))

@@ -113,8 +113,8 @@ object OneiosTool {
      * members from Apple itself (by range requests, resumable), decrypts the AEA images (the key from Apple's key
      * service), copies `/private/var` with its own APFS reader, runs the root tweaks, packs the seed, decodes Apple's
      * kernelcache and prelinks the staged runtime's `kernel/xnu.macho` with the pairing files in `kb/`. `profile`: the
-     * runtime's [IPSW_PROFILE] by default, as the kernel update's `fetch` sends it; the Galaxy A56's
-     * [OneiosImageChoice.IOS_16_5_A56] and iOS 27.2.1's [OneiosImageChoice.IOS_27_2] name their own. A released runtime
+     * runtime's [IPSW_PROFILE] by default, as the kernel update's `fetch` sends it; the Galaxy A56's and A55's
+     * [OneiosImageChoice.IOS_16_5] and iOS 27.2.1's [OneiosImageChoice.IOS_27_2] name their own. A released runtime
      * packs every profile of OneiOS's `profiles/` (v0.1.16: five, two of them host profiles), and a tool up to v0.1.16
      * refuses a request without `profile` there (`usage`, "holds 5 profiles: give \"profile\"", OneiOS issue 75: every
      * Make iOS image stopped with "OneOS and the runtime don't agree"). The keys it takes from the stage when not sent:
@@ -388,12 +388,14 @@ data class OneiosImageChoice(
         )
 
         /**
-         * iOS 16.5 (20F66) from Apple's iPhone X IPSW, for the Galaxy A56 (OneiOS issue 73; the runtime's
-         * `lib/profiles/ios-16.5-a56.toml`): its 11 members are 5,825,842,914 bytes, its `need_gib` is 20 (the
-         * members and the OS image's raw APFS image), and with the seed's tree and tar, kernel.kc and the hash lists
-         * the peak is about 24 GiB. Untested on an A56.
+         * iOS 16.5 (20F66) from Apple's iPhone X IPSW, for the Galaxy A56 (OneiOS issue 73) and the Galaxy A55
+         * (docs/a55.md): one profile, because the set is Apple's iPhone X restore file and the host phone does not
+         * change it (the runtime's `lib/profiles/ios-16.5-a56.toml`, named for the A56 where it was first made). Its
+         * 11 members are 5,825,842,914 bytes, its `need_gib` is 20 (the members and the OS image's raw APFS image),
+         * and with the seed's tree and tar, kernel.kc and the hash lists the peak is about 24 GiB. Untested on an A56
+         * or an A55.
          */
-        val IOS_16_5_A56 = OneiosImageChoice(
+        val IOS_16_5 = OneiosImageChoice(
             "runtime/lib/profiles/ios-16.5-a56.toml", "16.5", "20F66", 5_825_842_914L, 24L shl 30,
         )
 
@@ -414,13 +416,13 @@ data class OneiosImageChoice(
         val IOS_27_BUILDS: List<OneiosImageChoice> = listOf(IOS_27, IOS_27_2)
 
         /**
-         * What Make iOS image offers on a phone, the recommended one first: the Galaxy A56 only iOS 16.5; every other
-         * phone (or none known) iOS 27.0.1 (24A446), tested, then iOS 27.2.1 (24B156), not booted yet.
+         * What Make iOS image offers on a phone, the recommended one first: the Galaxy A56 and A55 only iOS 16.5;
+         * every other phone (or none known) iOS 27.0.1 (24A446), tested, then iOS 27.2.1 (24B156), not booted yet.
          */
         fun choicesOf(profile: PhoneProfile?): List<OneiosImageChoice> =
-            if (profile?.id == Profiles.ID_A56) listOf(IOS_16_5_A56) else IOS_27_BUILDS
+            if (profile?.id == Profiles.ID_A56 || profile?.id == Profiles.ID_A55) listOf(IOS_16_5) else IOS_27_BUILDS
 
-        /** The phone's recommended choice ([choicesOf]'s first): iOS 16.5 on the A56, iOS 27.0.1 everywhere else, as before. */
+        /** The phone's recommended choice ([choicesOf]'s first): iOS 16.5 on the A56 and A55, iOS 27.0.1 everywhere else, as before. */
         fun of(profile: PhoneProfile?): OneiosImageChoice = choicesOf(profile).first()
 
         /** The phone's choice of [build] (the user's pick); the recommended one when it offers no such build. */
@@ -429,11 +431,11 @@ data class OneiosImageChoice(
 
         /**
          * The Apple build whose kexts a staged image set's kernel.kc is prelinked with: the image's own build, except
-         * the A56's iOS 16.5 (20F66), whose kernel.kc is OneiOS's XNU with the iPhone18,2 24A446 kexts
+         * the A56's and A55's iOS 16.5 (20F66), whose kernel.kc is OneiOS's XNU with the iPhone18,2 24A446 kexts
          * (`ios-16.5-a56.toml`; [needsKernelcache]). Update the kernel compares this, not the image's build, with the
          * prelink inputs' build: on the A56 it refused "the staged image set is 20F66" (OneiOS issue 73, 2026-11-24).
          */
-        fun kernelBuildOf(imageBuild: String): String = if (imageBuild == IOS_16_5_A56.build) IOS_27.build else imageBuild
+        fun kernelBuildOf(imageBuild: String): String = if (imageBuild == IOS_16_5.build) IOS_27.build else imageBuild
 
         private val BUILD = Regex("^[0-9A-Z]{3,20}$")
 
@@ -449,7 +451,7 @@ data class OneiosImageChoice(
         fun ipswProfileOf(kernelBuild: String): String? = IOS_27_BUILDS.firstOrNull { it.build == kernelBuild }?.profile
 
         /** The choice that makes [build] ("iOS 27.2.1 (24B156)" for 24B156); null for a build the app does not make. */
-        fun ofBuild(build: String?): OneiosImageChoice? = (IOS_27_BUILDS + IOS_16_5_A56).firstOrNull { it.build == build }
+        fun ofBuild(build: String?): OneiosImageChoice? = (IOS_27_BUILDS + IOS_16_5).firstOrNull { it.build == build }
     }
 }
 

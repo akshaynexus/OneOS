@@ -1628,18 +1628,27 @@ command -v sha256sum >/dev/null 2>&1 || refuse "no sha256sum"
 # Mainly tested on: the Galaxy S24 Ultra (docs/oneios.md, "Scope"): e3q on an
 # SM8650, the SM-S928 models. The owner (2026-11-16): another phone may try it,
 # told what to expect; nothing here refuses one any more. The Galaxy A56
-# (SM-A566 models, a56x on an s5e8855; docs/oneios.md, "Galaxy A56") has a path
-# of its own: iOS 16.5 (20F66), OneiOS's galaxy-a56 host row. Untested on an A56.
+# (SM-A566 models, a56x on an s5e8855; docs/oneios.md, "Galaxy A56") and the
+# Galaxy A55 (SM-A556 models, a55x on an s5e8845; docs/a55.md) each have a path
+# of their own: iOS 16.5 (20F66), OneiOS's galaxy-a56 / galaxy-a55 host row (the
+# A55's 2D first). Untested on both.
 P_MODEL=$(getprop ro.product.model)
 P_DEVICE=$(getprop ro.product.device)
 P_SOC=$(getprop ro.soc.model)
 S24U=0
 case "$P_MODEL" in SM-S928*) ;; *) S24U=1 ;; esac
 [ "$P_DEVICE" = e3q ] && [ "$P_SOC" = SM8650 ] || S24U=1
+A55=0
+case "$P_MODEL" in SM-A556*) A55=1 ;; esac
+[ "$P_DEVICE" = a55x ] && [ "$P_SOC" = s5e8845 ] || A55=0
 A56=0
 case "$P_MODEL" in SM-A566*) A56=1 ;; esac
 [ "$P_DEVICE" = a56x ] && [ "$P_SOC" = s5e8855 ] || A56=0
-if [ "$A56" = 1 ]; then
+if [ "$A55" = 1 ]; then
+    echo "Galaxy A55 path: this phone is ${P_MODEL} (a55x, s5e8845): iOS 16.5 (20F66), OneiOS's galaxy-a55 host row."
+    echo "WARNING: this path has not run on a Galaxy A55 yet (untested): it is 2D only (gpu=2d), so iOS"
+    echo "WARNING: draws on the CPU. A return that fails restarts the phone into One UI. Going on because you asked."
+elif [ "$A56" = 1 ]; then
     echo "Galaxy A56 path: this phone is ${P_MODEL} (a56x, s5e8855): iOS 16.5 (20F66), OneiOS's galaxy-a56 host row."
     echo "WARNING: this path has not run on a Galaxy A56 yet (untested). iOS 16.5 reached the lock screen there"
     echo "WARNING: only in another fork, and touch did not work there. A return that fails restarts the phone"
@@ -1679,12 +1688,15 @@ fi
 
 # The stage first: without a runtime that has xnuhost, that one line is the answer.
 stage_checks
-# The Galaxy A56: OneiOS has a GPU path there only for iOS 16.5 (20F66, its galaxy-a56
-# host row: gpu=2d). Another image (iOS 27, 24A446) is warned, never refused (the
-# owner's 2026-11-16 rule). Untested on an A56.
-if [ "$A56" = 1 ] && [ "$I_BUILD" != 20F66 ]; then
+# The Galaxy A55 and A56: OneiOS has a path there only for iOS 16.5 (20F66, their
+# galaxy-a55 / galaxy-a56 host rows; the A55's is 2D). Another image (iOS 27, 24A446)
+# is warned, never refused (the owner's 2026-11-16 rule). Untested on both.
+A165_NAME=""
+[ "$A55" = 1 ] && A165_NAME="the Galaxy A55"
+[ "$A56" = 1 ] && A165_NAME="the Galaxy A56"
+if [ -n "$A165_NAME" ] && [ "$I_BUILD" != 20F66 ]; then
     echo "WARNING: the staged image is iOS ${I_VERSION:-?} (${I_BUILD:-?}), not iOS 16.5 (20F66): iOS 27 has no GPU"
-    echo "WARNING: path on the Galaxy A56, so it may not draw. Make iOS image on this phone makes iOS 16.5."
+    echo "WARNING: path on $A165_NAME, so it may not draw. Make iOS image on this phone makes iOS 16.5."
 fi
 
 # Root tools: the root manager's own busybox and resetprop, as oneos_switch.sh.

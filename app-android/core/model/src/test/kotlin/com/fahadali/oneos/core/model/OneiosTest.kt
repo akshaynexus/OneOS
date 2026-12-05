@@ -49,10 +49,10 @@ class OneiosTest {
     // --- Where it is offered ---------------------------------------------------
 
     @Test
-    fun theS24UltraTheS25sTheS26sAndTheA56AreOfferedOnlyTheS24UltraIsTested() {
+    fun theS24UltraTheS25sTheS26sTheA56AndA55AreOfferedOnlyTheS24UltraIsTested() {
         val offered = setOf(
             Profiles.ID_S_ULTRA_8650, Profiles.ID_S_ULTRA_8750, Profiles.ID_S_PLUS_8750, Profiles.ID_S_8750, Profiles.ID_S_8550, Profiles.ID_S_ULTRA_8850,
-            Profiles.ID_S_8850, Profiles.ID_S_8850_JP, Profiles.ID_S_9965, Profiles.ID_A56,
+            Profiles.ID_S_8850, Profiles.ID_S_8850_JP, Profiles.ID_S_9965, Profiles.ID_A56, Profiles.ID_A55,
         )
         for (p in Profiles.BUILT_IN) {
             assertEquals(p.id, p.id in offered, OneiosSystem.offeredOn(p))
@@ -89,6 +89,10 @@ class OneiosTest {
         // The Galaxy A56 (OneiOS issue 73): offered, with iOS 16.5; untested on an A56.
         assertTrue(OneiosSystem.offeredOn("SM-A566B", "a56x", "s5e8855"))
         assertFalse(OneiosSystem.testedOn(Profiles.resolve("SM-A566B", "a56x", "s5e8855").profile))
+        // The Galaxy A55 (docs/a55.md): offered, with iOS 16.5 too; untested on an A55.
+        assertTrue(OneiosSystem.offeredOn("SM-A556B", "a55x", "s5e8845"))
+        assertTrue(OneiosSystem.offeredOn("SM-A556E", "a55x", "s5e8845"))
+        assertFalse(OneiosSystem.testedOn(Profiles.resolve("SM-A556B", "a55x", "s5e8845").profile))
         // The same model number on another chip or codename is not that phone.
         assertFalse(OneiosSystem.offeredOn("SM-S928B", "e3s", "s5e9945"))
         assertFalse(OneiosSystem.offeredOn("SM-S938B", "pa3q", "SM8650"))
@@ -183,6 +187,31 @@ class OneiosTest {
         // Another phone: warned as before, without the A56's note.
         assertFalse(OneiosSystem.gate(Profiles.F8U, ticked = true).detail.contains("A56"))
         assertFalse(OneiosSystem.gate(Profiles.S_ULTRA_8650, ticked = false).detail.contains("A56"))
+    }
+
+    /**
+     * The Galaxy A55 (SM-A556, a55x, s5e8845; docs/a55.md): offered, but not the phone it is tested on, so the gate
+     * warns it with its note (iOS 16.5, not iOS 27; 2D first; untested on an A55) until the not-this-phone tick, as
+     * any other phone. The A55's note is its own, not the A56's.
+     */
+    @Test
+    fun theA55IsOfferedAndWarnedWithItsNote() {
+        val a55 = Profiles.resolve("SM-A556B", "a55x", "s5e8845").profile
+        assertEquals(Profiles.ID_A55, a55?.id)
+        val g = OneiosSystem.gate(a55, ticked = true)
+        assertEquals(Level.WARN, g.level)
+        assertEquals(OneiosSystem.R_NOT_THIS_PHONE, g.reason)
+        assertTrue(g.detail, g.detail.contains("this phone is the Galaxy A55"))
+        val note = OneiosSystem.NOT_THIS_PHONE_NOTES.getValue(Profiles.ID_A55)
+        assertTrue(g.detail, g.detail.endsWith(note))
+        for (words in listOf("iOS 16.5 (20F66), not iOS 27", "720x1560 @2x, 60 Hz, 2D first", "has not run on an A55 yet", "gpu=2d", "restarts the phone into One UI")) {
+            assertTrue(words, note.contains(words))
+        }
+        assertEquals(Level.WARN, OneiosSystem.gate(a55, ticked = false).level)
+        assertEquals(Level.OK, OneiosSystem.gate(a55, ticked = false, notThisPhoneTicked = true).level)
+        // The A55's note does not speak for the A56, and the A56's does not speak for the A55.
+        assertFalse(note.contains("Musicalista/OneiOS-A56"))
+        assertFalse(OneiosSystem.NOT_THIS_PHONE_NOTES.getValue(Profiles.ID_A56).contains("A55"))
     }
 
     /** The Galaxy S26 (base): each of its three profiles is warned with the S26 note, makes iOS 27, and OK once ticked. */
@@ -289,16 +318,20 @@ class OneiosTest {
     }
 
     /**
-     * Which image a phone makes (docs/oneios.md, "Galaxy A56"): the A56 iOS 16.5 (20F66) from the runtime's
-     * ios-16.5-a56.toml, with its download and room; every other phone, and an unknown one, exactly today's iOS 27
-     * values. Only the A56's needs Apple's 24A446 kernelcache first.
+     * Which image a phone makes (docs/oneios.md, "Galaxy A56"): the A56 and the A55 make iOS 16.5 (20F66) from the
+     * runtime's ios-16.5-a56.toml, with its download and room; every other phone, and an unknown one, exactly today's
+     * iOS 27 values. Only the 16.5 set needs Apple's 24A446 kernelcache first.
      */
     @Test
-    fun theA56MakesIos165AndEveryOtherPhoneIos27() {
+    fun theA56AndA55MakeIos165AndEveryOtherPhoneIos27() {
         val a56 = OneiosImageChoice.of(Profiles.resolve("SM-A566B", "a56x", "s5e8855").profile)
         assertEquals(OneiosImageChoice("runtime/lib/profiles/ios-16.5-a56.toml", "16.5", "20F66", 5_825_842_914L, 24L shl 30), a56)
         assertTrue(a56.needsKernelcache)
-        for (p in Profiles.BUILT_IN.filter { it.id != Profiles.ID_A56 } + listOf(null)) {
+        // The A55 makes the same set: the profile is Apple's iPhone X restore file, which the host phone does not change.
+        val a55 = OneiosImageChoice.of(Profiles.resolve("SM-A556B", "a55x", "s5e8845").profile)
+        assertEquals(a56, a55)
+        assertEquals(listOf(a56), OneiosImageChoice.choicesOf(Profiles.resolve("SM-A556E", "a55x", "s5e8845").profile))
+        for (p in Profiles.BUILT_IN.filter { it.id != Profiles.ID_A56 && it.id != Profiles.ID_A55 } + listOf(null)) {
             val c = OneiosImageChoice.of(p)
             assertEquals(p?.id, OneiosImageChoice.IOS_27, c)
             assertFalse(p?.id, c.needsKernelcache)
@@ -851,7 +884,7 @@ class OneiosTest {
         assertEquals("iOS 27.2.1", OneiosSystem.shortName("27.2.1"))
         assertEquals("iOS 16.5", OneiosSystem.shortName("16.5"))
         assertEquals("iOS 16.5", OneiosSystem.shortName("16.5.1"))
-        assertEquals("iOS 16.5 (OneiOS)", OneiosSystem.name(OneiosImageChoice.IOS_16_5_A56.version))
+        assertEquals("iOS 16.5 (OneiOS)", OneiosSystem.name(OneiosImageChoice.IOS_16_5.version))
         assertEquals("iOS 27.0.1 (OneiOS)", OneiosSystem.name(OneiosImageChoice.IOS_27.version))
         assertEquals("iOS 27.2.1 (OneiOS)", OneiosSystem.name(OneiosImageChoice.IOS_27_2.version))
         assertEquals(OneiosSystem.NAME, OneiosSystem.name(null))
@@ -863,14 +896,15 @@ class OneiosTest {
     }
 
     /**
-     * Make iOS image offers both iOS 27 builds on every phone but the A56 (OneOS, 2026-11-25): iOS 27.0.1 (24A446),
-     * tested, first and the default; iOS 27.2.1 (24B156), not booted yet, second; each with the download and room its
-     * profile gives (profiles/ios-27.2.1-iPhone18,2.toml: 13 members, 11,718,249,424 bytes = 10.91 GiB, need_gib 32;
-     * 24A446's 10.59 GiB and need_gib 30). The A56 makes only iOS 16.5. The pick is what make-image builds.
+     * Make iOS image offers both iOS 27 builds on every phone but the A56 and A55 (OneOS, 2026-11-25; A55,
+     * docs/a55.md): iOS 27.0.1 (24A446), tested, first and the default; iOS 27.2.1 (24B156), not booted yet, second;
+     * each with the download and room its profile gives (profiles/ios-27.2.1-iPhone18,2.toml: 13 members,
+     * 11,718,249,424 bytes = 10.91 GiB, need_gib 32; 24A446's 10.59 GiB and need_gib 30). The A56 and A55 make only
+     * iOS 16.5. The pick is what make-image builds.
      */
     @Test
     fun everyIos27PhoneOffersBothBuildsTheTestedOneFirst() {
-        for (p in Profiles.BUILT_IN.filter { it.id != Profiles.ID_A56 } + listOf(null)) {
+        for (p in Profiles.BUILT_IN.filter { it.id != Profiles.ID_A56 && it.id != Profiles.ID_A55 } + listOf(null)) {
             assertEquals(p?.id, listOf(OneiosImageChoice.IOS_27, OneiosImageChoice.IOS_27_2), OneiosImageChoice.choicesOf(p))
             assertEquals(p?.id, OneiosImageChoice.IOS_27, OneiosImageChoice.of(p))
             assertEquals(p?.id, OneiosImageChoice.IOS_27_2, OneiosImageChoice.of(p, "24B156"))
@@ -878,11 +912,14 @@ class OneiosTest {
             assertEquals(p?.id, OneiosImageChoice.IOS_27, OneiosImageChoice.of(p, "20F66"))
         }
         val a56 = Profiles.resolve("SM-A566B", "a56x", "s5e8855").profile
-        assertEquals(listOf(OneiosImageChoice.IOS_16_5_A56), OneiosImageChoice.choicesOf(a56))
-        assertEquals(OneiosImageChoice.IOS_16_5_A56, OneiosImageChoice.of(a56, "24B156"))
+        assertEquals(listOf(OneiosImageChoice.IOS_16_5), OneiosImageChoice.choicesOf(a56))
+        assertEquals(OneiosImageChoice.IOS_16_5, OneiosImageChoice.of(a56, "24B156"))
+        val a55 = Profiles.resolve("SM-A556B", "a55x", "s5e8845").profile
+        assertEquals(listOf(OneiosImageChoice.IOS_16_5), OneiosImageChoice.choicesOf(a55))
+        assertEquals(OneiosImageChoice.IOS_16_5, OneiosImageChoice.of(a55, "24B156"))
         assertEquals("iOS 27.0.1 (24A446), tested", OneiosImageChoice.IOS_27.label)
         assertEquals("iOS 27.2.1 (24B156), new: not booted yet", OneiosImageChoice.IOS_27_2.label)
-        assertEquals("iOS 16.5 (20F66)", OneiosImageChoice.IOS_16_5_A56.label)
+        assertEquals("iOS 16.5 (20F66)", OneiosImageChoice.IOS_16_5.label)
         assertEquals(setOf("24B156"), OneiosImageChoice.NOT_BOOTED)
         val r = OneiosImageChoice.IOS_27_2
         assertEquals("runtime/lib/profiles/ios-27.2.1-iPhone18-2.toml", r.profile)
@@ -895,12 +932,12 @@ class OneiosTest {
         assertFalse(r.needsKernelcache)
         assertFalse(r.usesDefaultKernel)
         assertTrue(OneiosImageChoice.IOS_27.usesDefaultKernel)
-        assertTrue(OneiosImageChoice.IOS_16_5_A56.usesDefaultKernel)
+        assertTrue(OneiosImageChoice.IOS_16_5.usesDefaultKernel)
     }
 
     /**
-     * The pairing files by build: `kb` for 24A446 (and the A56's 20F66, whose kernel.kc has the 24A446 kexts), as
-     * before; `kb-24B156` for iOS 27.2.1, and the 27.2.1 profile's kernelcache for its Update the kernel.
+     * The pairing files by build: `kb` for 24A446 (and the A56's and A55's 20F66, whose kernel.kc has the 24A446
+     * kexts), as before; `kb-24B156` for iOS 27.2.1, and the 27.2.1 profile's kernelcache for its Update the kernel.
      */
     @Test
     fun theKbAndTheKernelcacheFollowTheBuild() {
@@ -908,7 +945,7 @@ class OneiosTest {
         assertEquals("kb-24B156", OneiosImageChoice.kbDirOf("24B156"))
         assertTrue(runCatching { OneiosImageChoice.kbDirOf("../x") }.isFailure)
         assertEquals("kb", OneiosImageChoice.IOS_27.kb)
-        assertEquals("kb", OneiosImageChoice.IOS_16_5_A56.kb)
+        assertEquals("kb", OneiosImageChoice.IOS_16_5.kb)
         assertEquals("kb-24B156", OneiosImageChoice.IOS_27_2.kb)
         assertEquals("24B156", OneiosImageChoice.kernelBuildOf("24B156"))
         assertEquals(OneiosTool.IPSW_PROFILE, OneiosImageChoice.ipswProfileOf("24A446"))

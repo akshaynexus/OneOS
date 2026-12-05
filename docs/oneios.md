@@ -78,12 +78,12 @@ OneiosTest.theMakeImageRequestIsTheToolsKeys; OneiOS's serve test
 make_image_takes_the_apps_request_with_the_released_runtimes_profiles sends this request and the earlier one to the
 real tool on v0.1.16's profiles. Not run on the phone.
 
-**The Galaxy A56 path** (2026-11-23, OneiOS issue 73; "The Galaxy A56 (iOS 16.5, untested)" below): a Galaxy A56
-(SM-A566, a56x, s5e8855) gets the iOS card, makes **iOS 16.5 (20F66)** with Make iOS image (not iOS 27) and can
-switch, after the not-this-phone tick with its own note. The Galaxy S24 Ultra's gate, requests and switch command
-line are unchanged. Host tests only (`./gradlew test` on the Linux build laptop: 726, 0 failures; core:model 379,
-core:root 341, core:safety 6; the shell tests under its `/bin/sh`, bash, as it has no dash or busybox): **nothing of
-it has run on an A56**.
+**The Galaxy A56 and A55 paths** (2026-11-23, OneiOS issue 73; A55, docs/a55.md; "The Galaxy A56 and A55 (iOS 16.5,
+untested)" below): a Galaxy A56 (SM-A566, a56x, s5e8855) or a Galaxy A55 (SM-A556, a55x, s5e8845) gets the iOS card,
+makes **iOS 16.5 (20F66)** with Make iOS image (not iOS 27) and can switch, after the not-this-phone tick with its own
+note. The Galaxy S24 Ultra's gate, requests and switch command line are unchanged. Host tests only (`./gradlew test` on
+the Linux build laptop: 726, 0 failures; core:model 379, core:root 341, core:safety 6; the shell tests under its
+`/bin/sh`, bash, as it has no dash or busybox): **nothing of it has run on an A56 or an A55**.
 
 **The iOS screens, redesigned** (2026-11-15, on 0.5.14): the iOS flow now has the Android systems' screens and
 step order (pick, set up, the system's page, the Switch confirm with the ways back, switching, the last session),
@@ -134,7 +134,7 @@ Both are a zstd-compressed tar with a manifest at the top: `runtime.json` or `ma
 
 `OneiosSystem.testedOn` (`core/model/.../Oneios.kt`, `TESTED_PROFILE_IDS`) is true for one profile, `s-ultra-8650`
 (SM-S928, e3q, SM8650), and `oneios_switch.sh` checks the same three properties itself before anything else
-(`OneiosSystem.offeredOn` is true for it, for the Galaxy S25 Ultra, S25+, S25, S26 Ultra and S26, and for the Galaxy A56: below). That is every S24
+(`OneiosSystem.offeredOn` is true for it, for the Galaxy S25 Ultra, S25+, S25, S26 Ultra and S26, and for the Galaxy A56 and A55: below). That is every S24
 Ultra model number, with the same card, gate and switch as the owner's SM-S928B: the US SM-S928U and U1, the
 Canadian SM-S928W (its stock firmware carries the US bootloader `S928USQU...` and vendor model `SM-S928U`, which the
 custom-ROM rule takes since 0.4.89), the Korean SM-S928N and the Chinese SM-S9280 (host-tested: `OneiosTest`,
@@ -209,47 +209,52 @@ session on the SC-51G (Home Screen, Adreno 840 3D, `1080x2340@120`, the return i
 was run here (`OneiosTest.theGalaxyS26IsOfferedAndWarnedWithItsNote`,
 `OneiosScriptTest.theSwitchTakesEveryS24UltraModelAsTheTestedPhone`).
 
-### The Galaxy A56 (iOS 16.5, untested)
+### The Galaxy A56 and A55 (iOS 16.5, untested)
 
-The Galaxy A56 (SM-A566, a56x, s5e8855; profile `a56`; OneiOS issue 73) is **offered but not tested**:
-`OneiosSystem.PROFILE_IDS` has it (the card in Choose a system, the iOS page's setup steps), and
-`OneiosSystem.TESTED_PROFILE_IDS` does not (the S24 Ultra only), so `OneiosSystem.gate` warns it like every other
-phone until the not-this-phone tick. Its note (`NOT_THIS_PHONE_NOTES`, also on the Switch confirm's third box): on the
-Galaxy A56 this app makes and starts iOS 16.5 (20F66), not iOS 27; iOS 16.5 reached the lock screen there only in
-another fork (`Musicalista/OneiOS-A56`), and touch did not work there; this app's A56 path has not run on an A56 yet;
-a return that fails restarts the phone into One UI. The iOS page's phone row says "Galaxy A56, iOS 16.5, untested
-there · root allowed".
+The Galaxy A56 (SM-A566, a56x, s5e8855; profile `a56`; OneiOS issue 73) and the Galaxy A55 (SM-A556, a55x, s5e8845;
+profile `a55`; docs/a55.md) are **offered but not tested**: `OneiosSystem.PROFILE_IDS` has both (the card in Choose a
+system, the iOS page's setup steps), and `OneiosSystem.TESTED_PROFILE_IDS` does not (the S24 Ultra only), so
+`OneiosSystem.gate` warns them like every other phone until the not-this-phone tick. Their notes
+(`NOT_THIS_PHONE_NOTES`, also on the Switch confirm's third box), each its own: on the Galaxy A56 this app makes and
+starts iOS 16.5 (20F66), not iOS 27; iOS 16.5 reached the lock screen there only in another fork
+(`Musicalista/OneiOS-A56`), and touch did not work there; this app's A56 path has not run on an A56 yet. On the Galaxy
+A55 this app makes and starts iOS 16.5 (20F66), not iOS 27, with the `galaxy-a55` host row (720x1560 @2x, 60 Hz, 2D
+first); iOS 16.5 has not run on an A55 yet, and the 3D path is off (`gpu=2d`) because the Xclipse 530 is older than the
+A56's Xclipse 540 the renderer was tested on. A return that fails restarts the phone into One UI. The iOS page's phone
+row says "Galaxy A56, iOS 16.5, untested there · root allowed" (or the A55's).
 
-What it makes (`OneiosImageChoice.of`, `core/model/.../OneiosTool.kt`): on the A56, `IOS_16_5_A56`, the runtime's
+What it makes (`OneiosImageChoice.of`, `core/model/.../OneiosTool.kt`): on the A56 and the A55, `IOS_16_5`, the runtime's
 `lib/profiles/ios-16.5-a56.toml` (iOS 16.5 20F66 from Apple's iPhone X IPSW; 11 members, 5,825,842,914 bytes to
 download; about 24 GiB free room at the peak: the profile's `need_gib` of 20 and the seed, kernel.kc and the lists).
-Every other phone, and a phone with no profile, `IOS_27` by default (or `IOS_27_2` by the user's pick: "iOS 27.2.1 (24B156)" below): exactly `IPSW_PROFILE`, `MAKE_IMAGE_DOWNLOAD_BYTES` and
-`MAKE_IMAGE_ROOM_BYTES`, as before. That profile has no kernelcache member: the set's kernel.kc is OneiOS's XNU
-prelinked with the iPhone18,2 24A446 kexts, so Make iOS image puts Apple's 24A446 kernelcache into `kb/` first
-(step 4b of "Make iOS image (no PC)"). Update the kernel keeps the 27.0.1 profile on every phone.
+The profile is Apple's iPhone X restore file, so one file serves both phones. Every other phone, and a phone with no
+profile, `IOS_27` by default (or `IOS_27_2` by the user's pick: "iOS 27.2.1 (24B156)" below): exactly `IPSW_PROFILE`,
+`MAKE_IMAGE_DOWNLOAD_BYTES` and `MAKE_IMAGE_ROOM_BYTES`, as before. That profile has no kernelcache member: the set's
+kernel.kc is OneiOS's XNU prelinked with the iPhone18,2 24A446 kexts, so Make iOS image puts Apple's 24A446 kernelcache
+into `kb/` first (step 4b of "Make iOS image (no PC)"). Update the kernel keeps the 27.0.1 profile on every phone.
 
-The switch passes **no A56 argument to xnuhost**: OneiOS's xnuhost knows the A56 by its own host table (row
-`galaxy-a56`: `gpu=2d`, panel fallback 1080x2340@120) and reads the 16.5 session settings (boot-args with the 16.5
-shims, text fixups, scale) from the image's `overlay/userland/xnuhost.conf`, which OneiOS's root tweaks write for
-20F66. xnuhost finds `sec_touchscreen` by name; the key readers find Volume Up and Down by name (`getevent -pl`) and
-never grab. The other A56 fork's `--display shm --gpu 2d --width/--height`, `--ram 4096M`, ram sets,
-`ONEIOS_AMDGPU_RENDER_NODE`, renice, governor pinning and 1800 s return timer are not taken (OneiOS
-`docs/a56-oneos-fork.md` section 1). `oneios_switch.sh`'s device check prints the A56 path's lines instead of the
-S24-only warning ("Galaxy A56 path: this phone is SM-A566B (a56x, s5e8855): iOS 16.5 (20F66), OneiOS's galaxy-a56
-host row." and three `WARNING:` lines: untested, the other fork's lock screen without touch, the restart), and after
-the stage checks, on an A56 whose staged image is not 20F66, a warning that iOS 27 has no GPU path there. Both warn;
-neither refuses (the owner's 2026-11-16 rule). `oneios_return.sh`, `oneios_root.sh` and `oneos_root.sh` have no
-S24-only check that would stop an A56.
+The switch passes **no A56 or A55 argument to xnuhost**: OneiOS's xnuhost knows each by its own host table (row
+`galaxy-a56`: `gpu=auto`, panel fallback 1080x2340@120; row `galaxy-a55`: `gpu=2d`, 720x1560@2x at 60 Hz, panel
+fallback 1080x2340@120) and reads the 16.5 session settings (boot-args with the 16.5 shims, text fixups, scale) from
+the image's `overlay/userland/xnuhost.conf`, which OneiOS's root tweaks write for 20F66. xnuhost finds
+`sec_touchscreen` by name; the key readers find Volume Up and Down by name (`getevent -pl`) and never grab. The other
+A56 fork's `--display shm --gpu 2d --width/--height`, `--ram 4096M`, ram sets, `ONEIOS_AMDGPU_RENDER_NODE`, renice,
+governor pinning and 1800 s return timer are not taken (OneiOS `docs/a56-oneos-fork.md` section 1). `oneios_switch.sh`'s
+device check prints each phone's path lines instead of the S24-only warning ("Galaxy A56 path: this phone is SM-A566B
+(a56x, s5e8855): iOS 16.5 (20F66), OneiOS's galaxy-a56 host row." and three `WARNING:` lines; the A55's own with
+"2D only (gpu=2d)"), and after the stage checks, on either phone whose staged image is not 20F66, a warning that iOS 27
+has no GPU path there. Both warn; neither refuses (the owner's 2026-11-16 rule). `oneios_return.sh`, `oneios_root.sh`
+and `oneos_root.sh` have no S24-only check that would stop an A56 or an A55.
 
-**Tested** (host): `OneiosTest.theGalaxyS24UltraAndTheA56AreOfferedOnlyTheS24UltraIsTested`,
-`theA56IsOfferedAndWarnedWithItsNote`, `theA56MakesIos165AndEveryOtherPhoneIos27`; `OneiosPlainTest`;
+**Tested** (host): `OneiosTest.theS24UltraTheS25sTheS26sTheA56AndA55AreOfferedOnlyTheS24UltraIsTested`,
+`theA56IsOfferedAndWarnedWithItsNote`, `theA55IsOfferedAndWarnedWithItsNote`,
+`theA56AndA55MakeIos165AndEveryOtherPhoneIos27`; `OneiosPlainTest`;
 `OneiosFlowTest.thePhoneRowNamesAnOfferedPhoneThatIsNotTheTestedOne`; `OneiosMakeImageTest` (the kernelcache steps
 before `make-image` when it is not cached, none when it is, a decode that is not the pin, a lost network, root's
-`kbcache` refusal, a Stop; the S24 Ultra's choice sends today's requests); `OneiosScriptTest` (the A56's device
-lines, the 20F66 warning run as written, the S24 Ultra's lines and xnuhost's command lines unchanged).
-**Untested on hardware** (nobody here has an A56): the card and the gate on an A56, the whole Make iOS image of
+`kbcache` refusal, a Stop; the S24 Ultra's choice sends today's requests); `OneiosScriptTest` (the A56's and A55's
+device lines, the 20F66 warning run as written, the S24 Ultra's lines and xnuhost's command lines unchanged).
+**Untested on hardware** (nobody here has an A56 or an A55): the card and the gate, the whole Make iOS image of
 16.5 on the phone (the 24A446 kernelcache fetch, the 5.8 GB download, the build, the room), the switch, xnuhost's
-`galaxy-a56` row, the display, touch, the keys, the return in place and its failsafe restart.
+`galaxy-a56` and `galaxy-a55` rows, the display, touch, the keys, the return in place and its failsafe restart.
 
 **The first A56 runs** (issue 73, 2026-11-24, SM-A566E, OneOS 0.5.82 and runtime 0.1.20; three runs, the user's
 session-logs zip and two screenshots): each stopped in the session's namespace before xnuhost started, with
@@ -292,8 +297,8 @@ Android guests' tables, pins or tests know it.
 ### iOS 27.2.1 (24B156): a second build to choose (new, not booted yet)
 
 **Make iOS image offers two iOS 27 builds** (the owner, 2026-11-25) on every phone it offers iOS 27 on (the S24 Ultra
-and every other profile but the Galaxy A56, which stays iOS 16.5 only; `OneiosSystem.PROFILE_IDS`: the S24 Ultra, the
-S25 Ultra, S25+, S25, S26 Ultra, the S26's three profiles and the A56): **"iOS 27.0.1 (24A446), tested"**, first and recommended, and **"iOS
+and every other profile but the Galaxy A56 and A55, which stay iOS 16.5 only; `OneiosSystem.PROFILE_IDS`: the S24 Ultra, the
+S25 Ultra, S25+, S25, S26 Ultra, the S26's three profiles and the A56 and A55): **"iOS 27.0.1 (24A446), tested"**, first and recommended, and **"iOS
 27.2.1 (24B156), new: not booted yet"**, the build Apple signs now. `OneiosImageChoice.choicesOf(profile)`
 (`core/model/.../OneiosTool.kt`) lists them; `IOS_27_2` is the runtime's `lib/profiles/ios-27.2.1-iPhone18-2.toml`
 (OneiOS's `profiles/ios-27.2.1-iPhone18,2.toml`, on OneiOS branch `ios272/base` until it merges), 11,718,249,424
@@ -307,7 +312,7 @@ bytes to download (its 13 members, 10.91 GiB) and about 36 GiB of room at the pe
   this phone's free room, and for 27.2.1 a line that it has not been booted on a phone yet. *Make it* starts
   `OneiosToolJob.run(MAKE_IMAGE, build)`; the pick is kept with the running flow (`oneios-tool` prefs, `build`), so
   the Resume of an interrupted run makes the same build, and the flow's screen says "Make iOS 27.2.1 (24B156)". The
-  A56's single choice skips the list, as before.
+  A56's and A55's single choice skips the list, as before.
 - **What make-image gets** (OneiOS's contract, 2026-11-25): for 24A446 exactly the request of before (no `xnu`, no
   `kb`: the tool's defaults, `runtime.json`'s `kernel.path` and `<stage>/kb`); for 24B156 `profile`
   `<stage>/runtime/lib/profiles/ios-27.2.1-iPhone18-2.toml`, `xnu` `<stage>/runtime/` + that build's
@@ -353,7 +358,7 @@ bytes to download (its 13 members, 10.91 GiB) and about 36 GiB of room at the pe
   there when the other is updated are refused by the tool's pin (`mismatch`) and removed, and the next run starts clean.
 - **The name**: the page title, the Switch button and the switching line name the staged set's whole iOS 27 version,
   "iOS 27.0.1 (OneiOS)", "Switch to iOS 27.2.1" (`OneiosSystem.shortName`; "iOS 27" with no set staged, "iOS 16.5" on
-  the A56, as before); the iOS 27 artwork shows over either iOS 27 set (`OneiosSystem.isIos27`). The switching line
+  the A56 and A55, as before); the iOS 27 artwork shows over either iOS 27 set (`OneiosSystem.isIos27`). The switching line
   reads the last status's image version (the phone's recommended choice before any status).
 - **A fix found on the way**: `OneiosStaged.decode` took a kernel build id of at most 40 characters, but a real one
   has 46 (`xnu-12377.121.6-ios-27.0.1-24A446-16bd44f9d737`), so every runtime record with a kernel decoded to nothing
@@ -640,7 +645,7 @@ session is open*), then:
 - **On this phone**, the one place for the phone's iOS state: while root is asked, what it does and its seconds
   (with **Stop**), or *Waiting to check this phone* while another job runs; what stops the switch in plain words
   (tap it for its fix), or "Ready to switch"; *This phone* only for a phone OneiOS is not tested on (the Galaxy
-  A56) or one root refused; *Runtime* and *iOS image* (their lines as above); *Kernel*: the image's `kernel.kc`
+  A56 or A55) or one root refused; *Runtime* and *iOS image* (their lines as above); *Kernel*: the image's `kernel.kc`
   build id and the runtime's ("unknown" for a set staged before kernel tracking), the kept one before it, the last
   *Check for a newer kernel*; *iOS data* (New: made at the first switch, or Kept); *Last session* (`outcome` of
   `status`: in place, by a restart, by the failsafe with its reason; it opens Session logs).
@@ -671,8 +676,8 @@ tiles, before One UI closes (OneiOS's `oneos/interface.md` section 6, "Getting b
 
 Two boxes, both every time: "I have read how to get back to One UI: Volume Up + Volume Down, both for 3 seconds"
 and the experimental tick. **Switch to iOS 27** is on only with both. On a phone that is not
-the Galaxy S24 Ultra (the A56 included: `OneiosJob.tested`) a third box, the not-this-phone tick, with the phone's
-note when it has one (`OneiosJob.notThisPhoneNote`: the S25s', the S26s', the A56's); **Switch** needs it too. The
+the Galaxy S24 Ultra (the A56 and A55 included: `OneiosJob.tested`) a third box, the not-this-phone tick, with the phone's
+note when it has one (`OneiosJob.notThisPhoneNote`: the S25s', the S26s', the A56's, the A55's); **Switch** needs it too. The
 experimental tick is what root's `switch` gets (`switch <versionCode> 1`), as before; the other box only gates the button.
 
 On the Galaxy S24 Ultra and the Galaxy S26 Ultra (`OneiosSystem.TAKEOVER_PROFILE_IDS`) one more box, unticked every time and
@@ -862,7 +867,9 @@ stays as the fallback; a half-updated set never activates):
   and `restore kernel` puts them back, removing an addon the kept set did not have, so the restored set passes the
   switch's `check_list`; a kept set from an app before this has no `gpu.kept`, and its restore leaves both files
   as they are, as before. Host-tested (`OneiosScriptTest`, a stand-in tool, `src/test/resources/oneios/a56gpu-tool.sh`);
-  not run on a phone, and OneiOS's runtime with the command is not released yet.
+  not run on a phone, and OneiOS's runtime with the command is not released yet. An A55's 20F66 set takes the same
+  path (the set's build decides, not the phone), but its host row is `gpu=2d`, so nothing loads the plug-in; turning
+  3D on there later needs a plug-in for the Xclipse 530's GFX10.3 (docs/a55.md).
 - **Runtime swap**: the existing `finish runtime` stages the whole package at once — runtime.json, xnuhost, the
   helpers and `lib/profiles/*.toml` all move together, every file hashed at `receive` and the set verified before
   it counts. Nothing outside the package is versioned per kernel: the switch's command line is fixed (no

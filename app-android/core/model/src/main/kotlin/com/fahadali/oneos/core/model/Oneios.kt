@@ -63,7 +63,9 @@ object OneiosSystem {
      * ([OneiosImageChoice.of]). Since OneiOS issue 100 also the Galaxy S25 Ultra (SM-S938, pa3q), S25+ (SM-S936, pa2q),
      * S25 (SM-S931, pa1q; all SM8750) and S26 Ultra (SM-S948, m3q, SM8850), which have OneiOS host rows
      * (galaxy-s25-ultra, galaxy-s25-plus, galaxy-s25, galaxy-s26-ultra) and make iOS 27; and since OneiOS issue 111 the
-     * Galaxy S23 (SM-S911, dm1q, SM8550), which has the galaxy-s23 host row (1080x2340@120) and makes iOS 27. A phone no profile matches
+     * Galaxy S23 (SM-S911, dm1q, SM8550), which has the galaxy-s23 host row (1080x2340@120) and makes iOS 27; and
+     * the Galaxy A55 (SM-A556, a55x, s5e8845), which makes iOS 16.5 (20F66) with the A56's shared profile and the
+     * galaxy-a55 host row (720x1560@2x, 60 Hz, 2D first; docs/a55.md). A phone no profile matches
      * (an SM-S941, an SCG36) is not offered. Only the S24 Ultra path has run through this app here; every other phone
      * is untested on hardware through it and warned by [gate].
      */
@@ -78,6 +80,7 @@ object OneiosSystem {
         Profiles.ID_S_8850_JP,
         Profiles.ID_S_9965,
         Profiles.ID_A56,
+        Profiles.ID_A55,
     )
 
     /**
@@ -132,6 +135,10 @@ object OneiosSystem {
         Profiles.ID_A56 to "On the Galaxy A56 this app makes and starts iOS 16.5 (20F66), not iOS 27. iOS 16.5 reached " +
             "the lock screen there only in another fork (Musicalista/OneiOS-A56), and touch did not work there; this " +
             "app's A56 path has not run on an A56 yet. A return that fails restarts the phone into One UI.",
+        Profiles.ID_A55 to "On the Galaxy A55 this app makes and starts iOS 16.5 (20F66), not iOS 27, with OneiOS's " +
+            "galaxy-a55 host row (720x1560 @2x, 60 Hz, 2D first). iOS 16.5 has not run on an A55 yet, and the 3D " +
+            "path is off (gpu=2d) because the Xclipse 530 is older than the A56's Xclipse 540 the renderer was " +
+            "tested on. A return that fails restarts the phone into One UI.",
     )
 
     /** What the experimental tick says. */
@@ -182,7 +189,7 @@ object OneiosSystem {
     /**
      * The system-kind gate. On the Galaxy S24 Ultra: a WARN the user has to tick
      * ([ACK]) before every switch, as for an untested profile, and OK once [ticked]. On any other
-     * phone, the Galaxy A56 included (the owner, 2026-11-16: they may try it): a WARN that says what to expect,
+     * phone, the Galaxy A56 and A55 included (the owner, 2026-11-16: they may try it): a WARN that says what to expect,
      * with what is known of it ([NOT_THIS_PHONE_NOTES]), until [notThisPhoneTicked] ([NOT_THIS_PHONE_ACK] on the
      * confirm screen), then OK.
      */
