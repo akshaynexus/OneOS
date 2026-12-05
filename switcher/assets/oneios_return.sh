@@ -607,15 +607,31 @@ in_cgroup() {
     [ -n "$CG" ] || return 0
     for p in $(cat "$CG/cgroup.procs" 2>/dev/null); do [ -d "$P/$p" ] && echo "$p"; done
 }
-# The pids outside init's namespace whose mount table shows the stage (bound
-# from it, or mounted under it). The session's binds are private to a
-# namespace made for it, so only something that came from the session has
-# them: a task in a namespace copied from xnuhost's.
+# One pid per mount namespace: every pid in a namespace reads the same table.
+# Reading a table per pid (768 on the phone) took seconds idle and passed Gate
+# A's 45 s under One UI's own bugreport (2026-12-05), so read each once.
+ns_pids() {
+    ls -l "$P"/[0-9]*/ns/mnt 2>/dev/null |
+        awk -v pre="$P/" '$NF ~ /^mnt:/ && !($NF in seen) { seen[$NF] = 1; p = substr($(NF - 2), length(pre) + 1); sub(/\/.*/, "", p); print p }'
+}
+# The mount tables that show the stage (bound from it, or mounted under it):
+# "<pid> <mount point>".
+stage_mounts() {
+    set --
+    for p in $(ns_pids); do set -- "$@" "$P/$p/mountinfo"; done
+    [ $# -gt 0 ] || return 0
+    awk -v s="$SM" -v r="$SRC" -v pre="$P/" '
+        $5 == s || index($5, s "/") == 1 || $4 == r || index($4, r "/") == 1 {
+            f = FILENAME; sub(/\/mountinfo$/, "", f); print substr(f, length(pre) + 1), $5
+        }' "$@" 2>/dev/null
+}
+# The pids outside init's namespace whose mount table shows the stage. The
+# session's binds are private to a namespace made for it, so only something
+# that came from the session has them: a task in a namespace copied from
+# xnuhost's.
 stage_holders() {
-    grep -l -F "$SRC" "$P"/[0-9]*/mountinfo 2>/dev/null | while read -r f; do
-        awk -v s="$SM" -v r="$SRC" '$5 == s || index($5, s "/") == 1 || $4 == r || index($4, r "/") == 1 { f = 1; exit } END { exit !f }' "$f" 2>/dev/null || continue
-        p=${f%/mountinfo}
-        [ "$(readlink "$p/ns/mnt" 2>/dev/null)" = "$INIT_NS" ] || echo "${p##*/}"
+    stage_mounts | while read -r p mp; do
+        [ "$(readlink "$P/$p/ns/mnt" 2>/dev/null)" = "$INIT_NS" ] || echo "$p"
     done
 }
 session_left() { { in_cgroup; in_session; stage_holders; } | sort -u | grep -v -x -e 1 -e "$$" | tr '\n' ' '; }
@@ -785,8 +801,7 @@ fi
 # another namespace kept its own copy of a stage mount). By mount point or by
 # source. Nothing is unmounted here: a namespace that still has the stage as
 # its /data would see One UI's /data in its place.
-m=$(grep -H -F "$SRC" "$P"/[0-9]*/mountinfo 2>/dev/null |
-    awk -v s="$SM" -v r="$SRC" '$5 == s || index($5, s "/") == 1 || $4 == r || index($4, r "/") == 1 { print $1 " " $5 }' | head -n 3 | tr '\n' ' ')
+m=$(stage_mounts | head -n 3 | tr '\n' ' ')
 [ -z "$m" ] || failsafe "the stage is still mounted (mount table, mount point): $m"
 added=$(awk '{ print $5 }' "$P/1/mountinfo" | sort | comm -13 "$BASE/mounts" - 2>/dev/null | grep -E '^/(data|system|vendor|product|system_ext|odm|apex)(/|$)' | head -n 3 | tr '\n' ' ')
 [ -z "$added" ] || failsafe "mounts added on One UI's partitions during the session: $added"
