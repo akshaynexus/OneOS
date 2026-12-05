@@ -1850,7 +1850,8 @@ the two meet at the return's lock.
   once (the A55, followed); and a reboot for each failed check (a process that
   cannot be killed, a stage mount left anywhere, a mount on One UI's partitions, another vold, another SELinux
   mode, another boot, a zygote that started by itself, a composer, surfaceflinger or audioserver that does not
-  come back, no system_server, a user that never unlocks), for a return that hangs (the guard) and for a
+  come back, no system_server, a system_server that dies for good, a user that never unlocks), for a return that
+  hangs (the guard) and for a
   return whose lock holder is gone. These are the scripts' logic, not the phone: `getevent`'s `*` mark, cgroup
   v2, the composer restart and the forced restart are still to be seen on the S24 Ultra.
 - **What the phone found** (0.4.81). `OneiosScriptTest`, under each shell: no script redirects `:`, and the

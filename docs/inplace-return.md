@@ -117,8 +117,8 @@ guest-to-One-UI cycle is still required to validate panel behaviour.
 **Tested** on a fake phone (`~/oneos-notes/2026-10-24/inplace_harness.sh`):
 16 scenarios. The normal case returns in place; changed APEX devices, a dead
 loop, a failed read, a verity line, vold taken or gone, a stage mount (also
-behind an unreadable mountinfo), a dying system_server and a missing composer
-end in the failsafe; another boot id and the default mode reboot; a kworker
+behind an unreadable mountinfo), a system_server that dies for good and a
+missing composer end in the failsafe; another boot id and the default mode reboot; a kworker
 error line, a late unlock and a netd without onrestart still return in place.
 
 ## Run 44: what to look for (return)
