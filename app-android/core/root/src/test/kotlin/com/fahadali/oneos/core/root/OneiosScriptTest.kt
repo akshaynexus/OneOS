@@ -315,6 +315,7 @@ class OneiosScriptTest {
             assertEquals(text, "reboot,oneios-inplace-failsafe", rebooted)
             assertTrue("'$outcome' lacks '$part'", outcome.startsWith("failsafe ") && outcome.contains(part))
             assertTrue(text, returnLog.contains("FAILSAFE: ") && returnLog.contains(part))
+            assertTrue(text, file("logs").listFiles()?.any { it.name.startsWith("return-failsafe-") } == true)
             assertEquals(text, "returning", state)
             // The last resorts after init's reboot: the kernel's, then sysrq.
             assertTrue(text, lines("log/busybox").contains("reboot -f"))
@@ -3479,6 +3480,24 @@ class OneiosScriptTest {
 
     @Test
     fun noSystemServerIsAReboot() = failsafe("One UI's system_server did not start in 60 s", frameworkStarted = true) { f -> f.behave("no_system_server") }
+
+    /** A system_server that One UI's framework restarts while it starts is followed, not a reboot (the A55, 2026-12-05). */
+    @Test
+    fun aSystemServerThatOneUiRestartsIsFollowed() = each { f ->
+        f.phone()
+        val p = f.start("oneios_return.sh", "manual", log = "log/return")
+        await("the first system_server") { f.returnLog.contains("One UI's system_server") }
+        val old = f.lines("pids/system_server").first().toInt()
+        val next = 9100
+        f.proc(next, "system_server")
+        f.file("pids/system_server").writeText("$next\n")
+        f.ends(old)
+        assertTrue("the return did not end:\n${f.returnLog}", p.waitFor(120, TimeUnit.SECONDS))
+        assertEquals(f.returnLog, 0, p.exitValue())
+        f.assertInPlace(f.returnLog)
+        assertTrue(f.returnLog, f.returnLog.contains("One UI's system_server $old died after"))
+        assertTrue(f.returnLog, f.returnLog.contains("the framework restarted it as $next (1 of 2)"))
+    }
 
     @Test
     fun aUserThatNeverUnlocksIsAReboot() = failsafe("user 0 not unlocked within 180 s", frameworkStarted = true) { f -> f.behave("locked") }

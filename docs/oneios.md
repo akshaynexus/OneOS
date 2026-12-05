@@ -1344,7 +1344,8 @@ runtime with xnuhost is staged, this is where every switch ends.**
    (`control/base/stopped`) must run again before One UI's zygote: one more `ctl.start`, 10 s, else the failsafe.
 4. **One UI's framework.** `vdc volume abort_fuse`, a fresh zygote_next, `ctl.restart netd` (whose own restart
    list starts zygote; `ctl.start zygote` otherwise). First the USB gadget and adbd go back to One UI's where they differ (`usb:` lines; "USB and adb during a session").
-5. **Gate C.** system_server keeps its pid until user 0 is unlocked and 20 s more, within 180 s.
+5. **Gate C.** system_server starts within 60 s; one that dies while it starts is followed to the framework's
+   next one (one restart), which must stay until user 0 is unlocked and 20 s more, within 180 s.
 
 **Every step has a time limit of its own** (0.4.81), kept by the return's guard, a process of its own: 90 s to
 stop the session, 45 s for Gate A, **75 s for Gate B**, 45 s to start One UI's zygote, 290 s for Gate C (its
@@ -1353,7 +1354,8 @@ of at its limit (`GUARD: '[3/5] Gate B: ...' did not finish within 75s`), not af
 whole return. Gate B's waits for a service to register are by the clock (a `service check` that does not answer
 takes 3 s each time).
 
-A failed check anywhere is the failsafe: `sys.powerctl reboot,oneios-inplace-failsafe`, then Android's own
+A failed check anywhere is the failsafe: it first saves the last 4000 logcat lines and dmesg to
+`logs/return-failsafe-<epoch>.log`, then `sys.powerctl reboot,oneios-inplace-failsafe`, then Android's own
 `reboot`, then busybox's `reboot -f`, then sysrq. None of them waits on the one before: Android's `reboot` (which
 waits for init once it set the property) runs in the background, and each `sync` is given 5 s at most. Busybox needs no reboot applet: KernelSU's has none, and from
 0.4.77 the switch no longer asks for one (`oneos_switch.sh` never did). In the session's mount namespace the stage is bound over `/data`, which hides the root manager's busybox
@@ -1844,7 +1846,8 @@ the two meet at the return's lock.
   branch's box**, which has no JDK 21 or Android SDK: their steps were run by hand there against the same
   `phone-tools.sh`, and OneiOS's stand-in phone, `tools/oneios-tool/tests/phone/usb.sh`, runs these scripts' USB
   steps with unplug, replug, a re-arm and the return); the return in place after SIGTERM and after SIGKILL of tasks in other namespaces,
-  with a surfaceflinger that died or outlived the composer; and a reboot for each failed check (a process that
+  with a surfaceflinger that died or outlived the composer, and a system_server that One UI's framework restarts
+  once (the A55, followed); and a reboot for each failed check (a process that
   cannot be killed, a stage mount left anywhere, a mount on One UI's partitions, another vold, another SELinux
   mode, another boot, a zygote that started by itself, a composer, surfaceflinger or audioserver that does not
   come back, no system_server, a user that never unlocks), for a return that hangs (the guard) and for a
