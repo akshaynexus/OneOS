@@ -315,7 +315,7 @@ class OneiosScriptTest {
             assertEquals(text, "reboot,oneios-inplace-failsafe", rebooted)
             assertTrue("'$outcome' lacks '$part'", outcome.startsWith("failsafe ") && outcome.contains(part))
             assertTrue(text, returnLog.contains("FAILSAFE: ") && returnLog.contains(part))
-            assertTrue(text, file("logs").listFiles()?.any { it.name.startsWith("return-failsafe-") } == true)
+            assertTrue(text, File(stage, "logs").listFiles()?.any { it.name.startsWith("return-failsafe-") } == true)
             assertEquals(text, "returning", state)
             // The last resorts after init's reboot: the kernel's, then sysrq.
             assertTrue(text, lines("log/busybox").contains("reboot -f"))
