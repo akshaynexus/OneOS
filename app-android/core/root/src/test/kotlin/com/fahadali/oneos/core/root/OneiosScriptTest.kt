@@ -3496,7 +3496,31 @@ class OneiosScriptTest {
         assertEquals(f.returnLog, 0, p.exitValue())
         f.assertInPlace(f.returnLog)
         assertTrue(f.returnLog, f.returnLog.contains("One UI's system_server $old died after"))
-        assertTrue(f.returnLog, f.returnLog.contains("the framework restarted it as $next (1 of 2)"))
+        assertTrue(f.returnLog, f.returnLog.contains("the framework restarted it as $next (1 of 3)"))
+    }
+
+    /** Two restarts while One UI starts (the A55's LSPosed restarts zygote), then the stable one, are followed. */
+    @Test
+    fun aSystemServerThatOneUiRestartsTwiceIsFollowed() = each { f ->
+        f.phone(scale = 10)
+        val p = f.start("oneios_return.sh", "manual", log = "log/return")
+        await("the first system_server") { f.returnLog.contains("One UI's system_server") }
+        val first = f.lines("pids/system_server").first().toInt()
+        val second = 9100
+        val third = 9101
+        f.proc(second, "system_server")
+        f.file("pids/system_server").writeText("$second\n")
+        f.ends(first)
+        await("the first restart followed") { f.returnLog.contains("the framework restarted it as $second (1 of 3)") }
+        f.proc(third, "system_server")
+        f.file("pids/system_server").writeText("$third\n")
+        f.ends(second)
+        await("the second restart followed") { f.returnLog.contains("the framework restarted it as $third (2 of 3)") }
+        assertTrue("the return did not end:\n${f.returnLog}", p.waitFor(120, TimeUnit.SECONDS))
+        assertEquals(f.returnLog, 0, p.exitValue())
+        f.assertInPlace(f.returnLog)
+        assertTrue(f.returnLog, f.returnLog.contains("One UI's system_server $first died after"))
+        assertTrue(f.returnLog, f.returnLog.contains("One UI's system_server $second died after"))
     }
 
     /** A system_server that dies with no replacement in 10 s is still a reboot. */

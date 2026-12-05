@@ -20,8 +20,8 @@
 #      services One UI's framework waits for are registered; the USB gadget and
 #      adbd are One UI's again (control/base/usb); in the Android takeover each
 #      service it stopped (control/base/stopped) runs again; zygote starts.
-#   C  system_server stays (One UI's framework may restart it once while it starts, and the new one is
-#      followed) until user 0 is unlocked and 20 s more;
+#   C  system_server stays (One UI's framework or LSPosed's lspd may restart zygote twice while One UI starts,
+#      and each new one is followed) until user 0 is unlocked and 20 s more;
 #      last, adb over USB is served again: the framework's own start rebuilt
 #      the gadget around the session's old adbd, so adbd and the gadget are
 #      re-armed through init (sys.usb.config none, then One UI's) once that
@@ -1024,8 +1024,9 @@ t0=$(now); up=0; deaths=0
 while :; do
     sleep 2; t=$(($(now) - t0))
     if [ "$(cat "$P/$ss/comm" 2>/dev/null)" != system_server ]; then
-        # One UI's framework restarts a system_server that a vendor service kills while it starts; the next one
-        # can be the stable one (the A55's first, 2026-12-05). Follow it; a loop of deaths is still a reboot.
+        # One UI's framework restarts a system_server that a vendor service kills while it starts, and LSPosed's
+        # lspd restarts zygote once more (the A55, 2026-12-05); the next one can be the stable one. Follow two
+        # restarts; a loop of deaths is still a reboot.
         new=""; n=0
         while [ $n -lt 20 ]; do
             new=$(pidof system_server 2>/dev/null)
@@ -1035,8 +1036,8 @@ while :; do
         done
         [ -n "$new" ] || failsafe "One UI's system_server $ss died after ${t}s (none in 10 s)"
         deaths=$((deaths + 1))
-        [ $deaths -lt 2 ] || failsafe "One UI's system_server died $deaths times (last $ss, now $new)"
-        say "One UI's system_server $ss died after ${t}s; the framework restarted it as $new (${deaths} of 2)"
+        [ $deaths -lt 3 ] || failsafe "One UI's system_server died $deaths times (last $ss, now $new)"
+        say "One UI's system_server $ss died after ${t}s; the framework restarted it as $new (${deaths} of 3)"
         ss=$new; t0=$(now); t=0; up=0
     fi
     [ "$(getprop init.svc.zygote)" = running ] || failsafe "zygote is $(getprop init.svc.zygote)"

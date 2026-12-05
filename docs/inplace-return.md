@@ -66,11 +66,11 @@ mounted and the guest asked for no shutdown. Otherwise the reboot return.
 10. **Framework.** `vdc volume abort_fuse`, then `ctl.restart netd`, whose
     onrestart starts zygote (`ctl.start zygote` after 10 s otherwise).
 11. **Gate C.** system_server must start within 60 s. One that dies while it
-    starts is followed to the one One UI's framework restarts within 10 s (one
-    restart; a second death reboots), and the new one must stay until user 0 is
+    starts is followed to the one One UI's framework restarts within 10 s (two
+    restarts; a third death reboots), and the new one must stay until user 0 is
     `RUNNING_UNLOCKED` (or One UI Home runs) plus 20 s, within 180 s. The
-    restart is the A55's first system_server (2026-12-05); the counters reset
-    above keeps Samsung's bootchecker from reading it as a boot loop. A second
+    restarts are the A55's LSPosed (`lspd` restarts zygote; 2026-12-05); the counters reset
+    above keep Samsung's bootchecker from reading it as a boot loop. A third
     death reboots: Samsung's bootchecker reboots after a few anyway, and
     RescueParty would reset One UI's settings.
 12. **Done.** RescueParty back to its stored value, `check_host_apex.sh

@@ -1847,7 +1847,7 @@ the two meet at the return's lock.
   `phone-tools.sh`, and OneiOS's stand-in phone, `tools/oneios-tool/tests/phone/usb.sh`, runs these scripts' USB
   steps with unplug, replug, a re-arm and the return); the return in place after SIGTERM and after SIGKILL of tasks in other namespaces,
   with a surfaceflinger that died or outlived the composer, and a system_server that One UI's framework restarts
-  once (the A55, followed); and a reboot for each failed check (a process that
+  twice (the A55's LSPosed, followed); and a reboot for each failed check (a process that
   cannot be killed, a stage mount left anywhere, a mount on One UI's partitions, another vold, another SELinux
   mode, another boot, a zygote that started by itself, a composer, surfaceflinger or audioserver that does not
   come back, no system_server, a system_server that dies for good, a user that never unlocks), for a return that
