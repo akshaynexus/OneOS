@@ -3523,6 +3523,33 @@ class OneiosScriptTest {
         assertTrue(f.returnLog, f.returnLog.contains("One UI's system_server $second died after"))
     }
 
+    /** LSPosed's lspd restarts zygote while system_server runs (the A55, 2026-12-05): the return waits, no reboot. */
+    @Test
+    fun aZygoteThatRestartsWhileOneUiStartsIsWaitedFor() = each { f ->
+        f.phone(scale = 10)
+        val p = f.start("oneios_return.sh", "manual", log = "log/return")
+        await("the first system_server") { f.returnLog.contains("One UI's system_server") }
+        f.file("props").appendText("init.svc.zygote=restarting\n")
+        await("the zygote restart seen") { f.returnLog.contains("One UI's zygote was restarting, waiting") }
+        f.file("props").appendText("init.svc.zygote=running\n")
+        await("the zygote back") { f.returnLog.contains("One UI's zygote running again") }
+        assertTrue("the return did not end:\n${f.returnLog}", p.waitFor(120, TimeUnit.SECONDS))
+        assertEquals(f.returnLog, 0, p.exitValue())
+        f.assertInPlace(f.returnLog)
+    }
+
+    /** A zygote that stays down is a reboot, even while system_server still runs: the wait is bounded. */
+    @Test
+    fun aZygoteThatDoesNotComeBackIsAReboot() = each { f ->
+        f.phone(scale = 10)
+        val p = f.start("oneios_return.sh", "manual", log = "log/return")
+        await("the first system_server") { f.returnLog.contains("One UI's system_server") }
+        f.file("props").appendText("init.svc.zygote=stopped\n")
+        assertTrue("the return did not end:\n${f.returnLog}", p.waitFor(120, TimeUnit.SECONDS))
+        assertEquals(f.returnLog, 1, p.exitValue())
+        f.assertFailsafe("zygote is stopped", frameworkStarted = true)
+    }
+
     /** A system_server that dies with no replacement in 10 s is still a reboot. */
     @Test
     fun aSystemServerThatDiesForGoodIsAReboot() = each { f ->

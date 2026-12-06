@@ -21,7 +21,7 @@
 #      adbd are One UI's again (control/base/usb); in the Android takeover each
 #      service it stopped (control/base/stopped) runs again; zygote starts.
 #   C  system_server stays (One UI's framework or LSPosed's lspd may restart zygote twice while One UI starts,
-#      and each new one is followed) until user 0 is unlocked and 20 s more;
+#      each new one is followed and a restarting zygote is waited for) until user 0 is unlocked and 20 s more;
 #      last, adb over USB is served again: the framework's own start rebuilt
 #      the gadget around the session's old adbd, so adbd and the gadget are
 #      re-armed through init (sys.usb.config none, then One UI's) once that
@@ -1040,7 +1040,18 @@ while :; do
         say "One UI's system_server $ss died after ${t}s; the framework restarted it as $new (${deaths} of 3)"
         ss=$new; t0=$(now); t=0; up=0
     fi
-    [ "$(getprop init.svc.zygote)" = running ] || failsafe "zygote is $(getprop init.svc.zygote)"
+    # LSPosed's lspd restarts zygote while One UI starts (the A55, 2026-12-05); init runs it again in a second or
+    # two and the system_server swap is counted above. Wait for it; a zygote that stays down is still a reboot.
+    z=$(getprop init.svc.zygote)
+    if [ "$z" != running ]; then
+        say "One UI's zygote was $z, waiting"
+        n=0
+        while [ $n -lt 20 ] && [ "$z" != running ]; do
+            sleep 0.5; n=$((n + 1)); z=$(getprop init.svc.zygote)
+        done
+        [ "$z" = running ] || failsafe "zygote is $z"
+        say "One UI's zygote running again"
+    fi
     if [ $up = 0 ]; then
         st=$(timeout 5 am get-started-user-state 0 2>&1)
         case "$st" in
