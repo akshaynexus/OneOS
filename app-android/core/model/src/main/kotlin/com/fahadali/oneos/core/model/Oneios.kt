@@ -136,9 +136,11 @@ object OneiosSystem {
             "the lock screen there only in another fork (Musicalista/OneiOS-A56), and touch did not work there; this " +
             "app's A56 path has not run on an A56 yet. A return that fails restarts the phone into One UI.",
         Profiles.ID_A55 to "On the Galaxy A55 this app makes and starts iOS 16.5 (20F66), not iOS 27, with OneiOS's " +
-            "galaxy-a55 host row (720x1560 @2x, 60 Hz, 2D first). iOS 16.5 has not run on an A55 yet, and the 3D " +
-            "path is off (gpu=2d) because the Xclipse 530 is older than the A56's Xclipse 540 the renderer was " +
-            "tested on. A return that fails restarts the phone into One UI.",
+            "galaxy-a55 host row (720x1560 @2x, 60 Hz, 2D first). iOS 16.5 booted on an A55 beside this app " +
+            "(oneios-tool, 2026-12-05) and the return to One UI works; this app's own switch has not run on an A55 " +
+            "yet. 3D is off (gpu=2d) on this first path: the Xclipse 530's sgpu cannot import a udmabuf, so it needs " +
+            "ram-heap=1 (dma-heap RAM), which has booted to \"gpu: 3D on amdgpu\" but not to a presented frame yet. " +
+            "A return that fails restarts the phone into One UI.",
     )
 
     /** What the experimental tick says. */

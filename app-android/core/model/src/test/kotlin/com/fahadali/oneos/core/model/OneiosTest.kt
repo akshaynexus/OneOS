@@ -191,8 +191,8 @@ class OneiosTest {
 
     /**
      * The Galaxy A55 (SM-A556, a55x, s5e8845; docs/a55.md): offered, but not the phone it is tested on, so the gate
-     * warns it with its note (iOS 16.5, not iOS 27; 2D first; untested on an A55) until the not-this-phone tick, as
-     * any other phone. The A55's note is its own, not the A56's.
+     * warns it with its note (iOS 16.5, not iOS 27; 2D first; the app's own switch untested on an A55) until the
+     * not-this-phone tick, as any other phone. The A55's note is its own, not the A56's.
      */
     @Test
     fun theA55IsOfferedAndWarnedWithItsNote() {

@@ -219,8 +219,10 @@ system, the iOS page's setup steps), and `OneiosSystem.TESTED_PROFILE_IDS` does 
 starts iOS 16.5 (20F66), not iOS 27; iOS 16.5 reached the lock screen there only in another fork
 (`Musicalista/OneiOS-A56`), and touch did not work there; this app's A56 path has not run on an A56 yet. On the Galaxy
 A55 this app makes and starts iOS 16.5 (20F66), not iOS 27, with the `galaxy-a55` host row (720x1560 @2x, 60 Hz, 2D
-first); iOS 16.5 has not run on an A55 yet, and the 3D path is off (`gpu=2d`) because the Xclipse 530 is older than the
-A56's Xclipse 540 the renderer was tested on. A return that fails restarts the phone into One UI. The iOS page's phone
+first); iOS 16.5 booted on an A55 beside this app (`oneios-tool`, 2026-12-05) and the return works, while this app's
+own switch has not run on an A55 yet. 3D is off (`gpu=2d`) on this first path because the Xclipse 530's `sgpu` cannot
+import a udmabuf; it needs `ram-heap=1` (dma-heap RAM), which has booted to `gpu: 3D on amdgpu` but not to a presented
+frame yet. A return that fails restarts the phone into One UI. The iOS page's phone
 row says "Galaxy A56, iOS 16.5, untested there · root allowed" (or the A55's).
 
 What it makes (`OneiosImageChoice.of`, `core/model/.../OneiosTool.kt`): on the A56 and the A55, `IOS_16_5`, the runtime's
@@ -868,8 +870,9 @@ stays as the fallback; a half-updated set never activates):
   switch's `check_list`; a kept set from an app before this has no `gpu.kept`, and its restore leaves both files
   as they are, as before. Host-tested (`OneiosScriptTest`, a stand-in tool, `src/test/resources/oneios/a56gpu-tool.sh`);
   not run on a phone, and OneiOS's runtime with the command is not released yet. An A55's 20F66 set takes the same
-  path (the set's build decides, not the phone), but its host row is `gpu=2d`, so nothing loads the plug-in; turning
-  3D on there later needs a plug-in for the Xclipse 530's GFX10.3 (docs/a55.md).
+  path (the set's build decides, not the phone), but its host row is `gpu=2d`, so nothing loads the plug-in; its 3D
+  path waits for route B's dma-heap RAM (`ram-heap=1`) to reach a presented frame, and the renderer's self-test on
+  the Xclipse 530 is the first phone check (docs/a55.md).
 - **Runtime swap**: the existing `finish runtime` stages the whole package at once — runtime.json, xnuhost, the
   helpers and `lib/profiles/*.toml` all move together, every file hashed at `receive` and the set verified before
   it counts. Nothing outside the package is versioned per kernel: the switch's command line is fixed (no
