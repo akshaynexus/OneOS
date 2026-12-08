@@ -28,6 +28,13 @@ ls -la "$DIR/../assets/oneos_essential_key"
 "$STRIP" "$DIR/../assets/oneos_bpf_ringbuf"
 ls -la "$DIR/../assets/oneos_bpf_ringbuf"
 
+# The A55's DRM boot log (boot_status.sh, oneios_switch.sh): the panel takes
+# the vendor composer's place, so it is a static helper of its own.
+"$CC" --target=aarch64-linux-android29 -static -O2 -Wall -Wextra \
+    -o "$DIR/../assets/oneos_boot_log" "$DIR/oneos_boot_log.c"
+"$STRIP" "$DIR/../assets/oneos_boot_log"
+ls -la "$DIR/../assets/oneos_boot_log"
+
 # Bluetooth audio bridge (oneos_btaudio.cpp): dynamic, it needs the phone's
 # libbinder_ndk.so; API 31 for AParcel_appendFrom.
 "${CC}++" --target=aarch64-linux-android31 -O2 -Wall -Wextra -std=c++17 -static-libstdc++ \

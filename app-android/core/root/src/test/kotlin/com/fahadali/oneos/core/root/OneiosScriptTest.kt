@@ -3735,7 +3735,7 @@ class OneiosScriptTest {
         assertOk(f.verb(OneiosRoot.Verb.BEGIN, listOf("image")))
         f.scripts()
         for (a in bootScreenFiles) assertTrue(a.name, File(f.stage, "bin/${a.name}").readBytes().contentEquals(a.readBytes()))
-        assertEquals(listOf("boot_status.sh", "OneOSBootStatus.dex", "oneos_boot_icon.png"), OneiosRoot.BOOT_SCREEN_FILES)
+        assertEquals(listOf("boot_status.sh", "OneOSBootStatus.dex", "oneos_boot_icon.png", "oneos_boot_log"), OneiosRoot.BOOT_SCREEN_FILES)
         val sum = "a".repeat(64)
         for (n in OneiosRoot.SESSION_FILES) assertEquals(n, emptyList<String>(), OneiosRoot.problems(OneiosRoot.Verb.SCRIPT, listOf(n, "10", sum)))
         for (n in listOf("guest_start.sh", "bin/boot_status.sh", "oneios_root.sh")) {

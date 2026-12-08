@@ -42,6 +42,19 @@ name); with a valid `progress` the renderer draws a bar and a "Step N of M · Ne
 `oneos_boot_begin` removes both files. With `ONEOS_BOOT_HOME` unset nothing here changes for an Android guest
 (it never writes `progress`, so its screen is as before).
 
+On the Galaxy A55 (SM-A556E, `oneios_switch.sh`'s `A55` check) the SurfaceControl renderer posts no frame
+(`control/bootui.log`: "the renderer posted no frame"), so the switch sets `ONEOS_BOOT_LOG=1` and the stage's
+`bin/oneos_boot_log` (`switcher/native/oneos_boot_log.c`, built by `switcher/native/build.sh`) is the boot screen
+instead: the DRM presenter of the boot menu. It stops the vendor composer (which holds DRM master), opens the
+card with the connected panel (card1's `DSI-1` on the A55), sets its preferred mode, writes `ready` like the dex,
+and draws the last lines of `session/xnuhost.log` over the boot status, error lines in red at a 2x font.
+`control/bootui/native_log` marks it. It ends at `session/ready` (iOS's first frame with content), on the stop
+flag, or on a new generation; it then drops DRM master, restarts the composer and SurfaceFlinger, and writes
+`control/bootui/handoff`. The switch's `--display-late` waits for `handoff` and starts `oneios-display`, so the
+helper never runs behind a stopped composer. The return's `bootui_end` kills it by its pid (`worker`/`ready`) as
+it kills the dex. Tested on the A55 from a root shell: the composer stopped, the log drew on the panel, and the
+composer and SurfaceFlinger came back; the app's switch boot with it is not run yet.
+
 Run `python3 scripts/test-boot-status.py` for the event parser and cleanup tests.
 The owner verified both entry and return on the physical Fold8 with the
 0.4.38 debug host/stage pair, including the retained return frame. That pair

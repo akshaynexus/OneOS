@@ -417,6 +417,9 @@ do_script() {
         # which the session's namespace has read-only, like the two scripts.
         # (0644, the modes the Android guests' stage gives them: app_process loads the dex as it does there.)
         boot_status.sh|OneOSBootStatus.dex|oneos_boot_icon.png) to="$STAGE/bin/$1"; mode=0644 ;;
+        # The A55's DRM boot log (switcher/native/oneos_boot_log.c): the panel
+        # presenter, so it is executable.
+        oneos_boot_log) to="$STAGE/bin/$1"; mode=0755 ;;
         *) usage "script: '$1'" ;;
     esac
     is_dec "$2" && [ "$2" -ge 1 ] && [ "$2" -le $SCRIPT_MAX ] || usage "script: size '$2'"

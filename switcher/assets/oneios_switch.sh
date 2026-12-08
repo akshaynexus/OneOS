@@ -169,6 +169,30 @@ end_display() {
     done
     return 0
 }
+# The guest's screen: the runtime's display helper, when it carries one. It
+# runs on One UI's side (surfaceflinger's binder and the framework's classes,
+# which xnuhost's namespace is not for), as root, from the runtime the
+# preflight hashed. One entry point for the switch and for the DRM boot log's
+# hand-off (--display-late).
+display_start() {
+    DH="$STAGE/runtime/bin/oneios-display"
+    if [ "$SMODE" = takeover ] && [ "$DISPLAY_BACK" = drm ]; then
+        echo "Display helper: skipped (display=drm in takeover; xnuhost is DRM master)"
+    elif [ -f "$DH" ] && [ ! -L "$DH" ] && [ -x "$DH" ] && root_only "$DH"; then
+        # This session's log only: the boot screen's hand-off (display_up) reads its markers, and a
+        # "first frame posted" of an earlier session must not end this session's boot screen early.
+        [ -f "$CTL/display.log" ] && mv -f "$CTL/display.log" "$CTL/display.log.1" 2>/dev/null
+        "$BB" setsid "$DH" --session "$SESSION" --takeover --wait 60 </dev/null >>"$CTL/display.log" 2>&1 &
+        DP=$!
+        echo "$DP" > "$CTL/display.pid"
+        echo 0 2>/dev/null > "/proc/$DP/oom_score_adj"
+        echo "$DP" 2>/dev/null > /sys/fs/cgroup/oneios_session/cgroup.procs
+        echo "Display helper: pid $DP, log $CTL/display.log"
+    else
+        echo "Display helper: the runtime has none (bin/oneios-display); the guest's screen is not shown"
+    fi
+    return 0
+}
 # --- THE BOOT SCREEN -------------------------------------------------------
 # OneOS's own boot screen, the one an Android guest's switch shows
 # (boot_status.sh, its renderer OneOSBootStatus.dex, the OneOS icon;
@@ -200,9 +224,15 @@ bootui_begin() {
             { echo "Boot screen: $BOOTBIN/$f is not staged or not root's; the screen stays dark until iOS draws"; return 0; }
     done
     command -v app_process >/dev/null 2>&1 || { echo "Boot screen: no app_process; the screen stays dark until iOS draws"; return 0; }
+    # The Galaxy A55's SurfaceControl renderer never posts a frame (bootui.log:
+    # "root and a status directory required"): there the boot log is the DRM
+    # presenter (switcher/native/oneos_boot_log.c), gated here so no other
+    # phone's boot screen changes.
+    [ "$A55" = 1 ] && ONEOS_BOOT_LOG=1
     (
         ONEOS_BOOT_DIR=$BOOTUI; ONEOS_BOOT_HOME=$BOOTBIN; ONEOS_BOOT_MAX=1800
-        export ONEOS_BOOT_DIR ONEOS_BOOT_HOME ONEOS_BOOT_MAX
+        ONEOS_BOOT_LOG=${ONEOS_BOOT_LOG:-0} ONEOS_SESSION=$SESSION
+        export ONEOS_BOOT_DIR ONEOS_BOOT_HOME ONEOS_BOOT_MAX ONEOS_BOOT_LOG ONEOS_SESSION
         . "$BOOTBIN/boot_status.sh" || exit 1
         oneos_boot_begin ios
         oneos_boot_write status "Stopping One UI's framework"
@@ -1359,6 +1389,31 @@ case "$MODE" in
         done
         exit 0
         ;;
+    --display-late)
+        # The display helper, deferred while the DRM boot log holds the panel
+        # (the helper block after xnuhost's start). session/ready is xnuhost's
+        # first frame with content, the moment the helper exists for; the log
+        # ends itself there and gives the composer and surfaceflinger back.
+        n=0
+        while [ $n -lt 1200 ]; do
+            [ -e "$SESSION/ready" ] && break
+            case "$(cat "$CTL/state" 2>/dev/null)" in starting|running) ;; *) break ;; esac
+            [ -e "$BOOTUI/stop" ] && break
+            sleep 0.5; n=$((n + 1))
+        done
+        # A return (or a session that ended) owns the display from here; no helper.
+        case "$(cat "$CTL/state" 2>/dev/null)" in starting|running) ;; *) exit 0 ;; esac
+        # The log writes handoff after it has restarted the composer and
+        # surfaceflinger and dropped the DRM master.
+        n=0
+        while [ $n -lt 40 ] && [ ! -e "$BOOTUI/handoff" ]; do sleep 0.5; n=$((n + 1)); done
+        n=0
+        while [ $n -lt 30 ] && [ "$(getprop init.svc.surfaceflinger 2>/dev/null)" != running ]; do
+            sleep 0.5; n=$((n + 1))
+        done
+        display_start
+        exit 0
+        ;;
     --bootui)
         # The boot screen's status line (bootui_begin starts this beside the
         # renderer): once a second, the furthest boot stage in what xnuhost's
@@ -2038,21 +2093,14 @@ echo "xnuhost: pid $XP in mount namespace $XNS, log $SESSION/xnuhost.log"
 # session's cgroup, so the return ends it with the rest, and by its pid
 # (control/, where the guest cannot write; its log is there too). Nothing
 # waits for it: without it the session runs with a dark screen.
-DH="$STAGE/runtime/bin/oneios-display"
-if [ "$SMODE" = takeover ] && [ "$DISPLAY_BACK" = drm ]; then
-    echo "Display helper: skipped (display=drm in takeover; xnuhost is DRM master)"
-elif [ -f "$DH" ] && [ ! -L "$DH" ] && [ -x "$DH" ] && root_only "$DH"; then
-    # This session's log only: the boot screen's hand-off (display_up) reads its markers, and a
-    # "first frame posted" of an earlier session must not end this session's boot screen early.
-    [ -f "$CTL/display.log" ] && mv -f "$CTL/display.log" "$CTL/display.log.1" 2>/dev/null
-    "$BB" setsid "$DH" --session "$SESSION" --takeover --wait 60 </dev/null >>"$CTL/display.log" 2>&1 &
-    DP=$!
-    echo "$DP" > "$CTL/display.pid"
-    echo 0 2>/dev/null > "/proc/$DP/oom_score_adj"
-    echo "$DP" 2>/dev/null > /sys/fs/cgroup/oneios_session/cgroup.procs
-    echo "Display helper: pid $DP, log $CTL/display.log"
+if [ -e "$BOOTUI/native_log" ] && [ -x "$STAGE/runtime/bin/oneios-display" ]; then
+    # The DRM boot log holds the panel (and the composer is stopped) until
+    # iOS's first frame is ready; then it gives both back and this starts the
+    # helper. Starting it now would leave it behind a composer it cannot use.
+    "$BB" setsid "$SH" "$SELF" --display-late </dev/null >>"$CTL/display.log" 2>&1 &
+    echo "Display helper: deferred until iOS's first frame (the DRM boot log holds the panel; log $CTL/display.log)"
 else
-    echo "Display helper: the runtime has none (bin/oneios-display); the guest's screen is not shown"
+    display_start
 fi
 
 echo "=== [5/5] $(date +%T) Session running ==="

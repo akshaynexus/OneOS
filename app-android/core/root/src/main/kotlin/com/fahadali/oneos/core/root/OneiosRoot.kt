@@ -28,7 +28,7 @@ object OneiosRoot {
      * OneOS's boot screen (the Android guests' own: its script, its renderer and the OneOS icon), which the
      * switch shows from the stop of One UI's framework until iOS draws. Root stages them in the stage's `bin/`.
      */
-    val BOOT_SCREEN_FILES: List<String> = listOf("boot_status.sh", "OneOSBootStatus.dex", "oneos_boot_icon.png")
+    val BOOT_SCREEN_FILES: List<String> = listOf("boot_status.sh", "OneOSBootStatus.dex", "oneos_boot_icon.png", "oneos_boot_log")
 
     /** Everything the `script` verb takes: staged with every import and before every switch. */
     val SESSION_FILES: List<String> = SESSION_SCRIPTS + BOOT_SCREEN_FILES

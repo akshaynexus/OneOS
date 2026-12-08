@@ -210,6 +210,8 @@ val oneiosBootScreen: Map<String, File> = linkedMapOf(
     "boot_status.sh" to sessionScripts.getValue("boot_status.sh"),
     "OneOSBootStatus.dex" to sessionScripts.getValue("OneOSBootStatus.dex"),
     "oneos_boot_icon.png" to sessionScripts.getValue("oneos_boot_icon.png"),
+    // The A55's DRM boot log (switcher/native/oneos_boot_log.c, built by build.sh); switched by boot_status.sh.
+    "oneos_boot_log" to File(repoRoot, "switcher/assets/oneos_boot_log"),
 )
 val oneiosRootScript: File = file("src/full/assets/root/oneios_root.sh")
 

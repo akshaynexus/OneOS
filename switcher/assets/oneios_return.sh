@@ -389,7 +389,7 @@ bootui_end() {
             [ ! -d "$P/$bp" ] || bleft="$bleft$bp "
         done
         for bp in $({ cat "$BOOTUI/worker"; cut -d' ' -f1 "$BOOTUI/ready"; } 2>/dev/null | sort -u); do
-            is_ours "$bp" OneOSBootStatus || continue
+            is_ours "$bp" OneOSBootStatus || is_ours "$bp" oneos_boot_log || continue
             [ $bn -lt 5 ] || kill -9 "$bp" 2>/dev/null
             [ ! -d "$P/$bp" ] || bleft="$bleft$bp "
         done

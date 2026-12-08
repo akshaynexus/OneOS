@@ -27,7 +27,7 @@ oneos_boot_ready() {
     [ "$oneos_boot_token" = "$(cat "$ONEOS_BOOT_DIR/generation" 2>/dev/null)" ] || return 1
     # (cat, then tr: toybox's tr never ends on a failed read, and reading the
     # cmdline of a process that just ended fails. docs/oneios.md, 0.4.81.)
-    cat "/proc/$oneos_boot_pid/cmdline" 2>/dev/null | tr '\0' ' ' | grep -q 'OneOSBootStatus' && kill -0 "$oneos_boot_pid" 2>/dev/null
+    cat "/proc/$oneos_boot_pid/cmdline" 2>/dev/null | tr '\0' ' ' | grep -q 'OneOSBootStatus\|oneos_boot_log' && kill -0 "$oneos_boot_pid" 2>/dev/null
 }
 # A cold renderer must post its first buffer before we choose a live handoff.
 # Never freeze its compositor while it is still initializing fonts/buffers.
@@ -113,7 +113,7 @@ oneos_boot_begin() {
     oneos_boot_write generation "$(date +%s)-$$"
     sleep 0.2
     oneos_boot_release_display
-    rm -f "$ONEOS_BOOT_DIR/stop" "$ONEOS_BOOT_DIR/ready" "$ONEOS_BOOT_DIR/framework" "$ONEOS_BOOT_DIR/hint" "$ONEOS_BOOT_DIR/native" "$ONEOS_BOOT_DIR/progress" "$ONEOS_BOOT_DIR/next"
+    rm -f "$ONEOS_BOOT_DIR/stop" "$ONEOS_BOOT_DIR/ready" "$ONEOS_BOOT_DIR/framework" "$ONEOS_BOOT_DIR/hint" "$ONEOS_BOOT_DIR/native" "$ONEOS_BOOT_DIR/progress" "$ONEOS_BOOT_DIR/next" "$ONEOS_BOOT_DIR/native_log" "$ONEOS_BOOT_DIR/handoff"
     if [ "$1" = ios ]; then
         # No Android framework follows: the status line is always shown (the
         # switch writes the boot stage it reads in xnuhost's log), with the
@@ -124,6 +124,11 @@ oneos_boot_begin() {
         oneos_boot_write system_name 'iOS 27'
         oneos_boot_write title 'Starting iOS 27'
         oneos_boot_write hint 'Hold Volume Up + Volume Down for 3 s to go back to One UI'
+        # The DRM log (switcher/native/oneos_boot_log.c) where the switch offers
+        # it: the panel, since the SurfaceControl renderer has no frame on the A55.
+        if [ "${ONEOS_BOOT_LOG:-0}" = 1 ] && [ -x "$ONEOS_BOOT_HOME/oneos_boot_log" ]; then
+            oneos_boot_write native_log 1
+        fi
     elif [ "$1" = enter ] || [ "$1" = restart ]; then
         if [ "$1" = enter ]; then
             true > "$ONEOS_BOOT_DIR/events.log"
@@ -215,10 +220,12 @@ if [ "${1:-}" = supervise ]; then
     ) &
     monitor=$!
     fi
+    native=0
+    [ "${ONEOS_BOOT_LOG:-0}" = 1 ] && [ -x "$ONEOS_BOOT_HOME/oneos_boot_log" ] && native=1
     stop_worker() {
         [ -n "${worker:-}" ] || return 0
         case "$(cat "/proc/$worker/cmdline" 2>/dev/null | tr '\0' ' ')" in
-            *"OneOSBootStatus $ONEOS_BOOT_DIR $generation"*) kill "$worker" 2>/dev/null ;;
+            *"OneOSBootStatus $ONEOS_BOOT_DIR $generation"*|*oneos_boot_log*) kill "$worker" 2>/dev/null ;;
         esac
     }
     cleanup() {
@@ -233,11 +240,15 @@ if [ "${1:-}" = supervise ]; then
     saw_animation=0
     while current && [ "$(date +%s)" -lt "$end" ]; do
         sf=$(pidof surfaceflinger 2>/dev/null)
-        CLASSPATH=$(oneos_boot_file /data/local/tmp/oneos/OneOSBootStatus.dex) app_process /system/bin OneOSBootStatus "$ONEOS_BOOT_DIR" "$generation" $worker_max &
+        if [ $native = 1 ]; then
+            "$ONEOS_BOOT_HOME/oneos_boot_log" "$ONEOS_BOOT_DIR" "${ONEOS_SESSION:-/data/local/tmp/oneios/session}/xnuhost.log" &
+        else
+            CLASSPATH=$(oneos_boot_file /data/local/tmp/oneos/OneOSBootStatus.dex) app_process /system/bin OneOSBootStatus "$ONEOS_BOOT_DIR" "$generation" $worker_max &
+        fi
         worker=$!
         [ "$source" != ios ] || oneos_boot_write worker "$worker"
         while current && kill -0 "$worker" 2>/dev/null && [ "$(date +%s)" -lt "$end" ]; do
-            [ "$source" != ios ] || { [ "$(pidof surfaceflinger 2>/dev/null)" = "$sf" ] || break; sleep 0.3; continue; }
+            [ "$source" != ios ] || { [ $native = 1 ] || [ "$(pidof surfaceflinger 2>/dev/null)" = "$sf" ] || break; sleep 0.3; continue; }
             case "$(getprop service.bootanim.exit 2>/dev/null)" in
                 0) saw_animation=1 ;;
                 # The outgoing guest can set exit=1 during teardown. Only a
@@ -255,6 +266,8 @@ if [ "${1:-}" = supervise ]; then
         if [ "$(cut -d ' ' -f1 "$ONEOS_BOOT_DIR/ready" 2>/dev/null)" = "$worker" ]; then
             rm -f "$ONEOS_BOOT_DIR/ready"
         fi
+        # The DRM log runs once: it ends itself at iOS's first frame (or the stop flag), after giving the panel back.
+        [ $native = 1 ] && break
         current || break
         sleep 0.5
     done
