@@ -34,16 +34,42 @@ object OneiosTool {
         const val IOSLOG_SHOW = "ioslog-show"
     }
 
+    /** Scope is chosen for this submission only. Exact older sessions never pull in current logs. */
+    sealed interface LogSelection {
+        data object Latest : LogSelection
+        data object All : LogSelection
+        data class Earlier(val id: String) : LogSelection {
+            init {
+                require(id.startsWith("xnuhost-") && OneiosLogs.validId(id))
+            }
+        }
+    }
+
     /** Request for `oneios-tool serve log-bundle`: redacted zip streamed as base64 `b64` rows, with optional PoW challenge. */
     fun logBundleRequest(
         report: String? = null,
         redact: Boolean = true,
         maxBytes: Long = 32L * 1024 * 1024,
         challenge: OneiosTrackerReport.Challenge? = null,
+        selection: LogSelection? = null,
     ): Pair<String, Map<String, Any?>> = Cmd.LOG_BUNDLE to buildMap {
         if (!report.isNullOrBlank()) put("report", report)
         put("redact", redact)
         put("max_bytes", maxBytes)
+        if (selection != null) put("include_metrics", false)
+        when (selection) {
+            LogSelection.Latest -> if (challenge != null) {
+                put("history_scope", "latest")
+            } else {
+                put("include", listOf("xnuhost"))
+            }
+            LogSelection.All -> {
+                require(challenge != null) { "All-session tracker bundles require a challenge." }
+                put("history_scope", "all")
+            }
+            is LogSelection.Earlier -> put("include", listOf(OneiosLogs.path(selection.id)))
+            null -> Unit
+        }
         if (challenge != null) {
             put("challenge_nonce", challenge.nonce)
             put("challenge_sig", challenge.sig)
