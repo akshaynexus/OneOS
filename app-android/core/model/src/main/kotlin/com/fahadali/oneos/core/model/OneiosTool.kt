@@ -55,6 +55,7 @@ object OneiosTool {
         if (!report.isNullOrBlank()) put("report", report)
         put("redact", redact)
         put("max_bytes", maxBytes)
+        if (selection != null) put("include_metrics", false)
         when (selection) {
             LogSelection.Latest -> if (challenge != null) {
                 put("history_scope", "latest")
@@ -73,7 +74,6 @@ object OneiosTool {
             put("challenge_sig", challenge.sig)
             put("challenge_expires", challenge.expiresAt)
             put("challenge_difficulty", challenge.difficulty)
-            if (selection != null) put("include_metrics", false)
         }
     }
 

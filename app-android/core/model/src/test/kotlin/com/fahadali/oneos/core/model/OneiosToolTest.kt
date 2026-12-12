@@ -26,6 +26,7 @@ class OneiosToolTest {
         assertTrue(runCatching { OneiosTool.logBundleRequest(selection = OneiosTool.LogSelection.All) }.isFailure)
         val picked = OneiosTool.logBundleRequest(selection = OneiosTool.LogSelection.Earlier("xnuhost-1765500000")).second
         assertEquals(listOf("logs/xnuhost-1765500000.log"), picked["include"])
+        assertEquals(false, picked["include_metrics"])
         assertFalse(picked.containsKey("history_scope"))
         assertFalse(picked.containsKey("challenge_nonce"))
         val localLast = OneiosTool.logBundleRequest(selection = OneiosTool.LogSelection.Latest).second

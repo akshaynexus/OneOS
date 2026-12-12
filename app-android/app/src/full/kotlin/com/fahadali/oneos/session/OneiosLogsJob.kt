@@ -117,10 +117,10 @@ object OneiosLogsJob : BackgroundJob<OneiosLogsJob.State>(State(), "oneos-oneios
             if (errorText != null) {
                 out.delete()
                 val detail = errorText.orEmpty()
-                if (selection != null && challenge != null &&
+                if (selection != null &&
                     listOf("history_scope", "include_metrics").any { detail.contains("has no key \"$it\"") }
                 ) {
-                    error("Update the OneiOS runtime to send scoped reports. You can still share a redacted session ZIP.")
+                    error("Update the OneiOS runtime to use the latest session sharing and redaction.")
                 }
                 throw IllegalStateException(detail)
             }
