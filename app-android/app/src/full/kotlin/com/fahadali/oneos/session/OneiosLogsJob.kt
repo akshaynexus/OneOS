@@ -109,13 +109,20 @@ object OneiosLogsJob : BackgroundJob<OneiosLogsJob.State>(State(), "oneos-oneios
                         is OneiosTool.Event.Ok -> okEvent = e
                         is OneiosTool.Event.Refused -> errorText = e.plainLine ?: e.text
                         is OneiosTool.Event.Failed -> errorText = e.plainLine ?: e.text
+                        is OneiosTool.Event.Error -> errorText = e.text
                         else -> Unit
                     }
                 }
             }
             if (errorText != null) {
                 out.delete()
-                throw IllegalStateException(errorText)
+                val detail = errorText.orEmpty()
+                if (selection != null && challenge != null &&
+                    listOf("history_scope", "include_metrics").any { detail.contains("has no key \"$it\"") }
+                ) {
+                    error("Update the OneiOS runtime to send scoped reports. You can still share a redacted session ZIP.")
+                }
+                throw IllegalStateException(detail)
             }
             val ok = okEvent ?: run {
                 out.delete()
@@ -186,6 +193,7 @@ object OneiosLogsJob : BackgroundJob<OneiosLogsJob.State>(State(), "oneos-oneios
                     is OneiosTool.Event.Ok -> complete = true
                     is OneiosTool.Event.Refused -> errorText = event.plainLine ?: event.text
                     is OneiosTool.Event.Failed -> errorText = event.plainLine ?: event.text
+                    is OneiosTool.Event.Error -> errorText = event.text
                     else -> Unit
                 }
             }
