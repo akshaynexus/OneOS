@@ -23,6 +23,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * historical data is sent only after the user explicitly selects it in the report menu.
  */
 object OneiosTelemetry {
+    // Not a secret or an account credential. The tracker accepts this only for POST /api/telemetry.
+    private const val PUBLIC_CLIENT = "oneios-android-telemetry-v1"
+    private const val PUBLIC_TRACKER = "https://hackios.appaiproxy.com"
+    private val publicTracker: Boolean get() = OneiosReporting.trackerUrl == PUBLIC_TRACKER
+    val trackerAvailable: Boolean get() = publicTracker || OneiosReporting.trackerAvailable
+
     private const val ENABLED = "shareTelemetry"
     private const val CHARTS = "telemetryCharts"
     private const val COMPARISON = "telemetryVersionComparison"
@@ -39,7 +45,7 @@ object OneiosTelemetry {
 
     fun enabled(ctx: Context): Boolean = OneiosTelemetryConsent.sharingEnabled(choice(ctx))
 
-    fun shouldOfferConsent(ctx: Context, trackerAvailable: Boolean, sessionBusy: Boolean): Boolean =
+    fun shouldOfferConsent(ctx: Context, sessionBusy: Boolean): Boolean =
         OneiosTelemetryConsent.shouldOffer(choice(ctx), trackerAvailable, sessionBusy)
 
     @Synchronized
@@ -94,7 +100,7 @@ object OneiosTelemetry {
 
     fun maybeSend(ctx: Context, status: OneiosStatus?) {
         val app = ctx.applicationContext
-        if (!enabled(app) || !OneiosReporting.trackerAvailable) return
+        if (!enabled(app) || !trackerAvailable) return
         if (status == null || !status.staged || status.sessionOpen || !online(app)) return
         if (android.os.SystemClock.elapsedRealtime() - lastAutoAttempt < MIN_ATTEMPT_MS) return
         send(app, all = false, onDone = null)
@@ -135,7 +141,7 @@ object OneiosTelemetry {
     }
 
     private fun run(app: Context, all: Boolean, automatic: Boolean): String? {
-        if (!OneiosReporting.trackerAvailable) return app.getString(R.string.oneios_telemetry_no_tracker)
+        if (!trackerAvailable) return app.getString(R.string.oneios_telemetry_no_tracker)
         if (!online(app)) return app.getString(R.string.oneios_telemetry_offline)
         if (OneiosJob.state.status?.sessionOpen == true) return app.getString(R.string.oneios_telemetry_no_session)
         val sessions = OneiosLogsJob.performanceSessions() ?: return app.getString(R.string.oneios_telemetry_history_tool)
@@ -154,7 +160,7 @@ object OneiosTelemetry {
                 continue
             }
             try {
-                val challenge = OneiosReporting.fetchTrackerChallenge().getOrThrow()
+                val challenge = OneiosReporting.fetchTrackerChallenge(publicTelemetry = publicTracker).getOrThrow()
                 val att = OneiosLogsJob.attestTextReport(challenge, entry)
                 val metrics = att?.metricsJson
                 val proof = att?.attestationJson
@@ -190,7 +196,8 @@ object OneiosTelemetry {
                     attestationJson = proof,
                 )
                 if (automatic && !enabled(app)) return null
-                val attributed = if (entry.id == "session") payload else payload.copy(appVersion = "")
+                val minimal = if (publicTracker) payload.copy(deviceModel = versions.phoneModel.trim().take(64)) else payload
+                val attributed = if (entry.id == "session") minimal else minimal.copy(appVersion = "")
                 val receipt = post(OneiosTrackerReport.telemetryJsonBody(attributed)).getOrThrow()
                 if (receipt.duplicate) skipped++ else {
                     sentCount++
@@ -222,7 +229,8 @@ object OneiosTelemetry {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
-            connection.setRequestProperty("Authorization", "Bearer ${BuildConfig.ONEIOS_TRACKER_KEY}")
+            val credential = if (publicTracker) PUBLIC_CLIENT else BuildConfig.ONEIOS_TRACKER_KEY
+            connection.setRequestProperty("Authorization", "Bearer $credential")
             connection.setRequestProperty("User-Agent", "OneOS-OneiOS/${BuildConfig.VERSION_NAME}")
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")

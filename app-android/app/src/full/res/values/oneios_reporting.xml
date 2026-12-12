@@ -74,9 +74,9 @@
     <string name="oneios_telemetry_consent_off">Keep sharing off</string>
     <string name="oneios_telemetry_consent_settings">You can change this at any time in Reports and issue progress → Log sharing settings.</string>
     <string name="oneios_reporting_opt_telemetry">Share performance telemetry after each session</string>
-    <string name="oneios_reporting_telemetry_explain">Share a numeric summary of the latest finished OneiOS session when you return to OneOS. It includes frame rate, temperature, other performance measurements, runtime version, and phone model. No log files, notes, account details, or raw serial numbers are sent. The tracker uses a pseudonymous device proof to reject duplicate uploads. Older sessions and diagnostic logs are never sent automatically.</string>
+    <string name="oneios_reporting_telemetry_explain">Share a numeric summary of the latest finished OneiOS session when you return to OneOS. It includes frame rate, temperature, other performance measurements, runtime version, and phone model. No log files, notes, account details, or raw serial numbers are sent. The iOSOnAnd tracker uses a pseudonymous device proof to reject duplicate uploads and displays aggregate performance results publicly. Older sessions and diagnostic logs are never sent automatically.</string>
     <string name="oneios_reporting_send_telemetry">Send performance telemetry now</string>
-    <string name="oneios_reporting_no_tracker">This build of the app cannot send to the iOSOnAnd tracker (it was built without the tracker key), so reports can only be copied to GitHub.</string>
+    <string name="oneios_reporting_no_tracker">This build has no private report key. You can still share a local ZIP or copy a report to GitHub. Performance telemetry uses a separate setting.</string>
     <string name="oneios_telemetry_sent">Performance telemetry sent (session #%1$d). Thank you.</string>
     <string name="oneios_telemetry_already">This session’s telemetry was already sent.</string>
     <string name="oneios_telemetry_no_session">No finished OneiOS session with performance data was found yet.</string>

@@ -60,7 +60,7 @@ object OneiosReporting {
         if (a.isFinishing || a.isDestroyed) return null
         val job = OneiosJob.state
         val sessionBusy = job.busy || job.status?.sessionOpen == true
-        if (!OneiosTelemetry.shouldOfferConsent(a, trackerAvailable, sessionBusy)) return null
+        if (!OneiosTelemetry.shouldOfferConsent(a, sessionBusy)) return null
         return AlertDialog.Builder(a)
             .setTitle(R.string.oneios_telemetry_consent_title)
             .setMessage(a.getString(R.string.oneios_reporting_telemetry_explain) + "\n\n" + a.getString(R.string.oneios_telemetry_consent_settings))
@@ -77,7 +77,7 @@ object OneiosReporting {
             add(R.string.oneios_reporting_track)
             add(R.string.oneios_reporting_settings)
             if (OneiosTelemetry.enabled(a)) add(R.string.oneios_telemetry_charts)
-            if (trackerAvailable) add(R.string.oneios_reporting_send_telemetry)
+            if (OneiosTelemetry.trackerAvailable) add(R.string.oneios_reporting_send_telemetry)
         }
         AlertDialog.Builder(a)
             .setTitle(R.string.oneios_reporting_title)
@@ -424,13 +424,14 @@ object OneiosReporting {
         }, "oneos-oneios-report-send").start()
     }
 
-    internal fun fetchTrackerChallenge(): Result<OneiosTrackerReport.Challenge> = runCatching {
-        val connection = URL("$trackerUrl/api/reports/challenge").openConnection() as HttpURLConnection
+    internal fun fetchTrackerChallenge(publicTelemetry: Boolean = false): Result<OneiosTrackerReport.Challenge> = runCatching {
+        val path = if (publicTelemetry) "/api/telemetry/challenge" else "/api/reports/challenge"
+        val connection = URL("$trackerUrl$path").openConnection() as HttpURLConnection
         try {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 7000
             connection.readTimeout = 7000
-            connection.setRequestProperty("Authorization", "Bearer ${BuildConfig.ONEIOS_TRACKER_KEY}")
+            if (!publicTelemetry) connection.setRequestProperty("Authorization", "Bearer ${BuildConfig.ONEIOS_TRACKER_KEY}")
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("User-Agent", "OneOS-OneiOS/${BuildConfig.VERSION_NAME}")
             check(connection.responseCode == HttpURLConnection.HTTP_OK)
