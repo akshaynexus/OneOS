@@ -81,6 +81,7 @@ object OneiosReporting {
             add(R.string.oneios_reporting_write)
             add(R.string.oneios_reporting_track)
             add(R.string.oneios_reporting_settings)
+            if (OneiosTelemetry.enabled(a)) add(R.string.oneios_telemetry_charts)
             if (trackerAvailable) add(R.string.oneios_reporting_send_telemetry)
         }
         AlertDialog.Builder(a)
@@ -90,6 +91,7 @@ object OneiosReporting {
                     R.string.oneios_reporting_write -> edit(a)
                     R.string.oneios_reporting_track -> issues(a)
                     R.string.oneios_reporting_settings -> settings(a)
+                    R.string.oneios_telemetry_charts -> OneiosTelemetryChartDialog.show(a)
                     R.string.oneios_reporting_send_telemetry -> sendTelemetryNow(a)
                 }
             }

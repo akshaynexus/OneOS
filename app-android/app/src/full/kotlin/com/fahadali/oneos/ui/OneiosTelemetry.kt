@@ -4,6 +4,7 @@ import android.content.Context
 import com.fahadali.oneos.BuildConfig
 import com.fahadali.oneos.R
 import com.fahadali.oneos.core.model.OneiosReportDraft
+import com.fahadali.oneos.core.model.OneiosTelemetryCharts
 import com.fahadali.oneos.core.model.OneiosTrackerReport
 import com.fahadali.oneos.core.root.OneiosStatus
 import com.fahadali.oneos.session.OneiosConfJob
@@ -29,6 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object OneiosTelemetry {
     private const val ENABLED = "shareTelemetry"
     private const val LAST_TRY = "telemetryLastTry"
+    private const val CHARTS = "telemetryCharts"
     private const val LAST_SHA = "telemetryLastSha"
     private const val LAST_RESULT = "telemetryLastResult"
     private const val MIN_INTERVAL_MS = 30L * 60 * 1000
@@ -37,8 +39,22 @@ object OneiosTelemetry {
 
     fun enabled(ctx: Context): Boolean = OneiosReporting.prefs(ctx).getBoolean(ENABLED, false)
 
+    @Synchronized
     fun setEnabled(ctx: Context, on: Boolean) {
-        OneiosReporting.prefs(ctx).edit().putBoolean(ENABLED, on).apply()
+        OneiosReporting.prefs(ctx).edit().apply {
+            putBoolean(ENABLED, on)
+            if (!on) remove(CHARTS)
+        }.apply()
+    }
+
+    fun charts(ctx: Context): OneiosTelemetryCharts? =
+        if (enabled(ctx)) OneiosTelemetryCharts.fromCache(OneiosReporting.prefs(ctx).getString(CHARTS, null)) else null
+
+    @Synchronized
+    private fun saveCharts(ctx: Context, metrics: String?) {
+        if (!enabled(ctx)) return
+        val charts = OneiosTelemetryCharts.fromMetrics(metrics) ?: return
+        OneiosReporting.prefs(ctx).edit().putString(CHARTS, charts.encode()).apply()
     }
 
     /** The last outcome in words (for the settings dialog), or null when nothing was tried yet. */
@@ -93,6 +109,7 @@ object OneiosTelemetry {
         if (attestation.isNullOrBlank() || !OneiosTrackerReport.telemetryWorthSending(metrics)) {
             return app.getString(R.string.oneios_telemetry_no_session)
         }
+        saveCharts(app, metrics)
         val sha = sha256(metrics!!)
         val p = OneiosReporting.prefs(app)
         if (!force && p.getString(LAST_SHA, null) == sha) return app.getString(R.string.oneios_telemetry_already)

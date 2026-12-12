@@ -71,4 +71,12 @@
     <string name="oneios_telemetry_busy">Telemetry is already being sent.</string>
     <string name="oneios_telemetry_failed">Could not send performance telemetry: %1$s</string>
     <string name="oneios_telemetry_last">Last telemetry: %1$s</string>
+    <string name="oneios_telemetry_charts">Performance charts</string>
+    <string name="oneios_telemetry_charts_empty">No chart data saved yet. Finish an iOS session with performance telemetry enabled, then return to Android.</string>
+    <string name="oneios_telemetry_charts_intro">Last sampled session · %1$d seconds. Frame rate is estimated from display flushes, not panel refreshes.</string>
+    <string name="oneios_telemetry_chart_fps">Display flush rate (FPS)</string>
+    <string name="oneios_telemetry_chart_soc">SoC temperature (°C)</string>
+    <string name="oneios_telemetry_chart_case">Case temperature (°C)</string>
+    <string name="oneios_telemetry_chart_battery">Battery temperature (°C)</string>
+    <string name="oneios_telemetry_chart_range">Sampled range: %1$.1f–%2$.1f</string>
 </resources>
