@@ -29,6 +29,31 @@ class OneiosTelemetryChartsTest {
         assertNull(OneiosTelemetryCharts.fromMetrics("""{"duration_s":10,"fps":{"samples":[{"t":1,"v":-1}]}}"""))
     }
 
+    @Test fun validatesOnlyNumericAttestedPerformanceMetrics() {
+        val metrics = """{"duration_s":30,"runtime_version":"0.1.82","fps":{"avg":100,"samples":[{"t":30,"v":100}]}}"""
+        assertEquals("0.1.82", OneiosTelemetryCharts.performanceRuntime(metrics))
+        assertNull(OneiosTelemetryCharts.performanceRuntime(metrics.replace("100}]", "\"log text\"}]")))
+        assertNull(OneiosTelemetryCharts.performanceRuntime(metrics.dropLast(1) + ""","config":[]}"""))
+        assertNull(OneiosTelemetryCharts.performanceRuntime(metrics.replace("0.1.82", "serial number")))
+    }
+
+    @Test fun historicalSessionSelectionNeverAcceptsArbitraryPathsAndPreservesChallengeFields() {
+        val hash = "a".repeat(64)
+        val list = OneiosTool.telemetrySessions(mapOf("sessions" to listOf(
+            mapOf("id" to "session", "runtime_version" to "0.1.82", "fingerprint" to hash),
+            mapOf("id" to "logs/xnuhost-42.log", "runtime_version" to "0.1.80"),
+            mapOf("id" to "../../private", "runtime_version" to "0.1.80"),
+        )))
+        assertEquals(listOf("session", "logs/xnuhost-42.log"), list?.map { it.id })
+        val challenge = OneiosTrackerReport.Challenge("nonce", "sig", "expiry", 16)
+        val legacy = OneiosTool.reportAttestRequest(challenge).second
+        assertFalse(legacy.containsKey("performance_only"))
+        val scoped = OneiosTool.reportAttestRequest(challenge, "session", hash).second
+        assertEquals(legacy, scoped.filterKeys { it.startsWith("challenge_") })
+        assertEquals( mapOf("session_id" to "session", "performance_only" to true, "session_fingerprint" to hash),
+            scoped.filterKeys { !it.startsWith("challenge_") })
+    }
+
     @Test fun capsSeriesAtTheRuntimeSampleLimit() {
         val samples = (0..75).joinToString(",") { """{"t":$it,"v":120}""" }
         val metrics = """{"duration_s":100,"fps":{"samples":[$samples]}}"""

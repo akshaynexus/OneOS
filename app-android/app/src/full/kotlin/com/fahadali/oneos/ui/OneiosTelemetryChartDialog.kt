@@ -17,9 +17,13 @@ import kotlin.math.floor
 internal object OneiosTelemetryChartDialog {
     fun show(a: EdgeToEdgeActivity) {
         val charts = OneiosTelemetry.charts(a)
+        val versions = OneiosTelemetry.comparison(a)
         val builder = AlertDialog.Builder(a)
             .setTitle(R.string.oneios_telemetry_charts)
             .setPositiveButton(android.R.string.ok, null)
+        if (versions.isNotEmpty()) {
+            builder.setNeutralButton(R.string.oneios_telemetry_compare) { _, _ -> compare(a, versions) }
+        }
         if (charts == null) {
             builder.setMessage(R.string.oneios_telemetry_charts_empty).show()
             return
@@ -51,6 +55,31 @@ internal object OneiosTelemetryChartDialog {
         chart(R.string.oneios_telemetry_chart_case, charts.case)
         chart(R.string.oneios_telemetry_chart_battery, charts.battery)
         builder.setView(ScrollView(a).apply { addView(body) }).show()
+    }
+
+    private fun compare(a: EdgeToEdgeActivity, results: List<OneiosTelemetryCharts.Summary>) {
+        fun value(v: Double?, label: Int) = if (v == null) a.getString(R.string.oneios_telemetry_compare_missing) else a.getString(label, v)
+        val body = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(a, 20), dp(a, 8), dp(a, 20), dp(a, 12))
+        }
+        body.addView(TextView(a).apply { setText(R.string.oneios_telemetry_compare_intro) })
+        results.groupBy { it.version }.forEach { (version, sessions) ->
+            val avg = sessions.mapNotNull { it.fps }.takeIf { it.isNotEmpty() }?.average()
+            val temp = R.string.oneios_telemetry_compare_temp
+            body.addView(TextView(a).apply {
+                setPadding(0, dp(a, 14), 0, 0)
+                text = a.getString(R.string.oneios_telemetry_compare_row, version, sessions.size,
+                    value(avg, R.string.oneios_telemetry_compare_fps),
+                    value(sessions.mapNotNull { it.socC }.maxOrNull(), temp),
+                    value(sessions.mapNotNull { it.caseC }.maxOrNull(), temp),
+                    value(sessions.mapNotNull { it.batteryC }.maxOrNull(), temp))
+            })
+        }
+        AlertDialog.Builder(a).setTitle(R.string.oneios_telemetry_compare)
+            .setView(ScrollView(a).apply { addView(body) })
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun dp(ctx: Context, value: Int): Int = (value * ctx.resources.displayMetrics.density).toInt()

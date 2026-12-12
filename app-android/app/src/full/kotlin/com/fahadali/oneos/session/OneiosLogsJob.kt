@@ -60,6 +60,7 @@ object OneiosLogsJob : BackgroundJob<OneiosLogsJob.State>(State(), "oneos-oneios
     data class ReportAttest(
         val metricsJson: String? = null,
         val attestationJson: String? = null,
+        val fingerprint: String? = null,
     )
 
     private fun toJsonText(v: Any?): String? = when (v) {
@@ -140,20 +141,41 @@ object OneiosLogsJob : BackgroundJob<OneiosLogsJob.State>(State(), "oneos-oneios
         }
     }
 
-    /** Best-effort PoW attestation + latest session telemetry via `oneios-tool serve report-attest` for text-only reports. */
-    fun attestTextReport(challenge: com.fahadali.oneos.core.model.OneiosTrackerReport.Challenge): ReportAttest? {
+    /** Null means the staged tool cannot list finished sessions right now. */
+    fun performanceSessions(): List<OneiosTool.TelemetrySession>? {
+        if (OneiosToolJob.state.busy) return null
+        val session = OneiosRootRunner.openReadToolSession(silenceMs = 30_000, helloMs = 10_000, closeWaitMs = 3_000)
+        return try {
+            val ready = session.start() as? OneiosToolSession.Start.Ready ?: return null
+            if (OneiosTool.Cmd.TELEMETRY_SESSIONS !in ready.hello.cmds) return null
+            var ok: OneiosTool.Event.Ok? = null
+            session.call(OneiosTool.Cmd.TELEMETRY_SESSIONS, emptyMap()) { e -> if (e is OneiosTool.Event.Ok) ok = e }
+            ok?.raw?.let { OneiosTool.telemetrySessions(it) }
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { session.close() }
+        }
+    }
+
+    /** A challenge over the latest text-only report, or over a selected session's performance metrics only. */
+    fun attestTextReport(
+        challenge: com.fahadali.oneos.core.model.OneiosTrackerReport.Challenge,
+        performanceSession: OneiosTool.TelemetrySession? = null,
+        includeMetrics: Boolean? = null,
+    ): ReportAttest? {
         if (OneiosToolJob.state.busy) return null
         val session = OneiosRootRunner.openReadToolSession(silenceMs = 30_000, helloMs = 10_000, closeWaitMs = 3_000)
         return try {
             val ready = session.start() as? OneiosToolSession.Start.Ready ?: return null
             if (OneiosTool.Cmd.REPORT_ATTEST !in ready.hello.cmds) return null
-            val (cmd, keys) = OneiosTool.reportAttestRequest(challenge)
+            val (cmd, keys) = OneiosTool.reportAttestRequest(challenge, performanceSession?.id, performanceSession?.fingerprint, includeMetrics)
             var ok: OneiosTool.Event.Ok? = null
             session.call(cmd, keys) { e -> if (e is OneiosTool.Event.Ok) ok = e }
             val raw = ok?.raw ?: return null
             val metricsJson = (raw["metrics_json"] as? String)?.takeIf { it.isNotBlank() } ?: toJsonText(raw["metrics"])
             val attestationJson = toJsonText(raw["attestation"])
-            ReportAttest(metricsJson, attestationJson)
+            ReportAttest(metricsJson, attestationJson, raw["fingerprint"] as? String)
         } catch (_: Throwable) {
             null
         } finally {
