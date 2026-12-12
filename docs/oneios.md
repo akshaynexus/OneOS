@@ -201,10 +201,18 @@ reuses OneOS's One UI layouts and components:
   without the key says so in the report preview and the settings (OneiOS's `scripts/release/release.sh` refuses to
   build a release APK without it). **Performance telemetry** (`OneiosTelemetry`, opt-in, off by default: the first-run
   offer and the report settings): after a status check that finds no session open, at most every 30 minutes, the app
-  asks `oneios-tool serve report-attest` for the last session's summary (duration, FPS avg/min/max, temperatures,
-  battery discharge, fault counts, which parts worked or failed, from the redacted `xnuhost.log`) and its
-  proof-of-work, and posts it to `POST /api/telemetry` with the same key (no free text, no log file, no GitHub issue;
-  a summary already sent is skipped here and answered as a duplicate by the tracker). **Send performance telemetry
+  asks `oneios-tool serve report-attest` for the last session's numeric summary (duration, FPS avg/min/max,
+  temperatures, battery discharge and fault counts, from the redacted `xnuhost.log`) and proof-of-work.
+  The default tracker uses `GET /api/telemetry/challenge` and the public `oneios-android-telemetry-v1`
+  client label on `POST /api/telemetry`; fork builds need no private key for this upload.
+  The label is not a report or admin credential. The app sends only the model (not the Android firmware display
+  identifier) in the device field, with limited app/runtime versions. The tracker keeps numeric aggregates only.
+  Custom tracker URLs still use their configured credential. No free text, log file or GitHub issue is sent,
+  and sent summaries are deduplicated. Fork developers can run `cd app-android && ./gradlew :app:assembleFullDebug`
+  with no `ONEIOS_TRACKER_KEY`; the default HTTPS tracker and public telemetry client are already in the full app.
+  In that configuration, manual diagnostic reports still use the local ZIP/GitHub fallbacks. The official OneiOS
+  release script still requires its private report credential; a future fork-only release mode would have to bypass
+  that archive build check explicitly while leaving the official release guard intact. **Send performance telemetry
   now** in the report menu sends it at once and shows the result. OneOS's
   redacted *Collect logs* (`assets/logs/collect.list`) also collects `oneios/` logs.
 - **Switches & config editor (`OneiosSwitchesActivity`, `OneiosConfEditActivity`):** Graphical toggle list driven by
