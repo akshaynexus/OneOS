@@ -86,6 +86,7 @@ object OneiosReporting {
             add(R.string.oneios_reporting_session_picker)
             add(R.string.oneios_reporting_track)
             add(R.string.oneios_reporting_settings)
+            if (OneiosTelemetry.enabled(a)) add(R.string.oneios_telemetry_charts)
             if (trackerAvailable) add(R.string.oneios_reporting_send_telemetry)
         }
         AlertDialog.Builder(a)
@@ -96,6 +97,7 @@ object OneiosReporting {
                     R.string.oneios_reporting_session_picker -> sessionPicker(a) { session -> sessionActions(a, session) }
                     R.string.oneios_reporting_track -> issues(a)
                     R.string.oneios_reporting_settings -> settings(a)
+                    R.string.oneios_telemetry_charts -> OneiosTelemetryChartDialog.show(a)
                     R.string.oneios_reporting_send_telemetry -> sendTelemetryNow(a)
                 }
             }
@@ -104,8 +106,18 @@ object OneiosReporting {
     }
 
     private fun sendTelemetryNow(a: EdgeToEdgeActivity) {
+        AlertDialog.Builder(a)
+            .setTitle(R.string.oneios_reporting_send_telemetry)
+            .setMessage(R.string.oneios_telemetry_scope_explain)
+            .setPositiveButton(R.string.oneios_telemetry_scope_latest) { _, _ -> startTelemetry(a, all = false) }
+            .setNeutralButton(R.string.oneios_telemetry_scope_all) { _, _ -> startTelemetry(a, all = true) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun startTelemetry(a: EdgeToEdgeActivity, all: Boolean) {
         Toast.makeText(a, R.string.oneios_reporting_uploading, Toast.LENGTH_SHORT).show()
-        OneiosTelemetry.sendNow(a) { words ->
+        OneiosTelemetry.sendNow(a, all) { words ->
             if (!a.isFinishing && !a.isDestroyed) Toast.makeText(a, words, Toast.LENGTH_LONG).show()
         }
     }
