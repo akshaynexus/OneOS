@@ -397,7 +397,13 @@ reuses OneOS's One UI layouts and components:
   asks `oneios-tool serve report-attest` for the last session's summary (duration, FPS avg/min/max, temperatures,
   battery discharge, numeric fault counts including host call and thread faults, up to 300 samples per series, and the
   runtime engine and version from that session when recorded) and its
-  proof-of-work, and posts it to `POST /api/telemetry` with the same key (no free text, no log file, no GitHub issue;
+  proof-of-work, and posts it to `POST /api/telemetry`. The default tracker uses `GET /api/telemetry/challenge` and
+  the public `oneios-android-telemetry-v1` client label, so fork builds need no private key for this upload. The
+  label is not a report or admin credential, and with it the device field carries the model only (not the Android
+  firmware display identifier). Custom tracker URLs still use their configured key. Fork developers can run
+  `cd app-android && ./gradlew :app:assembleFullDebug` with no `ONEIOS_TRACKER_KEY`: telemetry works, and manual
+  diagnostic reports use the local ZIP and GitHub fallbacks. The tracker keeps numeric
+  aggregates only (no free text, no log file, no GitHub issue;
   a summary already sent is skipped here and answered as a duplicate by the tracker). A missing or null engine in
   the bounded session preview keeps that session in its original position. The full log can still identify the engine
   during attestation. OneOS sends those exact metrics and never substitutes the current engine preference.
