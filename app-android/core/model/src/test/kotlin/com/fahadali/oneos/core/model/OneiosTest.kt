@@ -78,7 +78,8 @@ class OneiosTest {
             Profiles.ID_S_ULTRA_8850, Profiles.ID_S_8850, Profiles.ID_S_8850_JP, Profiles.ID_S_9965,
             Profiles.ID_FLIP5, Profiles.ID_FLIP6, Profiles.ID_FLIP7,
             Profiles.ID_FOLD5, Profiles.ID_FOLD6, Profiles.ID_FOLD7,
-            Profiles.ID_A56, Profiles.ID_A55,
+            Profiles.ID_A56, Profiles.ID_A55, Profiles.ID_A57,
+
         )
         for (p in Profiles.BUILT_IN) {
             assertEquals(p.id, p.id in offered, OneiosSystem.offeredOn(p))
@@ -127,7 +128,7 @@ class OneiosTest {
         assertFalse(OneiosSystem.offeredOn("SM-S936B", "pa2q", "SM8850"))
         assertFalse(OneiosSystem.offeredOn("SM-S921B", "e1q", "SM8650"))
         assertFalse(OneiosSystem.offeredOn("SM-F976B", "q8q", "SM8850"))
-        assertFalse(OneiosSystem.offeredOn("SM-A576B", "a57x", "s5e8865"))
+        assertTrue(OneiosSystem.offeredOn("SM-A576B", "a57x", "s5e8865"))
     }
 
     @Test
