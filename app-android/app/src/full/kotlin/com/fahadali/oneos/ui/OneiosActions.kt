@@ -312,7 +312,18 @@ internal object OneiosActions {
                 withGunyahDisclaimer(a) {
                     OneiosGunyahPrefs.pickGunyah(a)
                     OneiosIkernelPrefs.setPendingLatest(a, false)
-                    OneiosJob.refresh(a)
+                    // With the setup kit staged, picking Gunyah prepares its guest at once instead of making the
+                    // user find and tap a separate Prepare row. Root checks the kit and the phone again itself.
+                    val st = OneiosJob.state.status
+                    // With an installed iOS image, preparing needs no download and one tap less; without one the
+                    // Prepare card keeps the confirmation before downloading iOS from Apple.
+                    if (st != null && st.image != null && st.gunyahPrepareAvailable && !st.gunyahReady &&
+                        !st.sessionOpen && !st.sessionReturning && OneiosJob.canStart()
+                    ) {
+                        OneiosJob.prepareGunyah(a)
+                    } else {
+                        OneiosJob.refresh(a)
+                    }
                 }
             }
         }

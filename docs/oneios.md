@@ -16,10 +16,13 @@ by the runtime's probe (`gunyah-blocked firmware|reset|refused`, from `oneios_gu
 Samsung SM8650 firmware (Galaxy S24 Ultra) or a phone where the last Gunyah start was refused or restarted the phone.
 Guest setup is refused there too, before its download.
 
-When Gunyah is explicitly selected and the runtime includes the Gunyah guest kit, **Prepare Gunyah guest** appears on
-the iOS page. OneOS asks before downloading from Apple and shows preparation progress while One UI remains running.
-Setup stages the guest separately from the hosted image and keeps any existing Gunyah data. Switching is
-a separate action. [Gunyah setup guide](https://github.com/akshaynexus/OneiOS/blob/main/docs/gunyah.md#on-phone-setup-with-the-guest-kit)
+When Gunyah is explicitly selected and the runtime includes the Gunyah guest kit, OneOS prepares its guest by itself
+when an iOS image is already installed: picking Gunyah starts **Prepare Gunyah guest** at once, and a switch prepares
+the guest first when it is not ready yet, while One UI remains running and shows the progress. Without an installed
+image, **Prepare Gunyah guest** stays on the iOS page and asks before downloading iOS from Apple. Setup stages the
+guest separately from the hosted image and keeps any existing Gunyah data. Without the kit in the staged runtime,
+OneOS says the runtime needs updating instead of telling the user to pick another engine.
+[Gunyah setup guide](https://github.com/akshaynexus/OneiOS/blob/main/docs/gunyah.md#on-phone-setup-with-the-guest-kit)
 
 OneiOS integrates Apple's iOS as a OneOS-style session alongside One UI. Unlike OneOS's Android guests, OneiOS is not an
 `ImageRef` and uses no Android framework overlays or guard jars: One UI's framework stops, and the session starts

@@ -81,7 +81,10 @@ internal object OneiosSwitchConfirm {
             engineNote,
             when {
                 isMacos -> a.getString(R.string.oneios_guest_os_switch_note)
-                engine == OneiosEngine.GUNYAH -> a.getString(R.string.oneios_gunyah_prepare_done)
+                engine == OneiosEngine.GUNYAH -> a.getString(
+                    if (s.status?.gunyahReady == true) R.string.oneios_gunyah_prepare_done
+                    else R.string.oneios_gunyah_prepare_auto_note,
+                )
                 updated -> a.getString(R.string.oneios_native_current)
                 else -> s.flow.imageLine?.let { a.getString(R.string.oneios_switch_note_image, it) }
             },

@@ -164,7 +164,7 @@ object OneiosPlain {
             "has no gunyah session" in p || "gunyah runtime is incomplete" in p ->
                 m("Gunyah runtime is incomplete", "Get the latest full OneiOS runtime built with Gunyah, or select Hosted XNU or iKernel under Runtime engine.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
             "gunyah guest files are not staged" in p ->
-                m("Gunyah guest files are missing", "Prepare the Gunyah guest files first, or select Hosted XNU or iKernel under Runtime engine.", OneiosFix.RUNTIME_ENGINE, OneiosPart.IMAGE)
+                m("Gunyah guest isn't ready", "OneOS prepares the Gunyah guest before switching when the runtime has its setup kit. Get the latest OneiOS runtime, then check again.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
             "gunyah data disk is invalid" in p ->
                 m("Gunyah data disk is invalid", "The Gunyah data disk is empty or invalid. Restore a backup or prepare Gunyah again before switching.", OneiosFix.RUNTIME_ENGINE, OneiosPart.IMAGE)
             else -> null
