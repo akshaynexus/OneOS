@@ -46,4 +46,14 @@ object OneiosGunyahPrefs {
     fun readyToCheck(ctx: Context, status: OneiosStatus?): Boolean =
         status != null && status.gunyahReady && status.runtime?.placeholder == false &&
             !status.sessionOpen && !status.checking && engine(ctx, status) == OneiosEngine.GUNYAH
+
+    /**
+     * Gunyah is picked, the runtime has the setup kit and an iOS image is installed: a switch prepares the guest
+     * first, while One UI stays on, and then runs the preflight. Without an installed image the Prepare card asks
+     * before downloading iOS.
+     */
+    fun willPrepareOnSwitch(ctx: Context, status: OneiosStatus?): Boolean =
+        status != null && status.gunyahPrepareAvailable && status.image != null && !status.gunyahReady &&
+            status.runtime?.placeholder == false && !status.sessionOpen && !status.sessionReturning &&
+            engine(ctx, status) == OneiosEngine.GUNYAH
 }

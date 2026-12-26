@@ -466,4 +466,39 @@ class OneiosFlowTest {
         assertFalse(iosFlow.ready)
         assertEquals(OneiosFlow.Next.IMPORT_IMAGE, iosFlow.next)
     }
+
+    @Test
+    fun gunyahWithTheKitPreparesTheGuestInsteadOfAskingForAnotherRuntime() {
+        val guestMissing = "ready 0 engine=gunyah (from the app): Gunyah guest files are not staged: missing or empty /data/local/tmp/oneos-ios/os.img."
+        val withImage = status(
+            "stage present", runtime, image, "engine xnu 0 0", "gunyah 0", "gunyah-device 1", "gunyah-prepare 1",
+            "session none never", "outcome none", guestMissing,
+        )
+        val switch = flow(withImage)
+        assertEquals("Gunyah guest isn't ready", switch.problem!!.title)
+        assertTrue(switch.problem!!.isNextStep)
+        assertEquals(OneiosFix.NONE, switch.problem!!.fix)
+        assertEquals(OneiosPart.SWITCH, switch.problem!!.part)
+        assertEquals(OneiosFlow.Next.CHECK_AGAIN, switch.next)
+        assertFalse(switch.ready)
+
+        val noImage = status(
+            "stage present", runtime, "image none", "engine xnu 0 0", "gunyah 0", "gunyah-device 1", "gunyah-prepare 1",
+            "session none never", "outcome none", guestMissing,
+        )
+        val prepare = flow(noImage)
+        assertEquals(OneiosFix.GUNYAH_PREPARE, prepare.problem!!.fix)
+        assertEquals(OneiosPart.SWITCH, prepare.problem!!.part)
+        assertTrue(prepare.problem!!.isNextStep)
+        // The image step is still the primary action; the problem card offers Prepare Gunyah guest.
+        assertEquals(OneiosFlow.Next.IMPORT_IMAGE, prepare.next)
+
+        val noKit = status(
+            "stage present", runtime, image, "engine xnu 0 0", "gunyah 0", "gunyah-device 1", "gunyah-prepare 0",
+            "session none never", "outcome none", guestMissing,
+        )
+        val update = flow(noKit)
+        assertEquals(OneiosFix.GET_RUNTIME, update.problem!!.fix)
+        assertEquals(OneiosFlow.Next.GET_RUNTIME, update.next)
+    }
 }

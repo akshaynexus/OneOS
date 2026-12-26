@@ -1293,10 +1293,11 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
             // kit in the runtime builds its guest (from the installed iOS image, or by downloading it) before the
             // switch preflight runs. Long like a staging job, so keep the app in the foreground while it works.
             if (engine == OneiosEngine.GUNYAH && state.status?.gunyahReady != true) {
-                val gunyah = state.status
-                if (gunyah?.gunyahPrepareAvailable != true || gunyah.image == null) {
+                // The status may predate a runtime staged a moment ago: read it again when it lacks the kit or image.
+                val gunyah = state.status?.takeIf { it.gunyahPrepareAvailable && it.image != null } ?: readStatus(app)
+                if (gunyah.gunyahPrepareAvailable != true || gunyah.image == null) {
                     throw Failed(
-                        if (gunyah?.gunyahPrepareAvailable == true) {
+                        if (gunyah.gunyahPrepareAvailable == true) {
                             "Gunyah guest files are not staged: no installed iOS image is ready for the on-phone setup. Use Prepare Gunyah guest first."
                         } else {
                             "Gunyah guest files are not staged: this runtime does not include the Gunyah guest setup kit. " +

@@ -109,6 +109,7 @@ internal object OneiosActions {
         OneiosFlow.Next.BACK_TO_ONE_UI -> OneiosPlain.label(OneiosFix.BACK_TO_ONE_UI)
         OneiosFlow.Next.REMOVE -> OneiosPlain.label(OneiosFix.REMOVE)
         OneiosFlow.Next.SESSION_LOGS -> OneiosPlain.label(OneiosFix.SESSION_LOGS)
+        OneiosFlow.Next.GUNYAH_PREPARE -> OneiosPlain.label(OneiosFix.GUNYAH_PREPARE)
     }
 
     fun run(a: AppCompatActivity, next: OneiosFlow.Next, picker: OneiosPicker) {
@@ -128,6 +129,7 @@ internal object OneiosActions {
             OneiosFlow.Next.BACK_TO_ONE_UI -> OneiosJob.backToOneUi(a)
             OneiosFlow.Next.REMOVE -> confirmRemove(a)
             OneiosFlow.Next.SESSION_LOGS -> a.startActivity(OneiosLogsActivity.intent(a))
+            OneiosFlow.Next.GUNYAH_PREPARE -> askPrepareGunyah(a, OneiosJob.state.status)
             OneiosFlow.Next.SWITCH -> OneiosSwitchConfirm.show(a)
         }
     }

@@ -573,6 +573,9 @@ class OneiosActivity : EdgeToEdgeActivity() {
                 set(b, getString(R.string.oneios_gpu_unsupported_title), enabled = false)
             s.offered != null && OneiosGunyahPrefs.readyToCheck(this, s.status) ->
                 set(b, getString(R.string.oneios_switch)) { OneiosSwitchConfirm.show(this) }
+            // Gunyah with the setup kit and an installed image: Switch prepares the guest first, then switches.
+            s.offered != null && OneiosGunyahPrefs.willPrepareOnSwitch(this, s.status) ->
+                set(b, getString(R.string.oneios_switch)) { OneiosSwitchConfirm.show(this) }
             next != null -> {
                 // The runtime takes the flow's own fix when it names one (Download again, Choose the runtime file).
                 val fix = next == OneiosSteps.Id.RUNTIME && flowNext in setOf(OneiosFlow.Next.DOWNLOAD_RUNTIME, OneiosFlow.Next.IMPORT_RUNTIME)
