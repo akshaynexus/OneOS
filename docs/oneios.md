@@ -2,11 +2,13 @@
 
 ## Android manager
 
+The launcher, storage controls and update prompts call the host app **OneiOS**. The separate guest app and upstream credits still use OneOS.
+
 Install **OneiOS** (`com.akshaynexus.oneios`) while the previous OneOS manager
 (`com.fahadali.oneos`) is still installed. Return to One UI first and grant root to
 the new app when prompted. Android treats the two apps separately. The iOS stage
 at `/data/local/tmp/oneios` stays in place. Check the selected OS, storage and
-settings in OneiOS before uninstalling the previous manager. Do not run the two
+settings in OneiOS before uninstalling the previous manager. See [the migration guide](ios-migration.md) for the settings that transfer. Do not run the two
 managers at the same time or use **Remove data** to uninstall the old app.
 
 The host's Kotlin namespace and the Android guest companion retain their existing

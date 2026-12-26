@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">OneiOS</string>
     <string name="before_link_summary">Риски, резервное копирование и блокировка экрана</string>
-    <string name="before_experimental_title">OneOS — экспериментальный проект</string>
+    <string name="before_experimental_title">OneiOS — экспериментальный проект</string>
     <string name="before_backup_title">Сначала создайте резервную копию</string>
     <string name="before_backup_summary">Создайте резервную копию учётных записей и данных с помощью Samsung Cloud, Google или Smart Switch.</string>
     <string name="before_lock_title">Отключите блокировку экрана</string>
@@ -10,7 +10,7 @@
     <string name="before_tested_title">Протестировано на одном телефоне</string>
     <string name="before_ack">Я создал резервную копию и отключил блокировку экрана</string>
     <string name="home_subtitle">Другая система наряду с OneUI</string>
-    <string name="home_about_title">О OneOS</string>
+    <string name="home_about_title">О OneiOS</string>
     <string name="home_checking">Проверка вашего телефона…</string>
     <string name="home_choose">Выберите систему</string>
     <string name="home_system_ready">%1$s: всё готово</string>
@@ -20,20 +20,20 @@
     <string name="home_setting_up_start">Настройка %1$s</string>
     <string name="home_eta">Осталось около %1$d мин.</string>
     <string name="home_eta_wait">Расчёт времени…</string>
-    <string name="home_setup_keep_open">Не закрывайте OneOS и подключите телефон к зарядному устройству.</string>
+    <string name="home_setup_keep_open">Не закрывайте OneiOS и подключите телефон к зарядному устройству.</string>
     <string name="home_switching">Подготовка %1$s…</string>
     <string name="home_closing">Завершение работы OneUI…</string>
     <string name="home_restoring">Восстановление настроек OneUI…</string>
     <string name="home_welcome">С возвращением</string>
     <string name="home_welcome_line_short">%1$s</string>
     <string name="home_minutes">%1$d мин.</string>
-    <string name="home_send_report">Отправить отчёт команде OneOS</string>
+    <string name="home_send_report">Отправить отчёт команде OneiOS</string>
     <string name="home_send_report_summary">Персональные данные предварительно убираются из отчёта: номера, имена сетей Wi-Fi и аккаунты. Для отправки отчёта может потребоваться VPN.</string>
     <string name="home_dismiss">Закрыть</string>
     <string name="home_details">Подробнее</string>
     <string name="home_details_all">Все проверки</string>
     <string name="menu_how">Перед началом</string>
-    <string name="menu_about">О OneOS</string>
+    <string name="menu_about">О OneiOS</string>
     <string name="image_choice_title">Образ %1$s</string>
     <string name="image_pick_title">Выберите загруженный файл</string>
     <string name="image_picked_unnamed">Выбранный файл</string>
@@ -67,7 +67,7 @@
     <string name="switch_starting">Запуск…</string>
     <string name="switch_launched">Запущено</string>
     <string name="switch_not_started">Не запущено</string>
-    <string name="switch_dry_dialog_message">OneUI закроется примерно на минуту, пока root настраивает %1$s и проверяет её. Затем OneUI обычно возвращается без перезагрузки. OneOS закроется вместе с OneUI.</string>
+    <string name="switch_dry_dialog_message">OneUI закроется примерно на минуту, пока root настраивает %1$s и проверяет её. Затем OneUI обычно возвращается без перезагрузки. OneiOS закроется вместе с OneUI.</string>
     <string name="switch_go_dialog_title">Переключиться на %1$s сейчас?</string>
     <string name="last_title">Последний сеанс</string>
     <string name="last_id">Сеанс %1$s</string>
@@ -79,7 +79,7 @@
     <string name="last_restore_title">Восстановить настройки OneUI</string>
     <string name="last_restore_run">Восстановить</string>
     <string name="last_forget_title">Завершить работу с сеансом</string>
-    <string name="about_title">О OneOS</string>
+    <string name="about_title">О OneiOS</string>
     <string name="confirm_switch_title">Переключиться на %1$s?</string>
     <string name="confirm_switch_msg">OneUI закроется, а %1$s запустится примерно через минуту. Ваши приложения и файлы OneUI останутся без изменений.</string>
     <string name="confirm_back_title">Как вернуться</string>
@@ -96,14 +96,14 @@
     <string name="confirm_switch_go">Переключить</string>
     <string name="confirm_refused_tail">Ничего не изменилось. OneUI продолжает работать.</string>
     <string name="confirm_setup_title">Настроить %1$s?</string>
-    <string name="confirm_setup_file">Используется загруженный файл; процесс займёт около 15 минут. Приложения и данные в %1$s сохранятся. Не закрывайте OneOS и подключите телефон к зарядному устройству.</string>
+    <string name="confirm_setup_file">Используется загруженный файл; процесс займёт около 15 минут. Приложения и данные в %1$s сохранятся. Не закрывайте OneiOS и подключите телефон к зарядному устройству.</string>
     <string name="confirm_setup_go">Настроить</string>
-    <string name="confirm_new_setup_msg">Требуется около %1$s; процесс займёт примерно 15 минут. Не закрывайте OneOS и подключите телефон к зарядному устройству. OneUI продолжит работать.</string>
+    <string name="confirm_new_setup_msg">Требуется около %1$s; процесс займёт примерно 15 минут. Не закрывайте OneiOS и подключите телефон к зарядному устройству. OneUI продолжит работать.</string>
     <string name="confirm_setup_keep_data">Приложения и данные %1$s сохранятся.</string>
     <string name="confirm_setup_aside">Приложения и данные %1$s сохраняются в старой копии. Позже её можно удалить в разделе «Настройки › Освободить место».</string>
     <string name="confirm_setup_aside_unknown">Текущая система сохраняется как старая копия. Позже её можно удалить в разделе «Настройки › Освободить место».</string>
     <string name="confirm_choose_download">Выберите источник загрузки %1$s</string>
-    <string name="fix_open_root_app">Откройте root manager и дайте root-доступ OneOS.</string>
+    <string name="fix_open_root_app">Откройте root manager и дайте root-доступ OneiOS.</string>
     <string name="fix_no_app">Нет приложения для выполнения этого действия</string>
     <string name="environment_what_stops">Что мешает переключению</string>
 </resources>

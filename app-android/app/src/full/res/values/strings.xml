@@ -5,7 +5,7 @@
 
     <!-- Before you start (first launch until acknowledged; again from Home and About) -->
     <string name="before_link_summary">What can break, backups and the screen lock</string>
-    <string name="before_experimental_title">OneOS is experimental</string>
+    <string name="before_experimental_title">OneiOS is experimental</string>
     <string name="before_backup_title">Back up first</string>
     <string name="before_backup_summary">Back up your accounts and data first: Samsung Cloud, Google, Smart Switch.</string>
     <string name="before_lock_title">Remove the screen lock</string>
@@ -16,7 +16,7 @@
     <!-- Home (the redesign: one status, one button). No system is named here:
          %1$s is the image table's name (StringsNeutralTest). -->
     <string name="home_subtitle">Another system next to One UI</string>
-    <string name="home_about_title">About OneOS</string>
+    <string name="home_about_title">About OneiOS</string>
     <string name="home_checking">Checking your phone…</string>
     <string name="home_choose">Choose a system</string>
     <string name="home_system_ready">%1$s is ready</string>
@@ -26,20 +26,20 @@
     <string name="home_setting_up_start">Setting up %1$s</string>
     <string name="home_eta">About %1$d min left</string>
     <string name="home_eta_wait">Estimating time…</string>
-    <string name="home_setup_keep_open">Keep OneOS open and your phone plugged in.</string>
+    <string name="home_setup_keep_open">Keep OneiOS open and your phone plugged in.</string>
     <string name="home_switching">Getting %1$s ready…</string>
     <string name="home_closing">One UI is closing…</string>
     <string name="home_restoring">Restoring One UI\'s settings…</string>
     <string name="home_welcome">Welcome back</string>
     <string name="home_welcome_line_short">%1$s</string>
     <string name="home_minutes">%1$d min</string>
-    <string name="home_send_report">Send report to the OneOS team</string>
+    <string name="home_send_report">Send report to the OneiOS team</string>
     <string name="home_send_report_summary">Personal info is removed first: numbers, Wi-Fi names, accounts.</string>
     <string name="home_dismiss">Dismiss</string>
     <string name="home_details">Details</string>
     <string name="home_details_all">All checks</string>
     <string name="menu_how">Before you start</string>
-    <string name="menu_about">About OneOS</string>
+    <string name="menu_about">About OneiOS</string>
 
     <!-- Use a downloaded file: the texts that did not change (the rest: strings_advanced.xml) -->
     <string name="image_choice_title">%1$s image</string>
@@ -79,7 +79,7 @@
     <string name="switch_starting">Starting…</string>
     <string name="switch_launched">Started</string>
     <string name="switch_not_started">Not started</string>
-    <string name="switch_dry_dialog_message">One UI closes for about a minute while root sets %1$s up and checks it. Then One UI comes back, usually without a restart. OneOS closes with One UI.</string>
+    <string name="switch_dry_dialog_message">One UI closes for about a minute while root sets %1$s up and checks it. Then One UI comes back, usually without a restart. OneiOS closes with One UI.</string>
     <string name="switch_go_dialog_title">Switch to %1$s now?</string>
 
     <!-- Last session: the texts that did not change (the rest: strings_advanced.xml) -->
@@ -95,7 +95,7 @@
     <string name="last_forget_title">Done with this session</string>
 
     <!-- About -->
-    <string name="about_title">About OneOS</string>
+    <string name="about_title">About OneiOS</string>
 
     <!-- Switch confirm (the redesign, step 4): a dialog from Home. -->
     <string name="confirm_switch_title">Switch to %1$s?</string>
@@ -114,16 +114,16 @@
     <string name="confirm_switch_go">Switch</string>
     <string name="confirm_refused_tail">Nothing changed. One UI keeps running.</string>
     <string name="confirm_setup_title">Set up %1$s?</string>
-    <string name="confirm_setup_file">Uses the file you downloaded and takes about 15 minutes. Your apps and data in %1$s stay. Keep OneOS open and your phone plugged in.</string>
+    <string name="confirm_setup_file">Uses the file you downloaded and takes about 15 minutes. Your apps and data in %1$s stay. Keep OneiOS open and your phone plugged in.</string>
     <string name="confirm_setup_go">Set up</string>
-    <string name="confirm_new_setup_msg">Uses about %1$s and takes about 15 minutes. Keep OneOS open and your phone plugged in. One UI keeps working meanwhile.</string>
+    <string name="confirm_new_setup_msg">Uses about %1$s and takes about 15 minutes. Keep OneiOS open and your phone plugged in. One UI keeps working meanwhile.</string>
     <string name="confirm_setup_keep_data">Your %1$s apps and data are kept.</string>
     <string name="confirm_setup_aside">Your %1$s apps and data are kept as an old copy. You can delete it later in Settings › Free up space.</string>
     <string name="confirm_setup_aside_unknown">What is set up now is kept as an old copy. You can delete it later in Settings › Free up space.</string>
     <string name="confirm_choose_download">Choose the %1$s download</string>
 
     <!-- What the fix buttons say when they cannot do it themselves. -->
-    <string name="fix_open_root_app">Open your root app and allow OneOS.</string>
+    <string name="fix_open_root_app">Open your root app and allow OneiOS.</string>
     <string name="fix_no_app">No app found to open this</string>
     <!-- 0.4.43 (UX audit): the pre-boot button when a check stops the switch and has nothing to tap. -->
     <string name="environment_what_stops">What stops the switch</string>

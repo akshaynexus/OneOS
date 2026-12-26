@@ -7,7 +7,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The two editions of the app (0.3.4): OneOS (flavor full) and OneOS Probe
+ * The two editions of the app (0.3.4): OneOS (flavor full) and OneiOS Probe
  * (flavor probe), one codebase. What the probe's APK gets is src/main plus
  * src/probe, so the root script, the stage and log lists, the session scripts
  * and the package sets must live only in src/full or in the full variants'
@@ -70,7 +70,7 @@ class EditionsTest {
     }
 
     /**
-     * OneOS Probe installs next to OneOS with its own root grant and its own
+     * OneiOS Probe installs next to OneOS with its own root grant and its own
      * storage: nothing it shows tells the user to allow "OneOS" (the app that
      * switches) or says the results are OneOS's. Its strings are src/main's
      * with src/probe's on top; the shared Kotlin texts take app_name. The build
@@ -81,7 +81,7 @@ class EditionsTest {
         fun strings(f: File) = Regex("""<string name="(\w+)">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
             .findAll(f.readText()).associate { it.groupValues[1] to it.groupValues[2].replace("\\'", "'") }
         val probe = strings(File(src, "main/res/values/strings.xml")) + strings(File(src, "probe/res/values/strings.xml"))
-        assertEquals("OneOS Probe", probe["app_name"])
+        assertEquals("OneiOS Probe", probe["app_name"])
         for ((name, text) in probe) {
             assertFalse("$name: $text", OTHER_APP_ROOT.containsMatchIn(text))
             // The session logs are OneOS's only (FindingsActivity shows them in OneOS).
@@ -108,9 +108,9 @@ class EditionsTest {
 
     private companion object {
         /** Which app to allow: "Allow OneOS", "for OneOS", "visible to OneOS", not followed by " Probe" (app/build.gradle.kts has the same). */
-        val OTHER_APP_ROOT = Regex("""(?:[Aa]llow(?:ed for)?|for|visible to) OneOS\b(?! Probe)""")
+        val OTHER_APP_ROOT = Regex("""(?:[Aa]llow(?:ed for)?|for|visible to) OneiOS\b(?! Probe)""")
 
         /** Which app holds the results. */
-        val OTHER_APP_FILES = Regex("""\b(?:(?:go to|stay in) OneOS\b(?! Probe)|OneOS(?:'s storage| removes| wrote))""")
+        val OTHER_APP_FILES = Regex("""\b(?:(?:go to|stay in) OneiOS\b(?! Probe)|OneiOS(?:'s storage| removes| wrote))""")
     }
 }

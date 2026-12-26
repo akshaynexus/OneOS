@@ -334,7 +334,7 @@ class OneiosChecksActivity : EdgeToEdgeActivity() {
     }
 
     private fun header(): List<String> = listOf(
-        "OneOS ${BuildConfig.VERSION_NAME}, OneiOS runtime ${OneiosChecksJob.state.status?.runtime?.version ?: "none"}",
+        "OneiOS ${BuildConfig.VERSION_NAME}, OneiOS runtime ${OneiosChecksJob.state.status?.runtime?.version ?: "none"}",
         "${Build.MODEL} (${Build.DEVICE}), Android ${Build.VERSION.RELEASE}, ${Build.DISPLAY}",
         java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date()),
     )

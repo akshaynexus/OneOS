@@ -14,7 +14,7 @@
     <string name="oneios_error_picker_hint">Включите приложение для выбора документов в Android и выберите локальную копию файла.</string>
     <string name="oneios_error_log_list">Получение списка журналов сеансов</string>
     <string name="oneios_error_log_read">Чтение %1$s</string>
-    <string name="oneios_error_log_hint">Проверьте root-доступ для OneOS и обновите список журналов. Старые журналы могли быть заменены новыми.</string>
+    <string name="oneios_error_log_hint">Проверьте root-доступ для OneiOS и обновите список журналов. Старые журналы могли быть заменены новыми.</string>
     <string name="oneios_error_clipboard">Копирование в буфер обмена</string>
     <string name="oneios_error_clipboard_hint">Выделите меньше текста или нажмите «Поделиться», чтобы сохранить данные в личном хранилище.</string>
     <string name="oneios_error_export">Подготовка журналов к отправке</string>
@@ -38,10 +38,10 @@
     <string name="oneios_error_tracker_upload">Отправка отчёта</string>
     <string name="oneios_error_empty_report">Опишите, что не работает.</string>
     <string name="oneios_error_update_hint">Проверьте подключение и повторите попытку позже. Используйте только выпуск для этого приложения с совпадающими подписью и контрольной суммой.</string>
-    <string name="oneios_error_update_download">Скачивание обновления OneOS</string>
-    <string name="oneios_error_update_verify">Проверка обновления OneOS</string>
-    <string name="oneios_error_update_install">Установка обновления OneOS</string>
-    <string name="oneios_error_installer_hint">Проверьте свободное место и разрешение на установку в Android. Завершите другие задачи в OneOS и повторите попытку.</string>
+    <string name="oneios_error_update_download">Скачивание обновления OneiOS</string>
+    <string name="oneios_error_update_verify">Проверка обновления OneiOS</string>
+    <string name="oneios_error_update_install">Установка обновления OneiOS</string>
+    <string name="oneios_error_installer_hint">Проверьте свободное место и разрешение на установку в Android. Завершите другие задачи в OneiOS и повторите попытку.</string>
     <string name="oneios_error_update_confirm">Android не предоставил подтверждение установки.</string>
     <string name="oneios_error_version_hint">Проверьте выпуск и ключ подписи. Сохраните текущую установку до появления подходящего обновления.</string>
     <string name="oneios_error_retry">Повторить</string>

@@ -272,13 +272,13 @@ internal object AppUpdateDialog {
                     add(n.title)
                     if (n.title != n.tag) add(n.tag)
                     OneiosChangelog.formatDate(n.publishedAt)?.let { add(it) }
-                    n.appVersionName?.let { add("OneOS $it") }
+                    n.appVersionName?.let { add("OneiOS $it") }
                 }
                 metaView.text = metaParts.joinToString(" · ")
                 metaView.visibility = View.VISIBLE
                 bodyView.text = formatChangelogOrFallback(a, n.body, null)
             } else {
-                metaView.text = "OneOS ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+                metaView.text = "OneiOS ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
                 metaView.visibility = View.VISIBLE
                 bodyView.setText(if (loading) R.string.app_update_whats_new_loading else R.string.app_update_whats_new_unavailable)
                 if (!loading) UpdateCheck.lastError?.let {

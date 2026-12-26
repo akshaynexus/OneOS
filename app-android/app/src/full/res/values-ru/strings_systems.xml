@@ -5,7 +5,7 @@
     <string name="systems_subtitle_unknown">OneUI останется без изменений.</string>
     <string name="systems_reading">Получение сведений об устройстве…</string>
     <string name="systems_none_title">Для этого телефона пока нет систем</string>
-    <string name="systems_none_line">В этой версии OneOS нет системы для данного телефона. Причину можно посмотреть в разделе «Сведения о телефоне» в Настройках › Для команды OneOS.</string>
+    <string name="systems_none_line">В этой версии OneiOS нет системы для данного телефона. Причину можно посмотреть в разделе «Сведения о телефоне» в Настройках › Для команды OneiOS.</string>
     <string name="systems_chip_android">Android %1$s</string>
     <string name="systems_chip_tested">Протестировано на этом телефоне</string>
     <string name="systems_chip_untested">Ещё не тестировались на этом телефоне</string>
@@ -59,7 +59,7 @@
     <string name="setup_state_pending">ещё не начато</string>
     <string name="setup_state_stopped">остановлено</string>
     <string name="setup_state_failed">не завершено</string>
-    <string name="setup_keep_open">Не закрывайте OneOS и подключите телефон к зарядному устройству.</string>
+    <string name="setup_keep_open">Не закрывайте OneiOS и подключите телефон к зарядному устройству.</string>
     <string name="setup_stop">Остановить</string>
     <string name="setup_stopping">Остановка…</string>
     <string name="setup_done_title">%1$s: всё готово</string>
@@ -77,7 +77,7 @@
     <string name="setup_idle_title">Сейчас ничего не настраивается</string>
     <string name="setup_idle_subtitle">Выберите систему на главном экране, чтобы начать настройку.</string>
     <string name="setup_details">Подробнее</string>
-    <string name="setup_details_summary">Все этапы — для команды OneOS</string>
+    <string name="setup_details_summary">Все этапы — для команды OneiOS</string>
     <string name="setup_details_result">Результат</string>
     <string name="setup_details_moved">Сохранено как старые копии</string>
     <string name="setup_expanded">Развёрнут</string>
@@ -85,6 +85,6 @@
     <string name="systems_mirror_title">Источник загрузки %1$s</string>
     <string name="systems_pick_on_phone">Уже скачали? Выберите файл на устройстве</string>
     <string name="systems_mirror_sourceforge">SourceForge: ближайшее зеркало, с докачкой</string>
-    <string name="systems_mirror_drive">Google Drive: папка OneOS (часто быстрее)</string>
-    <string name="systems_mirror_gofile">Gofile: папка OneOS</string>
+    <string name="systems_mirror_drive">Google Drive: папка OneiOS (часто быстрее)</string>
+    <string name="systems_mirror_gofile">Gofile: папка OneiOS</string>
 </resources>

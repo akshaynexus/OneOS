@@ -22,14 +22,14 @@
     <string name="profile_note_profile_vendor_older_title">Более старая версия ПО производителя</string>
     <string name="profile_note_profile_vendor_older_detail">На телефоне Vendor API %1$s и ядро %2$s; вывод изображения в других системах проверен только на Vendor API 202504 (Snapdragon 8 Elite Gen 5).</string>
     <string name="profile_note_profile_expect_no_start_title">Скорее всего, не запустится</string>
-    <string name="profile_note_profile_expect_no_start_detail">На телефоне Vendor API 33 (Android 13) и ядро 5.15; другие системы запускались только на Vendor API 202404 и новее. Если экран останется чёрным, OneOS автоматически вернётся в OneUI; после этого отправьте логи сеанса.</string>
+    <string name="profile_note_profile_expect_no_start_detail">На телефоне Vendor API 33 (Android 13) и ядро 5.15; другие системы запускались только на Vendor API 202404 и новее. Если экран останется чёрным, OneiOS автоматически вернётся в OneUI; после этого отправьте логи сеанса.</string>
     <string name="profile_note_profile_exynos_title">Первые запуски на Exynos</string>
-    <string name="profile_note_profile_exynos_detail">На телефонах с Exynos пока проведено лишь несколько тестовых сеансов. Экран, звонки, Wi-Fi или звук могут не работать; если экран останется чёрным, OneOS автоматически вернётся в OneUI. После этого отправьте логи сеанса.</string>
+    <string name="profile_note_profile_exynos_detail">На телефонах с Exynos пока проведено лишь несколько тестовых сеансов. Экран, звонки, Wi-Fi или звук могут не работать; если экран останется чёрным, OneiOS автоматически вернётся в OneUI. После этого отправьте логи сеанса.</string>
     <string name="profile_note_profile_mediatek_title">Первые запуски на MediaTek</string>
-    <string name="profile_note_profile_mediatek_detail">OneOS ранее не запускалась на телефонах с MediaTek. Экран, яркость, звонки, Wi-Fi или звук могут не работать; если экран останется чёрным, OneOS автоматически вернётся в OneUI. После этого отправьте логи сеанса.</string>
+    <string name="profile_note_profile_mediatek_detail">OneiOS ранее не запускалась на телефонах с MediaTek. Экран, яркость, звонки, Wi-Fi или звук могут не работать; если экран останется чёрным, OneiOS автоматически вернётся в OneUI. После этого отправьте логи сеанса.</string>
     <string name="profile_note_profile_fold4_issues_title">Известные проблемы на Fold4</string>
     <string name="profile_note_profile_fold4_issues_detail">OxygenOS 16 запускается на Galaxy Z Fold4 с известными ограничениями: камера не работает, внешний экран тусклый с фиксированной яркостью, телефон нагревается.</string>
     <string name="profile_note_profile_tablet_title">Первые запуски на Galaxy Tab</string>
-    <string name="profile_note_profile_tablet_detail">Поддержка Galaxy Tab в OneOS пока тестируется: планшетная ColorOS 17 ещё не запускалась на них. Экран, звук, S Pen или чехол-клавиатура могут не работать; если экран останется чёрным, OneOS автоматически вернётся в OneUI. После этого отправьте логи сеанса.</string>
+    <string name="profile_note_profile_tablet_detail">Поддержка Galaxy Tab в OneiOS пока тестируется: планшетная ColorOS 17 ещё не запускалась на них. Экран, звук, S Pen или чехол-клавиатура могут не работать; если экран останется чёрным, OneiOS автоматически вернётся в OneUI. После этого отправьте логи сеанса.</string>
     <string name="profile_note_expect_no_start_ack">Я понимаю, что %1$s, скорее всего, не запустится на этом телефоне, и после этого отправлю логи сеанса</string>
 </resources>

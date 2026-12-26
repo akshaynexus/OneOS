@@ -162,7 +162,7 @@ class OneiosLogsActivity : EdgeToEdgeActivity() {
         fun time(epochSeconds: Long): String = TIME.format(Instant.ofEpochSecond(epochSeconds).atZone(ZoneId.systemDefault()))
 
         fun header(ctx: Context): List<String> = listOf(
-            "OneOS ${BuildConfig.VERSION_NAME}, iOS 27 (OneiOS) session logs",
+            "OneiOS ${BuildConfig.VERSION_NAME}, iOS 27 (OneiOS) session logs",
             "${Build.MODEL} (${Build.DEVICE}), Android ${Build.VERSION.RELEASE}, ${Build.DISPLAY}",
             TIME.format(java.time.ZonedDateTime.now()),
         )

@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
-    <string name="home_overline">OneOS</string>
+    <string name="home_overline">OneiOS</string>
     <string name="home_line_ready">Готово к переключению · Android %1$s</string>
     <string name="home_line_kept">Приложения и данные в этой системе сохраняются</string>
     <string name="home_line_setup_time">Настройка занимает около 15 минут</string>
@@ -56,7 +56,7 @@
     <string name="home_welcome_logs">Логи собраны. Номера, имена сетей Wi-Fi и данные аккаунтов убраны.</string>
     <string name="home_how_keys">Кнопки громкости</string>
     <string name="home_how_app">Возврат в OneUI</string>
-    <string name="home_how_auto">OneOS вернула вас</string>
+    <string name="home_how_auto">OneiOS вернула вас</string>
     <string name="home_how_restart">Принудительная перезагрузка</string>
     <string name="home_how_off">Телефон выключился</string>
     <string name="home_how_none">Вы не покидали OneUI</string>
@@ -76,24 +76,24 @@
     <string name="home_other_since">сохранена с %1$s</string>
     <string name="home_other_kept">с приложениями и данными</string>
     <string name="home_other_getting_ready">Подготовка %1$s…</string>
-    <string name="home_other_getting_ready_line">Восстановление системы. Если файлы OneOS устарели, они будут обновлены следующим шагом.</string>
+    <string name="home_other_getting_ready_line">Восстановление системы. Если файлы OneiOS устарели, они будут обновлены следующим шагом.</string>
     <string name="home_other_confirm_title">Переключиться на %1$s?</string>
-    <string name="home_other_confirm_message">%1$s будет восстановлена вместе со своими приложениями и данными, а %2$s останется в прежнем состоянии, поэтому вы сможете вернуться к ней отсюда. Если файлы OneOS устарели относительно этого приложения, OneOS сначала обновит их (около 2 минут). Затем переключение продолжится как обычно.</string>
+    <string name="home_other_confirm_message">%1$s будет восстановлена вместе со своими приложениями и данными, а %2$s останется в прежнем состоянии, поэтому вы сможете вернуться к ней отсюда. Если файлы OneiOS устарели относительно этого приложения, OneiOS сначала обновит их (около 2 минут). Затем переключение продолжится как обычно.</string>
     <string name="home_other_current_unknown">текущая подготовленная система</string>
     <string name="home_other_confirm_go">Подготовить</string>
     <string name="home_other_failed">Не удалось восстановить систему</string>
-    <string name="home_update_title">Обновить OneOS до %1$s</string>
+    <string name="home_update_title">Обновить OneiOS до %1$s</string>
     <string name="home_update_downloading">Загрузка… %1$d%%</string>
-    <string name="home_update_confirm">OneOS %1$s загрузит %3$d МБ и установит %2$s с помощью root или установщика Android, если root отключён (там потребуется подтверждение). Приложение закроется и откроется снова. После этого настройте систему заново: будут загружены только изменившиеся файлы.</string>
+    <string name="home_update_confirm">OneiOS %1$s загрузит %3$d МБ и установит %2$s с помощью root или установщика Android, если root отключён (там потребуется подтверждение). Приложение закроется и откроется снова. После этого настройте систему заново: будут загружены только изменившиеся файлы.</string>
     <string name="home_update_run">Обновить</string>
-    <string name="home_app_update_title">Доступна OneOS %1$s</string>
+    <string name="home_app_update_title">Доступна OneiOS %1$s</string>
     <string name="home_app_update_for_system">Обновление для %1$s</string>
     <string name="home_app_update_your_phone">на устройстве %1$s</string>
-    <string name="home_app_update_line_system">OneOS %1$s изменяет %2$s %3$s. Обновите приложение, а затем настройте систему заново: загрузятся только изменившиеся файлы.</string>
-    <string name="home_app_update_line_notes">OneOS %1$s: %2$s</string>
-    <string name="home_app_update_line">Доступна новая версия OneOS. Ваши системы и настройки останутся без изменений.</string>
+    <string name="home_app_update_line_system">OneiOS %1$s изменяет %2$s %3$s. Обновите приложение, а затем настройте систему заново: загрузятся только изменившиеся файлы.</string>
+    <string name="home_app_update_line_notes">OneiOS %1$s: %2$s</string>
+    <string name="home_app_update_line">Доступна новая версия OneiOS. Ваши системы и настройки останутся без изменений.</string>
     <string name="home_app_update_installing">Установка…</string>
-    <string name="systems_update_banner_title">Доступна OneOS %1$s</string>
+    <string name="systems_update_banner_title">Доступна OneiOS %1$s</string>
     <string name="systems_update_banner_for">Исправления для %1$s. Нажмите «Обновить»: загрузятся только изменившиеся файлы.</string>
     <string name="systems_update_banner_default">Нажмите «Обновить», чтобы установить. Системы и настройки останутся без изменений.</string>
     <string name="systems_update_banner_failed">Не удалось установить обновление. Нажмите, чтобы узнать причину.</string>

@@ -46,7 +46,7 @@
     <string name="oneios_conf_restore_failed">Не удалось восстановить xnuhost.conf</string>
     <string name="oneios_conf_save_failed">Не удалось сохранить xnuhost.conf</string>
     <string name="oneios_conf_rejected">Среда выполнения отклонила параметр.</string>
-    <string name="oneios_conf_root_hint">Проверьте root-доступ для OneOS и нажмите «Прочитать снова». Если ошибка повторится, проверьте установленную среду выполнения.</string>
+    <string name="oneios_conf_root_hint">Проверьте root-доступ для OneiOS и нажмите «Прочитать снова». Если ошибка повторится, проверьте установленную среду выполнения.</string>
     <string name="oneios_conf_write_hint">Вернитесь в One UI, проверьте root-доступ и свободное место. Перед повторной попыткой проверьте файл.</string>
     <string name="oneios_conf_check_hint">Проверьте root-доступ и установленную среду выполнения. Черновик не потерян. Нажмите «Проверить» ещё раз.</string>
     <string name="oneios_conf_restore_hint">Для восстановления нужна резервная копия предыдущей версии. Прочитайте файл ещё раз, чтобы проверить её наличие.</string>

@@ -6,8 +6,8 @@
     <string name="setup_check_phone">Проверка телефона</string>
     <string name="setup_check_files">Проверка загруженных файлов</string>
     <string name="setup_image">Установка системы</string>
-    <string name="setup_files_patches">Установка исправлений OneOS</string>
-    <string name="setup_download_files">Загрузка исправлений OneOS</string>
+    <string name="setup_files_patches">Установка исправлений OneiOS</string>
+    <string name="setup_download_files">Загрузка исправлений OneiOS</string>
     <string name="setup_table">Подготовка установки приложений</string>
     <string name="setup_session">Сохранение параметров переключения</string>
     <string name="setup_cleanup">Очистка</string>
@@ -27,5 +27,5 @@
     <string name="setup_stop_title">Остановить настройку %1$s?</string>
     <string name="setup_keep_going">Продолжить</string>
     <string name="setup_wait_check">Сначала выполняется проверка телефона. Через некоторое время снова нажмите «Настроить».</string>
-    <string name="setup_no_profile">В OneOS нет системы для этого телефона, поэтому настроить её невозможно.</string>
+    <string name="setup_no_profile">В OneiOS нет системы для этого телефона, поэтому настроить её невозможно.</string>
 </resources>

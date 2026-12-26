@@ -14,7 +14,7 @@
     <string name="oneios_error_picker_hint">Enable a document picker in Android, then choose a local copy of the file.</string>
     <string name="oneios_error_log_list">Listing session logs</string>
     <string name="oneios_error_log_read">Reading %1$s</string>
-    <string name="oneios_error_log_hint">Check root access for OneOS and refresh Session logs. An older session may have rotated out.</string>
+    <string name="oneios_error_log_hint">Check root access for OneiOS and refresh Session logs. An older session may have rotated out.</string>
     <string name="oneios_error_clipboard">Copying to the clipboard</string>
     <string name="oneios_error_clipboard_hint">Try a smaller selection or use Share to save the content privately.</string>
     <string name="oneios_error_export">Preparing logs to share</string>
@@ -38,10 +38,10 @@
     <string name="oneios_error_tracker_upload">Uploading the report</string>
     <string name="oneios_error_empty_report">The report needs a problem description.</string>
     <string name="oneios_error_update_hint">Check the connection and try again later. Only use a release for this app with a matching signature and checksum.</string>
-    <string name="oneios_error_update_download">Downloading the OneOS update</string>
-    <string name="oneios_error_update_verify">Verifying the OneOS update</string>
-    <string name="oneios_error_update_install">Installing the OneOS update</string>
-    <string name="oneios_error_installer_hint">Check free space and Android installation permissions. Finish any other task in OneOS before trying again.</string>
+    <string name="oneios_error_update_download">Downloading the OneiOS update</string>
+    <string name="oneios_error_update_verify">Verifying the OneiOS update</string>
+    <string name="oneios_error_update_install">Installing the OneiOS update</string>
+    <string name="oneios_error_installer_hint">Check free space and Android installation permissions. Finish any other task in OneiOS before trying again.</string>
     <string name="oneios_error_update_confirm">Android did not provide the installation confirmation.</string>
     <string name="oneios_error_version_hint">Check the release and signing key. Keep the current installation until a matching update is available.</string>
     <string name="oneios_error_retry">Try again</string>

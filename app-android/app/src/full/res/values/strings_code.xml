@@ -3,10 +3,10 @@
     <string name="job_prepare_step_check">Check this phone and the stage</string>
     <string name="job_prepare_step_fetch">Download the system</string>
     <string name="job_prepare_step_hash">Check the download</string>
-    <string name="job_prepare_step_download">Download this system\'s OneOS files</string>
+    <string name="job_prepare_step_download">Download this system\'s OneiOS files</string>
     <string name="job_prepare_step_begin">Stage folder</string>
     <string name="job_prepare_step_image">System image</string>
-    <string name="job_prepare_step_files">OneOS files and session scripts</string>
+    <string name="job_prepare_step_files">OneiOS files and session scripts</string>
     <string name="job_prepare_step_table">installd table</string>
     <string name="job_prepare_step_env">Session settings</string>
     <string name="job_prepare_step_finish">Finish</string>
@@ -18,9 +18,9 @@
     <string name="job_prepare_root_checking">Root is checking %1$s…</string>
     <string name="job_prepare_writing">Writing %1$s…</string>
     <string name="job_prepare_moving_aside">Moving the old stage aside…</string>
-    <string name="job_prepare_renaming">Renaming the stage to its OneOS name…</string>
+    <string name="job_prepare_renaming">Renaming the stage to its OneiOS name…</string>
     <string name="job_prepare_attic">Moving leftovers to the attic…</string>
-    <string name="job_prepare_no_profile">No OneOS profile for this phone.</string>
+    <string name="job_prepare_no_profile">No OneiOS profile for this phone.</string>
     <string name="job_prepare_stage_not_folder">The stage path is not a folder. Remove it, then try again.</string>
     <string name="job_prepare_stage_changed">The stage changed since the last check. Check again and choose what to do with it.</string>
     <string name="job_prepare_image_on_phone_keep">The image already on this phone can only be used when the stage is kept.</string>
@@ -32,8 +32,8 @@
     <string name="job_prepare_no_image">No image for %1$s.</string>
     <string name="job_prepare_no_file_set">No file set for the %1$s image on the %2$s.</string>
     <string name="job_prepare_no_installd">installd table not derived</string>
-    <string name="job_prepare_no_space_files">Not enough free space for this system\'s OneOS files: %1$s to download, %2$s free.</string>
-    <string name="job_prepare_downloading_failed">Downloading this system\'s OneOS files: %1$s</string>
+    <string name="job_prepare_no_space_files">Not enough free space for this system\'s OneiOS files: %1$s to download, %2$s free.</string>
+    <string name="job_prepare_downloading_failed">Downloading this system\'s OneiOS files: %1$s</string>
     <string name="job_prepare_image_problem">The image: %1$s</string>
     <string name="job_prepare_app_file_damaged">%1$s in the app is damaged</string>
     <string name="job_prepare_installd_no_jar">installd: no source jar</string>
@@ -45,7 +45,7 @@
     <string name="job_prepare_starting_download">Starting the download…</string>
     <string name="job_prepare_downloaded_checked">Downloaded and checked</string>
     <string name="job_prepare_checking_download">Checking the download…</string>
-    <string name="job_prepare_making_stage">Making the stage OneOS\'s…</string>
+    <string name="job_prepare_making_stage">Making the stage OneiOS\'s…</string>
     <string name="job_prepare_unpacking">Unpacking the download…</string>
     <string name="job_prepare_checking_stage_files">Checking what the stage already has…</string>
     <string name="job_prepare_reading_stage_again">Reading the stage again…</string>
@@ -86,7 +86,7 @@
     <string name="job_launch_root_refused_switch">Root refused to switch: %1$s</string>
     <string name="job_launch_no_reason">no reason given</string>
     <string name="job_launch_test_started">Test run started. One UI stops in a few seconds, %1$s is set up and checked, then the phone restarts into One UI.</string>
-    <string name="job_launch_switching">Switching. The screen shows the OneOS logo, then %1$s starts. Hold Volume Up+Down for 3 seconds to return to One UI.</string>
+    <string name="job_launch_switching">Switching. The screen shows the OneiOS logo, then %1$s starts. Hold Volume Up+Down for 3 seconds to return to One UI.</string>
     <string name="job_logs_stopping">Stopping…</string>
     <string name="job_logs_skipped">Session logs skipped.</string>
     <string name="job_logs_restoring">Restoring One UI\'s settings…</string>
@@ -97,20 +97,20 @@
     <string name="job_logs_done">%1$s personal values removed, %2$s log lines of personal tags dropped.</string>
     <string name="job_update_no_root">Root is off, so Android\'s installer installs the update: confirm it there. Setting up and switching still need root.</string>
     <string name="job_update_check_failed">Could not check for an update: %1$s</string>
-    <string name="job_update_busy">OneOS is busy: update when the current setup or change has finished.</string>
+    <string name="job_update_busy">OneiOS is busy: update when the current setup or change has finished.</string>
     <string name="job_update_keep_failed">could not keep the update</string>
     <string name="job_update_root_failed">root did not install it</string>
     <string name="job_update_not_installed">The update was not installed: %1$s</string>
-    <string name="job_update_installed_as">Installed: OneOS opens again as %1$s.</string>
+    <string name="job_update_installed_as">Installed: OneiOS opens again as %1$s.</string>
     <string name="job_update_installer_refused">Android\'s installer refused it: %1$s</string>
-    <string name="job_update_installed_open">Installed: open OneOS again.</string>
+    <string name="job_update_installed_open">Installed: open OneiOS again.</string>
     <string name="job_update_cancelled">The update was not installed: you cancelled it in Android\'s installer.</string>
     <string name="job_update_installer_said">The update was not installed: Android\'s installer said %1$s.</string>
     <string name="job_update_not_app">the download is not an app</string>
-    <string name="job_update_wrong_package">the download is %1$s, not OneOS</string>
+    <string name="job_update_wrong_package">the download is %1$s, not OneiOS</string>
     <string name="job_update_wrong_build">the download is build %1$s, update.json says %2$s</string>
-    <string name="job_update_not_newer">the download is not newer than this OneOS</string>
-    <string name="job_update_wrong_key">the download is signed with another key than this OneOS (a test build? install the release by hand)</string>
+    <string name="job_update_not_newer">the download is not newer than this OneiOS</string>
+    <string name="job_update_wrong_key">the download is signed with another key than this OneiOS (a test build? install the release by hand)</string>
     <string name="job_update_no_answer">no answer</string>
     <string name="job_update_unknown_error">unknown error</string>
     <string name="job_bring_tick_one">Tick at least one app first.</string>
@@ -135,7 +135,7 @@
         <item quantity="other">Brought %1$d apps (%2$s)</item>
     </plurals>
     <string name="job_remove_checking">Checking it is safe to delete…</string>
-    <string name="job_remove_all_done">OneOS data removed: %1$s freed.</string>
+    <string name="job_remove_all_done">OneiOS data removed: %1$s freed.</string>
     <string name="job_remove_system_done">%1$s removed: %2$s freed.</string>
     <string name="job_remove_data_done">%1$s starts fresh next time: %2$s freed.</string>
     <string name="job_no_answer_from_root">no answer from root</string>
@@ -143,7 +143,7 @@
     <string name="job_remove_moving">Moving it out of the way…</string>
     <string name="job_remove_deleting">Deleting files… a big system takes a minute or two.</string>
     <string name="job_tool_off">%1$s is off. Switch again whenever you like.</string>
-    <string name="job_tool_on">%1$s is on again. OneOS will ask to turn it off before the next switch.</string>
+    <string name="job_tool_on">%1$s is on again. OneiOS will ask to turn it off before the next switch.</string>
     <string name="job_tool_failed">Nothing was changed: %1$s</string>
     <string name="job_old_not_deleted">Not deleted: %1$s: %2$s</string>
     <string name="job_check_reading_folder">Reading the stage folder…</string>
@@ -171,7 +171,7 @@
     <string name="job_fetch_offline">No internet connection. Connect and press Retry.</string>
     <string name="job_fetch_no_server">No server handed out %1$s (%2$s). Try again, or pick another source in Settings.</string>
     <string name="job_fetch_short">%1$s arrived with %2$s of %3$s bytes. It was deleted; try again.</string>
-    <string name="job_fetch_damaged">The downloaded file is damaged: its SHA-256 is not the one OneOS expects. It was deleted; try again.</string>
+    <string name="job_fetch_damaged">The downloaded file is damaged: its SHA-256 is not the one OneiOS expects. It was deleted; try again.</string>
     <string name="job_the_system">The system</string>
     <string name="env_battery_charging">" · Charging"</string>
     <string name="env_patches">Patches</string>

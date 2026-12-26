@@ -5,7 +5,7 @@
     <string name="oneios_device_test_summary">Tried OneiOS on an unlisted phone? Share what worked and request a device profile.</string>
     <string name="oneios_device_test_not_ready">A device support request is only for phones where OneiOS is installed, iOS has booted, and basic features work. Install the runtime, build or import an iOS image, and run a test session first. If iOS failed to boot or hit an error, file a regular bug report instead so your hardware profile and logs can be debugged.</string>
     <string name="oneios_device_test_explain">Confirm that all four basic checks worked during one iOS session before requesting a device profile.</string>
-    <string name="oneios_device_test_logs_required">Device support requests need a redacted session log from a completed boot. Return to OneOS after booting iOS, or file a regular bug report if iOS failed to start.</string>
+    <string name="oneios_device_test_logs_required">Device support requests need a redacted session log from a completed boot. Return to OneiOS after booting iOS, or file a regular bug report if iOS failed to start.</string>
     <string name="oneios_device_test_boot">I reached the iOS Home Screen</string>
     <string name="oneios_device_test_display">The display showed a usable picture</string>
     <string name="oneios_device_test_touch">Touch input worked</string>
@@ -25,7 +25,7 @@
     <string name="oneios_reporting_settings">Log sharing settings</string>
     <string name="oneios_upgrade_ask">Automatically report failed OneiOS operations?</string>
     <string name="oneios_upgrade_enable">Report failed setup, upgrades, and crashes automatically</string>
-    <string name="oneios_upgrade_explain">If an iOS setup, Gunyah setup, Make iOS image, runtime/kernel/add-on update, switch, or iOS session crash fails, OneOS can send a private diagnostic report to the tracker with redacted logs and non-identity xnuhost.conf settings. A public GitHub issue shows the general cause only. Only tracker admins can download private logs. No personal files or device identifiers are included. If offline, OneOS retries for 24 hours. You can change this anytime under Log sharing settings.</string>
+    <string name="oneios_upgrade_explain">If an iOS setup, Gunyah setup, Make iOS image, runtime/kernel/add-on update, switch, or iOS session crash fails, OneiOS can send a private diagnostic report to the tracker with redacted logs and non-identity xnuhost.conf settings. A public GitHub issue shows the general cause only. Only tracker admins can download private logs. No personal files or device identifiers are included. If offline, OneiOS retries for 24 hours. You can change this anytime under Log sharing settings.</string>
     <string name="oneios_upgrade_yes">Continue and share failures</string>
     <string name="oneios_upgrade_no">Continue without sharing</string>
     <string name="oneios_upgrade_last">Last failed OneiOS operation</string>
@@ -104,10 +104,10 @@
     <string name="oneios_telemetry_consent_share">Enable automatic sharing</string>
     <string name="oneios_telemetry_consent_history">Enable and send history</string>
     <string name="oneios_telemetry_consent_off">Keep sharing off</string>
-    <string name="oneios_telemetry_consent_history_explain">Enable and send history also sends a one-time batch of up to 32 finished sessions still on this phone. If interrupted, this batch can resume when you return to OneOS. Turning sharing off cancels the remaining uploads.</string>
+    <string name="oneios_telemetry_consent_history_explain">Enable and send history also sends a one-time batch of up to 32 finished sessions still on this phone. If interrupted, this batch can resume when you return to OneiOS. Turning sharing off cancels the remaining uploads.</string>
     <string name="oneios_telemetry_consent_settings">You can change this at any time in Reports and issue progress → Log sharing settings.</string>
     <string name="oneios_reporting_opt_telemetry">Share performance telemetry after each session</string>
-    <string name="oneios_reporting_telemetry_explain">Share a numeric summary of the latest finished OneiOS session when you return to OneOS. It includes frame rate, temperature, other performance measurements, runtime engine and version when known, and phone model. No log files, notes, account details, or raw serial numbers are sent. The tracker uses a pseudonymous device proof to reject duplicate uploads. Sending older sessions requires a separate choice.</string>
+    <string name="oneios_reporting_telemetry_explain">Share a numeric summary of the latest finished OneiOS session when you return to OneiOS. It includes frame rate, temperature, other performance measurements, runtime engine and version when known, and phone model. No log files, notes, account details, or raw serial numbers are sent. The tracker uses a pseudonymous device proof to reject duplicate uploads. Sending older sessions requires a separate choice.</string>
     <string name="oneios_reporting_send_telemetry">Send performance telemetry now</string>
     <string name="oneios_private_profile_title">Send private profile &amp; session info</string>
     <string name="oneios_private_profile_summary">Share redacted session logs and automatic host profile privately with tracker admins.</string>

@@ -263,7 +263,7 @@ val scriptsList: String = renderShaList(sessionScripts.filterKeys { hasGuestMana
     if (!f.isFile) throw GradleException("session script missing: $f (build the guest APK with scripts/build-guest-manager.sh first)")
     sha256(f)
 })
-// The root script is the full edition's only (src/full); OneOS Probe has none.
+// The root script is the full edition's only (src/full); OneiOS Probe has none.
 val rootScriptSource: File = file("src/full/assets/root/oneos_root.sh")
 
 // One UI 9.5 (Android 17) on phones still on One UI 8.0/8.5 (Android 16): tester builds from oneui8test1, every
@@ -515,7 +515,7 @@ android {
         minSdk = 31
         targetSdk = 36
         // Friend build 2: the first build that stages and switches (docs/app/DESIGN.md, build 2).
-        // 0.3.4: the Galaxy S25 profile, and OneOS Probe as its own app (flavor probe).
+        // 0.3.4: the Galaxy S25 profile, and OneiOS Probe as its own app (flavor probe).
         // 0.3.5: Old stages (delete the stages Prepare moved aside).
         // 0.3.7: the Pixel 11 Fold image and its set on the Fold; the Find X9 Ultra IN image is gone.
         // 0.4.24: Pixel guests' camera calls with One UI's transaction codes (framework_patched.jar).
@@ -687,7 +687,7 @@ android {
     }
 
     // One codebase, two apps (docs/app/DESIGN.md, 0.3.4): "full" is OneOS, the app
-    // that switches; "probe" is OneOS Probe, only the device report, the read-only
+    // that switches; "probe" is OneiOS Probe, only the device report, the read-only
     // tests and the findings, so anyone can run it and share what it finds. Shared
     // code is in src/main; what only OneOS has is in src/full.
     flavorDimensions += "edition"
@@ -789,12 +789,12 @@ tasks.matching { it.name == "packageFullRelease" || it.name == "packageProbeRele
 }
 
 /**
- * OneOS Probe must stay the read-only app (owner, 0.3.4): checks its packaged
+ * OneiOS Probe must stay the read-only app (owner, 0.3.4): checks its packaged
  * APK and merged manifest after every probe build. The app's own assets are
  * the probe runner and its list only (library assets such as SESL's font are
  * fine); nothing of the full edition (the root script, the stage and log
  * lists, the session scripts, the package sets, its code and screens); no
- * text that tells the user to allow "OneOS" for root (OneOS Probe has its own
+ * text that tells the user to allow "OneOS" for root (OneiOS Probe has its own
  * grant, next to OneOS); no permission; under [maxBytes].
  */
 abstract class ProbeApkCheckTask : DefaultTask() {
@@ -854,11 +854,11 @@ abstract class ProbeApkCheckTask : DefaultTask() {
                     val text = zip.getInputStream(zip.getEntry(dex)).use { it.readBytes() }.toString(Charsets.ISO_8859_1)
                     for (f in full) if (text.contains(f)) problems += "${apk.name}: $dex has ${f.removePrefix("L").removeSuffix(";")}"
                 }
-                // The strings it shows (resources.arsc, UTF-8): every root prompt names OneOS Probe.
+                // The strings it shows (resources.arsc, UTF-8): every root prompt names OneiOS Probe.
                 // Not the dex: SwitchGates in core/model keeps OneOS's texts, and only OneOS runs it.
                 val arsc = zip.getEntry("resources.arsc")?.let { e -> zip.getInputStream(e).use { it.readBytes() }.toString(Charsets.UTF_8) }.orEmpty()
-                if (!arsc.contains("OneOS Probe")) problems += "${apk.name}: resources.arsc has no readable app_name"
-                for (m in OTHER_APP_ROOT.findAll(arsc)) problems += "${apk.name}: a string says \"${m.value}\" (name OneOS Probe in src/probe)"
+                if (!arsc.contains("OneiOS Probe")) problems += "${apk.name}: resources.arsc has no readable app_name"
+                for (m in OTHER_APP_ROOT.findAll(arsc)) problems += "${apk.name}: a string says \"${m.value}\" (name OneiOS Probe in src/probe)"
                 lines += "${apk.name} ${apk.length()} B, assets: ${assets.joinToString(" ")}"
             }
         }
@@ -869,7 +869,7 @@ abstract class ProbeApkCheckTask : DefaultTask() {
         if (permissions.any { it !in setOf("android.permission.INTERNET", "com.akshaynexus.oneios.probe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION") }) {
             problems += "the merged manifest asks for an unexpected permission"
         }
-        if (problems.isNotEmpty()) throw GradleException("OneOS Probe carries what only OneOS may:\n  " + problems.distinct().joinToString("\n  "))
+        if (problems.isNotEmpty()) throw GradleException("OneiOS Probe carries what only OneiOS may:\n  " + problems.distinct().joinToString("\n  "))
         report.get().asFile.writeText(lines.joinToString("\n", postfix = "\n"))
     }
 
@@ -877,7 +877,7 @@ abstract class ProbeApkCheckTask : DefaultTask() {
         val FULL_SCREENS = listOf("ImageActivity", "PrepareActivity", "SwitchActivity", "LastSessionActivity", "GapSplashActivity")
 
         /** "Allow OneOS", "for OneOS", "visible to OneOS", not followed by " Probe" (EditionsTest has the same). */
-        val OTHER_APP_ROOT = Regex("""(?:[Aa]llow(?:ed for)?|for|visible to) OneOS\b(?! Probe)""")
+        val OTHER_APP_ROOT = Regex("""(?:[Aa]llow(?:ed for)?|for|visible to) OneiOS\b(?! Probe)""")
     }
 }
 
@@ -917,7 +917,7 @@ androidComponents {
                 val name = variant.name.replaceFirstChar { it.uppercase() }
                 val check = tasks.register<ProbeApkCheckTask>("check${name}Apk") {
                     group = "verification"
-                    description = "Checks that the OneOS Probe APK holds only the read-only app."
+                    description = "Checks that the OneiOS Probe APK holds only the read-only app."
                     apkDir.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK))
                     loader.set(variant.artifacts.getBuiltArtifactsLoader())
                     manifest.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST))

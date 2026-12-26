@@ -91,7 +91,7 @@
     <string name="oneios_tool_note">The tool says</string>
     <string name="oneios_tool_no_network">No network: it goes on when the network is back</string>
     <string name="oneios_tool_interrupted">Resume: %1$s</string>
-    <string name="oneios_tool_interrupted_line">OneOS was closed while this ran. It goes on from what the tool kept</string>
+    <string name="oneios_tool_interrupted_line">OneiOS was closed while this ran. It goes on from what the tool kept</string>
     <string name="oneios_tool_forget">Don\'t resume</string>
     <string name="oneios_tool_version">oneios-tool</string>
     <string name="oneios_tool_steps">Steps</string>
@@ -114,11 +114,11 @@
     <string name="oneios_running_repair_ikernel">Repairing iKernel</string>
     <string name="oneios_running_update_ikernel">Updating to iOS 27.3</string>
     <string name="oneios_update_ikernel">Update to iOS 27.3</string>
-    <string name="oneios_update_ikernel_runtime">OneOS will check for a newer runtime with the complete OneiOS app before downloading iOS.</string>
+    <string name="oneios_update_ikernel_runtime">OneiOS will check for a runtime that includes the iOS companion before downloading iOS.</string>
     <string name="oneios_update_ikernel_about">Downloads 11.9 GB from Apple on this connection. Allow 36 GiB free plus room for a copy of your iOS data. Your old installation stays on the phone until you delete it.</string>
     <string name="oneios_old_ios">Delete the old iOS 27.2.1 copy</string>
     <string name="oneios_old_ios_line">Frees the space of the installation that iOS 27.3 replaced. Do this when iOS 27.3 works for you.</string>
-    <string name="oneios_old_ios_confirm">This deletes the old iOS 27.2.1 system and its own copy of your data. iOS 27.3 and its data stay. OneOS checks that iOS 27.3 is complete first.\n\nYou cannot go back to the old copy afterwards. Anything you only saved in iOS 27.2.1 after the update is lost.</string>
+    <string name="oneios_old_ios_confirm">This deletes the old iOS 27.2.1 system and its own copy of your data. iOS 27.3 and its data stay. OneiOS checks that iOS 27.3 is complete first.\n\nYou cannot go back to the old copy afterwards. Anything you only saved in iOS 27.2.1 after the update is lost.</string>
     <string name="oneios_old_ios_run">Delete old copy</string>
     <string name="oneios_running_old_ios">Deleting the old iOS copy</string>
     <string name="oneios_make_latest">iOS 27.3 (24C69), latest</string>
@@ -183,7 +183,7 @@
     <string name="oneios_checks_elapsed">%1$d s of at most %2$d s</string>
     <string name="oneios_runtime_none_title">No runtime on this phone yet</string>
     <string name="oneios_runtime_none">It holds xnuhost, the program that runs iOS, and comes from OneiOS\'s releases.</string>
-    <string name="oneios_runtime_details">xnuhost at %1$s · session ABI %2$s (this OneOS: %3$s) · boots image format %4$s</string>
+    <string name="oneios_runtime_details">xnuhost at %1$s · session ABI %2$s (this OneiOS: %3$s) · boots image format %4$s</string>
     <string name="oneios_runtime_download">Download from OneiOS\'s releases</string>
     <string name="oneios_runtime_download_line">The latest release. Only OneiOS\'s own code.</string>
     <string name="oneios_runtime_other">Other ways to get it</string>
@@ -193,7 +193,7 @@
     <string name="oneios_runtime_file">Use a runtime file I have</string>
     <string name="oneios_runtime_file_line">A oneios-runtime-…-arm64.tar.zst you built or downloaded</string>
     <string name="oneios_image_none_title">No image set on this phone yet</string>
-    <string name="oneios_image_none">This phone makes it from Apple\'s firmware (Make iOS image). OneOS never ships Apple\'s files.</string>
+    <string name="oneios_image_none">This phone makes it from Apple\'s firmware (Make iOS image). OneiOS never ships Apple\'s files.</string>
     <string name="oneios_image_details">Image format %1$s · the runtime boots format %2$s</string>
     <string name="oneios_image_file">Use an image set I have</string>
     <string name="oneios_image_file_line">An image set (.tar.zst) you built before. It is checked against its manifest.json.</string>
@@ -383,7 +383,7 @@
     <string name="oneios_storage_reading">Measuring iOS storage…</string>
     <string name="oneios_storage_saving">Checking space and saving…</string>
     <string name="oneios_storage_usage">%1$.2f of %2$.2f GiB used</string>
-    <string name="oneios_storage_shared">%1$.2f GiB available to iOS\n%2$.2f GiB free on the phone. OneOS keeps %3$.0f GiB free for One UI.</string>
+    <string name="oneios_storage_shared">%1$.2f GiB available to iOS\n%2$.2f GiB free on the phone. OneiOS keeps %3$.0f GiB free for One UI.</string>
     <string name="oneios_storage_auto">Automatic · up to %1$.2f GiB now</string>
     <string name="oneios_storage_custom">Custom capacity (GiB)</string>
     <string name="oneios_storage_range">Enter a whole number from %1$d to %2$d GiB.</string>
@@ -459,7 +459,7 @@
     <string name="oneios_engine_state_gunyah">Gunyah (Very experimental · Not recommended) · Galaxy S25</string>
     <string name="oneios_engine_state_gunyah_untested">Gunyah (Very experimental · Not recommended) · untested here</string>
     <string name="oneios_gunyah_alpha_title">Gunyah is very experimental and not recommended</string>
-    <string name="oneios_gunyah_alpha_message">Gunyah is currently very experimental and buggy. On most phones, use iKernel (Recommended) instead.\n\nGunyah was only tested on the base Galaxy S25 (SM-S931B). On most phones it may fail to reserve hugepages, boot to a black screen, freeze, or restart the phone. OneOS blocks phones known to refuse the VM (such as a locked Galaxy S24 Ultra), and turns Gunyah off if a start is refused or resets the phone.\n\nLeaving iOS restarts the phone into One UI. If the screen stays black, hold Volume Down and Power until it restarts.\n\nOneOS asks this once.</string>
+    <string name="oneios_gunyah_alpha_message">Gunyah is currently very experimental and buggy. On most phones, use iKernel (Recommended) instead.\n\nGunyah was only tested on the base Galaxy S25 (SM-S931B). On most phones it may fail to reserve hugepages, boot to a black screen, freeze, or restart the phone. OneiOS blocks phones known to refuse the VM (such as a locked Galaxy S24 Ultra), and turns Gunyah off if a start is refused or resets the phone.\n\nLeaving iOS restarts the phone into One UI. If the screen stays black, hold Volume Down and Power until it restarts.\n\nOneOS asks this once.</string>
     <string name="oneios_gunyah_alpha_accept">I understand, continue</string>
     <string name="oneios_gunyah_prepare">Prepare Gunyah guest</string>
     <string name="oneios_gunyah_prepare_line">Only for the very experimental Gunyah engine (not recommended; use iKernel instead).</string>
@@ -474,7 +474,7 @@
     <string name="oneios_gunyah_reset_run">Delete and reset</string>
     <string name="oneios_gunyah_reset_running">Resetting Gunyah setup…</string>
     <string name="oneios_gunyah_reset_done">Gunyah setup was reset.</string>
-    <string name="oneios_gunyah_switch_check">OneOS checks the Gunyah guest and the way back to One UI when you switch.</string>
+    <string name="oneios_gunyah_switch_check">OneiOS checks the Gunyah guest and the way back to One UI when you switch.</string>
     <string name="oneios_engine_selected">%1$s (selected)</string>
     <string name="oneios_engine_unavailable_toast">Update to a runtime with iKernel and its GPU host first.</string>
     <string name="oneios_engine_switch_note">Runtime engine: %1$s</string>
@@ -537,7 +537,7 @@
     <string name="oneios_ikernel_prompt_queued_toast">iKernel selected — it will activate automatically once a runtime with iKernel is staged.</string>
 
     <!-- In-app App Updater & Changelog Viewer (akshaynexus/OneiOS GitHub Releases). -->
-    <string name="app_update_dialog_title">Update available: OneOS %1$s</string>
+    <string name="app_update_dialog_title">Update available: OneiOS %1$s</string>
     <string name="app_update_meta_version">Installed %1$s → New %2$s</string>
     <string name="app_update_meta_details">%1$s · %2$s · SHA-256 verified</string>
     <string name="app_update_changelog_heading">What\'s new</string>
@@ -548,7 +548,7 @@
     <string name="app_update_view_github">View on GitHub</string>
     <string name="app_update_cancel_download">Cancel download</string>
     <string name="app_update_whats_new_title">What\'s New</string>
-    <string name="app_update_whats_new_version_title">What\'s New in OneOS %1$s</string>
+    <string name="app_update_whats_new_version_title">What\'s New in OneiOS %1$s</string>
     <string name="app_update_whats_new_loading">Loading release notes from GitHub…</string>
     <string name="app_update_whats_new_unavailable">Release notes are not cached yet. Connect to the internet and tap Check for updates, or open GitHub Releases.</string>
     <string name="app_update_whats_new_close">Close</string>
@@ -557,11 +557,11 @@
     <string name="settings_check_updates_title">Check for app updates</string>
     <string name="settings_check_updates_summary">Installed %1$s · checks akshaynexus/OneiOS releases</string>
     <string name="settings_check_updates_checking">Checking akshaynexus/OneiOS releases…</string>
-    <string name="settings_check_updates_available">OneOS %1$s is available — tap to view changelog &amp; install</string>
-    <string name="settings_check_updates_current">OneOS %1$s is up to date</string>
+    <string name="settings_check_updates_available">OneiOS %1$s is available — tap to view changelog &amp; install</string>
+    <string name="settings_check_updates_current">OneiOS %1$s is up to date</string>
     <string name="settings_check_updates_failed">Check failed: %1$s</string>
     <string name="settings_whats_new_title">What\'s New / Changelog</string>
-    <string name="settings_whats_new_summary">View release notes for OneOS %1$s and recent OneiOS releases</string>
+    <string name="settings_whats_new_summary">View release notes for OneiOS %1$s and recent OneiOS releases</string>
     <string name="settings_whats_new_summary_tag">Latest release notes: %1$s</string>
     <string name="settings_oneios_engine_title">OneiOS runtime engine</string>
     <string name="settings_oneios_engine_no_runtime">Not staged yet · tap to open iOS 27 setup</string>
@@ -679,5 +679,5 @@
     <string name="oneios_patches_id_boot">Boot add-on</string>
     <string name="oneios_patches_id_boot_about">What the runtime loads beside the kernel at the start of iOS. Nothing in the app changes it.</string>
     <string name="oneios_patches_id_other">Other piece</string>
-    <string name="oneios_patches_id_other_about">A piece this version of OneOS does not know. Update OneOS to see what it is.</string>
+    <string name="oneios_patches_id_other_about">A piece this version of OneiOS does not know. Update OneiOS to see what it is.</string>
 </resources>

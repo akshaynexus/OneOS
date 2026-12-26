@@ -5,8 +5,8 @@
     <string name="setup_check_phone">Checking your phone</string>
     <string name="setup_check_files">Checking the download</string>
     <string name="setup_image">Preparing the system</string>
-    <string name="setup_files_patches">Adding OneOS\'s fixes</string>
-    <string name="setup_download_files">Downloading OneOS\'s fixes</string>
+    <string name="setup_files_patches">Adding OneiOS\'s fixes</string>
+    <string name="setup_download_files">Downloading OneiOS\'s fixes</string>
     <string name="setup_table">Getting app installs ready</string>
     <string name="setup_session">Saving the switch settings</string>
     <string name="setup_cleanup">Tidying up</string>
@@ -29,5 +29,5 @@
     <string name="setup_keep_going">Keep going</string>
     <!-- 0.4.49: Set up tapped before the phone check finished, or on a phone OneOS has no profile for. -->
     <string name="setup_wait_check">Checking your phone first. Tap Set up again in a moment.</string>
-    <string name="setup_no_profile">OneOS has no system for this phone, so it can\'t set one up.</string>
+    <string name="setup_no_profile">OneiOS has no system for this phone, so it can\'t set one up.</string>
 </resources>

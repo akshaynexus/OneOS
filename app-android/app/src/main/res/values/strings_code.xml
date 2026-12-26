@@ -51,7 +51,7 @@
     <string name="device_session_needs">"A session with a typical %1$s image needs about "</string>
     <string name="device_charging">, charging</string>
     <string name="device_not_charging">, not charging</string>
-    <string name="device_bootloader_locked">Locked (OneOS works locked; nothing is flashed)</string>
+    <string name="device_bootloader_locked">Locked (OneiOS works locked; nothing is flashed)</string>
     <string name="device_bootloader_unlocked">Unlocked</string>
     <string name="device_lock_set">Set (PIN, pattern or password). Remove it before switching.</string>
     <string name="device_displays_none">None visible</string>
@@ -65,7 +65,7 @@
     <string name="device_su_not_found">su not found for %1$s: %2$s</string>
     <string name="device_root_refused">Root refused: %1$s</string>
     <string name="device_check_failed">Check failed: %1$s</string>
-    <string name="device_verdict_ok">Nothing found that stops OneOS on this phone. %1$s</string>
+    <string name="device_verdict_ok">Nothing found that stops OneiOS on this phone. %1$s</string>
     <string name="device_not_reported">Not reported</string>
     <string name="device_verdict_warn">Read the %1$s below. %2$s</string>
     <plurals name="device_warnings_count">
@@ -73,8 +73,8 @@
         <item quantity="other">%1$d warnings</item>
     </plurals>
     <plurals name="device_verdict_blocked">
-        <item quantity="one">OneOS can\'t run on this phone: %1$d blocking finding below.</item>
-        <item quantity="other">OneOS can\'t run on this phone: %1$d blocking findings below.</item>
+        <item quantity="one">OneiOS can\'t run on this phone: %1$d blocking finding below.</item>
+        <item quantity="other">OneiOS can\'t run on this phone: %1$d blocking findings below.</item>
     </plurals>
     <string name="device_cpu_needs">Some system images need %1$s: %2$s</string>
     <string name="device_cpu_all_present">all present</string>

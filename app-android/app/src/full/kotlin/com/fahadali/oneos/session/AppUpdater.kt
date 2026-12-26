@@ -244,16 +244,16 @@ object AppUpdater : BackgroundJob<AppUpdater.State>(State(), "oneos-update") {
                 val apk = File(dir(app), APK)
                 val part = File(dir(app), "OneOS-${u.versionCode}.part")
                 // The download an earlier try checked is used again (0.4.45): Try again downloaded it each time.
-                val have = apk.length() == u.bytes && runCatching { SetDownloader.verify(apk, u.bytes, u.sha256, "OneOS ${u.versionName}") }.isSuccess
+                val have = apk.length() == u.bytes && runCatching { SetDownloader.verify(apk, u.bytes, u.sha256, "OneiOS ${u.versionName}") }.isSuccess
                 if (!have) {
                     dir(app).listFiles()?.filter { it != part }?.forEach { it.delete() }
                     if (part.length() > u.bytes) part.delete()
-                    SetDownloader.download(part, u.apk, u.bytes, "OneOS ${u.versionName}", { cancelled }) { done ->
+                    SetDownloader.download(part, u.apk, u.bytes, "OneiOS ${u.versionName}", { cancelled }) { done ->
                         val pct = (done * 100 / u.bytes).toInt()
                         if (pct != state.percent) update(State(Phase.DOWNLOADING, u, pct))
                     }
                     step = R.string.oneios_error_update_verify
-                    SetDownloader.verify(part, u.bytes, u.sha256, "OneOS ${u.versionName}")
+                    SetDownloader.verify(part, u.bytes, u.sha256, "OneiOS ${u.versionName}")
                     if (!part.renameTo(apk)) throw IOException(AppText.get(R.string.job_update_keep_failed))
                 }
                 step = R.string.oneios_error_update_verify

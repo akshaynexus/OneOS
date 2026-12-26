@@ -24,14 +24,14 @@
     <string name="profile_note_profile_vendor_older_title">Older vendor software</string>
     <string name="profile_note_profile_vendor_older_detail">This phone has vendor API %1$s and kernel %2$s; the other systems\' display path has only run on vendor API 202504 (Snapdragon 8 Elite Gen 5).</string>
     <string name="profile_note_profile_expect_no_start_title">Will most likely not start</string>
-    <string name="profile_note_profile_expect_no_start_detail">This phone has vendor API 33 (Android 13) and kernel 5.15; the other systems have only run on vendor API 202404 and newer. If the screen stays black, OneOS returns to One UI by itself; share the session logs afterwards.</string>
+    <string name="profile_note_profile_expect_no_start_detail">This phone has vendor API 33 (Android 13) and kernel 5.15; the other systems have only run on vendor API 202404 and newer. If the screen stays black, OneiOS returns to One UI by itself; share the session logs afterwards.</string>
     <string name="profile_note_profile_exynos_title">First runs on Exynos</string>
-    <string name="profile_note_profile_exynos_detail">Exynos phones have had only a few test sessions so far. The screen, phone calls, Wi-Fi or sound may not work; if the screen stays black, OneOS returns to One UI by itself. Share the session logs afterwards.</string>
+    <string name="profile_note_profile_exynos_detail">Exynos phones have had only a few test sessions so far. The screen, phone calls, Wi-Fi or sound may not work; if the screen stays black, OneiOS returns to One UI by itself. Share the session logs afterwards.</string>
     <string name="profile_note_profile_mediatek_title">First runs on MediaTek</string>
-    <string name="profile_note_profile_mediatek_detail">MediaTek phones have not run OneOS before. The screen, brightness, phone calls, Wi-Fi or sound may not work; if the screen stays black, OneOS returns to One UI by itself. Share the session logs afterwards.</string>
+    <string name="profile_note_profile_mediatek_detail">MediaTek phones have not run OneiOS before. The screen, brightness, phone calls, Wi-Fi or sound may not work; if the screen stays black, OneiOS returns to One UI by itself. Share the session logs afterwards.</string>
     <string name="profile_note_profile_fold4_issues_title">Known issues on Fold4</string>
     <string name="profile_note_profile_fold4_issues_detail">OxygenOS 16 boots on Galaxy Z Fold4 with known limitations: camera does not work, cover screen is dim with fixed brightness, and the phone runs warm.</string>
     <string name="profile_note_profile_tablet_title">First runs on a Galaxy Tab</string>
-    <string name="profile_note_profile_tablet_detail">Galaxy Tabs are new to OneOS (testing): ColorOS 17 for tablets has not run on one yet. The screen, sound, S Pen or keyboard cover may not work; if the screen stays black, OneOS returns to One UI by itself. Share the session logs afterwards.</string>
+    <string name="profile_note_profile_tablet_detail">Galaxy Tabs are new to OneiOS (testing): ColorOS 17 for tablets has not run on one yet. The screen, sound, S Pen or keyboard cover may not work; if the screen stays black, OneiOS returns to One UI by itself. Share the session logs afterwards.</string>
     <string name="profile_note_expect_no_start_ack">I understand %1$s will most likely not start on this phone, and I\'ll share the session logs after</string>
 </resources>

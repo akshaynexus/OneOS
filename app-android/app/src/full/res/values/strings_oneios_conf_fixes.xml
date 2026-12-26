@@ -46,7 +46,7 @@
     <string name="oneios_conf_restore_failed">Could not restore xnuhost.conf</string>
     <string name="oneios_conf_save_failed">Could not save xnuhost.conf</string>
     <string name="oneios_conf_rejected">The runtime rejected the setting.</string>
-    <string name="oneios_conf_root_hint">Check root access for OneOS, then tap Read again. Check the installed runtime if this continues.</string>
+    <string name="oneios_conf_root_hint">Check root access for OneiOS, then tap Read again. Check the installed runtime if this continues.</string>
     <string name="oneios_conf_write_hint">Return to One UI and check root access and free space. Review the file before trying again.</string>
     <string name="oneios_conf_check_hint">Check root access and the installed runtime. Your draft is still here. Use Check to try again.</string>
     <string name="oneios_conf_restore_hint">Restore needs a backup from an earlier save. Read the file again to check for one.</string>

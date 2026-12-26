@@ -6,19 +6,19 @@
     <string name="setup_steps_header">Этапы</string>
     <string name="setup_now_sub">Установка %1$s · Этап %2$d из %3$d · %4$s</string>
     <string name="setup_now_sub_update">Обновление %1$s · Этап %2$d из %3$d · %4$s</string>
-    <string name="systems_download_in_app">Скачать в OneOS (рекомендуется)</string>
+    <string name="systems_download_in_app">Скачать в OneiOS (рекомендуется)</string>
     <string name="systems_open_in_browser">Открыть в браузере:</string>
     <string name="systems_browser_sourceforge">SourceForge в браузере (с поддержкой докачки)</string>
     <string name="systems_browser_drive">Папка Google Drive в браузере</string>
     <string name="systems_browser_gofile">Папка Gofile в браузере</string>
     <string name="settings_download_source_title">Источник загрузки</string>
-    <string name="settings_download_source_summary">Источник загрузки образов систем и файлов OneOS. При сбое используются другие источники.</string>
+    <string name="settings_download_source_summary">Источник загрузки образов систем и файлов OneiOS. При сбое используются другие источники.</string>
     <string name="settings_download_source_dialog">Источник загрузки</string>
     <string-array name="settings_download_source_entries">
         <item>Автоматически (самый быстрый)</item>
         <item>Hugging Face</item>
         <item>SourceForge</item>
-        <item>GitHub (только файлы OneOS)</item>
+        <item>GitHub (только файлы OneiOS)</item>
     </string-array>
     <string-array name="settings_download_source_values">
         <item>auto</item>

@@ -9,7 +9,7 @@
     <string name="setup_preview_boot_message">Это только демонстрация подтверждения. OneUI продолжит работать, команды root не выполняются.</string>
     <string name="setup_preview_finish">Завершить предпросмотр</string>
     <string name="setup_preview_complete">Предпросмотр завершён</string>
-    <string name="setup_preview_busy">Дождитесь завершения текущей операции OneOS, прежде чем запускать предпросмотр настройки.</string>
+    <string name="setup_preview_busy">Дождитесь завершения текущей операции OneiOS, прежде чем запускать предпросмотр настройки.</string>
     <string name="setup_preview_cancelled">Предпросмотр отменён. Файлы ОС не изменены.</string>
     <string name="setup_preview_finished">Предпросмотр настройки завершён. Файлы ОС не изменены.</string>
 </resources>

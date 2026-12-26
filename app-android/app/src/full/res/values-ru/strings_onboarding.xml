@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
-    <string name="onboarding_welcome">Добро пожаловать в OneOS</string>
+    <string name="onboarding_welcome">Добро пожаловать в OneiOS</string>
     <string name="onboarding_start">Начать</string>
     <string name="onboarding_prerequisites">Требования</string>
     <string name="onboarding_root">Провайдер root</string>
@@ -11,8 +11,8 @@
     <string name="onboarding_lock_summary">Для переключения нужно отключить блокировку экрана (PIN-код, графический ключ, пароль, отпечаток пальца и распознавание лица). Это защищает данные OneUI в случае сбоя.</string>
     <string name="onboarding_lock_on">Включена · отключите перед переключением</string>
     <string name="onboarding_lock_off">Выключена · всё готово</string>
-    <string name="onboarding_root_found">Обнаружено: %1$s · OneOS запросит доступ при настройке</string>
-    <string name="onboarding_experimental">OneOS — экспериментальный проект</string>
+    <string name="onboarding_root_found">Обнаружено: %1$s · OneiOS запросит доступ при настройке</string>
+    <string name="onboarding_experimental">OneiOS — экспериментальный проект</string>
     <string name="onboarding_experimental_summary">Приложение переключает устройство с OneUI на другую систему без прошивки. Возможны сбои.</string>
     <string name="onboarding_backup">Создайте резервную копию данных</string>
     <string name="onboarding_backup_summary">Сначала сохраните аккаунты и важные данные.</string>

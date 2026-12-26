@@ -3,10 +3,10 @@
     <string name="job_prepare_step_check">Проверить телефон и папку подготовки</string>
     <string name="job_prepare_step_fetch">Скачать систему</string>
     <string name="job_prepare_step_hash">Проверить загруженный файл</string>
-    <string name="job_prepare_step_download">Скачать файлы OneOS для этой системы</string>
+    <string name="job_prepare_step_download">Скачать файлы OneiOS для этой системы</string>
     <string name="job_prepare_step_begin">Папка подготовки</string>
     <string name="job_prepare_step_image">Образ системы</string>
-    <string name="job_prepare_step_files">Файлы OneOS и скрипты сеанса</string>
+    <string name="job_prepare_step_files">Файлы OneiOS и скрипты сеанса</string>
     <string name="job_prepare_step_table">Таблица installd</string>
     <string name="job_prepare_step_env">Настройки сеанса</string>
     <string name="job_prepare_step_finish">Завершить</string>
@@ -18,9 +18,9 @@
     <string name="job_prepare_root_checking">Проверка %1$s с правами root…</string>
     <string name="job_prepare_writing">Запись %1$s…</string>
     <string name="job_prepare_moving_aside">Перемещение старой папки подготовки…</string>
-    <string name="job_prepare_renaming">Переименование папки подготовки в соответствии с названием OneOS…</string>
+    <string name="job_prepare_renaming">Переименование папки подготовки в соответствии с названием OneiOS…</string>
     <string name="job_prepare_attic">Перемещение оставшихся файлов в архив…</string>
-    <string name="job_prepare_no_profile">Нет профиля OneOS для этого телефона.</string>
+    <string name="job_prepare_no_profile">Нет профиля OneiOS для этого телефона.</string>
     <string name="job_prepare_stage_not_folder">По указанному пути находится не папка. Удалите этот объект и повторите попытку.</string>
     <string name="job_prepare_stage_changed">Папка подготовки изменилась после последней проверки. Повторите проверку и выберите дальнейшее действие.</string>
     <string name="job_prepare_image_on_phone_keep">Образ на телефоне можно использовать только при сохранении папки подготовки.</string>
@@ -32,8 +32,8 @@
     <string name="job_prepare_no_image">Нет образа для %1$s.</string>
     <string name="job_prepare_no_file_set">Не задан файл образа %1$s на %2$s.</string>
     <string name="job_prepare_no_installd">Не удалось сформировать таблицу installd</string>
-    <string name="job_prepare_no_space_files">Недостаточно места для файлов OneOS этой системы: требуется %1$s, свободно %2$s.</string>
-    <string name="job_prepare_downloading_failed">Скачивание файлов OneOS для этой системы: %1$s</string>
+    <string name="job_prepare_no_space_files">Недостаточно места для файлов OneiOS этой системы: требуется %1$s, свободно %2$s.</string>
+    <string name="job_prepare_downloading_failed">Скачивание файлов OneiOS для этой системы: %1$s</string>
     <string name="job_prepare_image_problem">Образ: %1$s</string>
     <string name="job_prepare_app_file_damaged">%1$s в приложении повреждён</string>
     <string name="job_prepare_installd_no_jar">installd: нет исходного JAR-файла</string>
@@ -45,7 +45,7 @@
     <string name="job_prepare_starting_download">Начало скачивания…</string>
     <string name="job_prepare_downloaded_checked">Скачано и проверено</string>
     <string name="job_prepare_checking_download">Проверка загруженного файла…</string>
-    <string name="job_prepare_making_stage">Подготовка папки для OneOS…</string>
+    <string name="job_prepare_making_stage">Подготовка папки для OneiOS…</string>
     <string name="job_prepare_unpacking">Распаковка загруженного файла…</string>
     <string name="job_prepare_checking_stage_files">Проверка содержимого папки подготовки…</string>
     <string name="job_prepare_reading_stage_again">Повторное чтение папки подготовки…</string>
@@ -86,7 +86,7 @@
     <string name="job_launch_root_refused_switch">Не удалось переключиться с правами root: %1$s</string>
     <string name="job_launch_no_reason">причина не указана</string>
     <string name="job_launch_test_started">Тестовый запуск начат. OneUI завершит работу через несколько секунд, %1$s будет настроена и проверена, затем телефон перезагрузится в OneUI.</string>
-    <string name="job_launch_switching">Переключение. На экране появится логотип OneOS, затем запустится %1$s. Для возврата в OneUI удерживайте кнопки «Громкость +» и «Громкость −» 3 секунды.</string>
+    <string name="job_launch_switching">Переключение. На экране появится логотип OneiOS, затем запустится %1$s. Для возврата в OneUI удерживайте кнопки «Громкость +» и «Громкость −» 3 секунды.</string>
     <string name="job_logs_stopping">Остановка…</string>
     <string name="job_logs_skipped">Сбор логов сеанса пропущен.</string>
     <string name="job_logs_restoring">Восстановление настроек OneUI…</string>
@@ -97,19 +97,19 @@
     <string name="job_logs_done">Из логов исключены персональные данные (значений: %1$s) и строки с тегами, содержащими персональные данные (строк: %2$s).</string>
     <string name="job_update_no_root">Root-доступ отключён, поэтому обновление установит установщик Android: подтвердите установку в нём. Для настройки и переключения по-прежнему нужен root-доступ.</string>
     <string name="job_update_check_failed">Не удалось проверить наличие обновления: %1$s</string>
-    <string name="job_update_busy">OneOS выполняет другую операцию: обновите приложение после завершения текущей настройки или изменения.</string>
+    <string name="job_update_busy">OneiOS выполняет другую операцию: обновите приложение после завершения текущей настройки или изменения.</string>
     <string name="job_update_keep_failed">не удалось сохранить обновление</string>
     <string name="job_update_root_failed">не удалось установить обновление с правами root</string>
     <string name="job_update_not_installed">Обновление не установлено: %1$s</string>
-    <string name="job_update_installed_as">Установлено: OneOS снова откроется как %1$s.</string>
+    <string name="job_update_installed_as">Установлено: OneiOS снова откроется как %1$s.</string>
     <string name="job_update_installer_refused">Установщик Android отклонил обновление: %1$s</string>
-    <string name="job_update_installed_open">Установлено: откройте OneOS снова.</string>
+    <string name="job_update_installed_open">Установлено: откройте OneiOS снова.</string>
     <string name="job_update_cancelled">Обновление не установлено: вы отменили установку в установщике Android.</string>
     <string name="job_update_installer_said">Обновление не установлено: ответ установщика Android — %1$s.</string>
     <string name="job_update_not_app">загруженный файл не является приложением</string>
-    <string name="job_update_wrong_package">загружено %1$s, а не OneOS</string>
+    <string name="job_update_wrong_package">загружено %1$s, а не OneiOS</string>
     <string name="job_update_wrong_build">загружена сборка %1$s, в update.json указана %2$s</string>
-    <string name="job_update_not_newer">загруженная версия не новее текущей версии OneOS</string>
+    <string name="job_update_not_newer">загруженная версия не новее текущей версии OneiOS</string>
     <string name="job_update_wrong_key">загруженный файл подписан другим ключом (тестовая сборка? Установите релиз вручную)</string>
     <string name="job_update_no_answer">нет ответа</string>
     <string name="job_update_unknown_error">неизвестная ошибка</string>
@@ -139,7 +139,7 @@
         <item quantity="other">Перенесено %1$d приложения (%2$s)</item>
     </plurals>
     <string name="job_remove_checking">Проверка возможности безопасного удаления…</string>
-    <string name="job_remove_all_done">Данные OneOS удалены: освобождено %1$s.</string>
+    <string name="job_remove_all_done">Данные OneiOS удалены: освобождено %1$s.</string>
     <string name="job_remove_system_done">%1$s удалена: освобождено %2$s.</string>
     <string name="job_remove_data_done">При следующем запуске %1$s будет в исходном состоянии: освобождено %2$s.</string>
     <string name="job_no_answer_from_root">нет ответа на запрос с правами root</string>
@@ -147,7 +147,7 @@
     <string name="job_remove_moving">Перемещение в отдельную папку…</string>
     <string name="job_remove_deleting">Удаление файлов… Для большой системы потребуется минута или две.</string>
     <string name="job_tool_off">%1$s отключено. Можете снова выполнить переключение в любое время.</string>
-    <string name="job_tool_on">%1$s снова включено. OneOS предложит отключить его перед следующим переключением.</string>
+    <string name="job_tool_on">%1$s снова включено. OneiOS предложит отключить его перед следующим переключением.</string>
     <string name="job_tool_failed">Ничего не изменено: %1$s</string>
     <string name="job_old_not_deleted">Не удалено: %1$s: %2$s</string>
     <string name="job_check_reading_folder">Чтение папки подготовки…</string>
@@ -175,7 +175,7 @@
     <string name="job_fetch_offline">Нет подключения к Интернету. Подключитесь и нажмите «Повторить».</string>
     <string name="job_fetch_no_server">Ни один сервер не предоставил %1$s (%2$s). Повторите попытку или выберите другой источник в настройках.</string>
     <string name="job_fetch_short">Получено %1$s: %2$s из %3$s байт. Файл удалён; повторите попытку.</string>
-    <string name="job_fetch_damaged">Загруженный файл повреждён: SHA-256 не совпадает с ожидаемым OneOS. Файл удалён; повторите попытку.</string>
+    <string name="job_fetch_damaged">Загруженный файл повреждён: SHA-256 не совпадает с ожидаемым OneiOS. Файл удалён; повторите попытку.</string>
     <string name="job_the_system">Система</string>
     <string name="env_battery_charging">" · Зарядка"</string>
     <string name="env_patches">Патчи</string>

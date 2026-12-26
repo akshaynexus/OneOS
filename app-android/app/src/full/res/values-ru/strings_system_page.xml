@@ -12,7 +12,7 @@
     <string name="system_page_patches">Патчи</string>
     <string name="system_page_root">Root-доступ и модули</string>
     <string name="system_page_help">Помощь</string>
-    <string name="system_page_report_line">Отправьте логи и описание проблемы команде OneOS</string>
+    <string name="system_page_report_line">Отправьте логи и описание проблемы команде OneiOS</string>
     <string name="system_page_patch_updates">Обновления патчей</string>
     <string name="system_page_guest_root">Root-доступ в гостевой системе</string>
     <string name="system_page_reading">Получение данных…</string>
