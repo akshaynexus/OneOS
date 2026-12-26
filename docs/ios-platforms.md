@@ -1,9 +1,10 @@
 # Choosing platforms in OneiOS
 
-Open the app to see iOS and, on supported phones, macOS. The existing compatibility
-checks still apply. Both **Classic** and **New look** show one card per available
-platform. Swipe to change cards or tap a card to open its setup page. If a card
-remembered by OneOS is hidden, OneiOS starts on iOS when available.
+Wherever OneiOS offers iOS, **Classic** and **New look** show both OneiOS and
+OneMacOS. Swipe to change cards. On the Galaxy S24 Ultra (`SM-S928*`), tap
+OneMacOS to open macOS setup. On other phones, **Not available** explains
+the device requirement without starting a download. If a saved OneMacOS
+selection is unavailable or a OneOS card is hidden, the app starts on iOS.
 
 ## Optional Android ROMs
 

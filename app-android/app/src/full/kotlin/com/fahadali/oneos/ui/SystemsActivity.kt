@@ -843,7 +843,7 @@ class SystemsFragment : Fragment() {
         // A system with its own screens (iOS 27): always experimental here. Its button reads as an Android
         // system's does: Show progress while a download or an import runs, Set up while root has reported
         // no runtime or no image set, else Open, which is iOS 27's page (the switch is there).
-        if (entry.platform != null) {
+        if (entry.platform != null && entry.supported) {
             badge.setText(R.string.catalog_experimental)
             val ios = com.fahadali.oneos.session.OneiosJob.state
             // macOS 27 (OneMacOS) shares the runtime and the jobs with iOS 27, and has its own page and setup.
@@ -877,12 +877,14 @@ class SystemsFragment : Fragment() {
         // Not for this phone (0.4.43, UX audit): an Unsupported card used to run the whole setup flow and send
         // people to a download of several GB. Its button now says so, and nothing else on it starts setup.
         if (image == null || !entry.supported) {
+            val explain = View.OnClickListener { showUnsupported(entry) }
             v.findViewById<Button>(R.id.systems_primary).apply {
                 setText(R.string.catalog_not_available)
-                setOnClickListener { showUnsupported(entry.name) }
+                contentDescription = getString(R.string.catalog_not_available) + " " + entry.name
+                setOnClickListener(explain)
             }
-            v.setOnClickListener { showUnsupported(entry.name) }
-            v.findViewById<View>(R.id.systems_more).setOnClickListener { showUnsupported(entry.name) }
+            v.setOnClickListener(explain)
+            v.findViewById<View>(R.id.systems_more).setOnClickListener(explain)
             return v
         }
         val primary = v.findViewById<Button>(R.id.systems_primary)
@@ -1032,11 +1034,15 @@ class SystemsFragment : Fragment() {
             .putExtra(SetupProgressActivity.EXTRA_PREVIEW_IMAGE, image.id), artwork)
     }
 
-    private fun showUnsupported(name: String) {
-        val dialog = AlertDialog.Builder(requireContext()).setTitle(name)
-            .setMessage(getString(R.string.catalog_unsupported_message, name, profile?.label ?: getString(R.string.catalog_this_phone)))
+    private fun showUnsupported(entry: CatalogEntry) {
+        val message = when (entry.platform) {
+            Platform.MACOS -> getString(R.string.onemacos_not_this_phone)
+            else -> getString(R.string.catalog_unsupported_message, entry.name, profile?.label ?: getString(R.string.catalog_this_phone))
+        }
+        AlertDialog.Builder(requireContext()).setTitle(entry.name)
+            .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
-        dialog.show()
+            .show()
     }
 
     /** A card with a header and an optional line (reading this phone, or no system for it). */

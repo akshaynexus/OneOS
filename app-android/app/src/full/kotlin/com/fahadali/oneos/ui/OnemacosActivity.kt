@@ -272,7 +272,7 @@ class OnemacosActivity : EdgeToEdgeActivity() {
     }
 }
 
-/** Where OneMacOS is offered: the Galaxy S24 Ultra (SM-S928*), the phone OneiOS's macOS port targets. */
+/** Only the Galaxy S24 Ultra (SM-S928*) can start OneMacOS setup from its card. */
 internal object OnemacosSystem {
     fun supported(model: String?): Boolean = model?.trim()?.uppercase(java.util.Locale.ROOT)?.startsWith("SM-S928") == true
 

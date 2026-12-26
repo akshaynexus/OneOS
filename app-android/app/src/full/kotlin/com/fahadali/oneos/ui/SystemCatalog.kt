@@ -26,10 +26,10 @@ internal object SystemCatalog {
         androidRoms: Boolean = AndroidRomPolicy.DEFAULT,
         androidCards: () -> List<CatalogEntry>,
     ): List<CatalogEntry> = buildList {
-        // The automatic offer is for iOS only. Keep macOS behind its existing device check.
+        // Keep both platforms discoverable. An iOS offer alone never enables macOS setup.
         if (offer != OneiosSystem.Offer.UNAVAILABLE) {
             add(CatalogEntry(OneiosSystem.NAME, null, R.drawable.os_oneios, true, Platform.IOS))
-            if (macosSupported) add(CatalogEntry(OnemacosSteps.NAME, null, R.drawable.os_onemacos, true, Platform.MACOS))
+            add(CatalogEntry(OnemacosSteps.NAME, null, R.drawable.os_onemacos, macosSupported, Platform.MACOS))
         }
         if (androidRoms) addAll(androidCards())
     }
@@ -37,7 +37,7 @@ internal object SystemCatalog {
     /** Resolve only against visible cards. An old OneOS family is a hint, never an opt-in. */
     fun selected(cards: List<CatalogEntry>, remembered: String?): Int? {
         if (cards.isEmpty()) return null
-        return cards.indexOfFirst { it.key == remembered }.takeIf { it >= 0 }
+        return cards.indexOfFirst { it.key == remembered && (it.platform == null || it.supported) }.takeIf { it >= 0 }
             ?: cards.indexOfFirst { it.platform == Platform.IOS }.coerceAtLeast(0)
     }
 }

@@ -16,14 +16,32 @@ class SystemCatalogTest {
     private fun defaults(offer: Offer = Offer.LISTED, macos: Boolean = true) =
         SystemCatalog.cards(offer, macos) { error("Android ROM catalogue was evaluated without opt-in") }
 
-    @Test fun disabledByDefaultAndRespectsDeviceSupport() {
+    @Test fun androidIsOffByDefaultAndUnavailablePhonesGetNoPlatformCards() {
         assertFalse(AndroidRomPolicy.DEFAULT)
-        assertEquals(listOf(Platform.IOS, Platform.MACOS), defaults().map { it.platform })
-        assertEquals(listOf(Platform.IOS), defaults(Offer.AUTOMATIC, macos = false).map { it.platform })
-        assertEquals(listOf(Platform.IOS), defaults(macos = false).map { it.platform })
         val empty = defaults(Offer.UNAVAILABLE)
         assertTrue(empty.isEmpty())
         assertNull(SystemCatalog.selected(empty, "IOS"))
+    }
+
+    @Test fun oneMacOsStaysVisibleWithoutGrantingSetupOnOtherPhones() {
+        for (offer in listOf(Offer.LISTED, Offer.AUTOMATIC)) {
+            for (model in listOf("SM-S938B", "SM-S948U", "Pixel 9", null)) {
+                val cards = defaults(offer, OnemacosSystem.supported(model))
+                assertEquals(listOf(Platform.IOS, Platform.MACOS), cards.map { it.platform })
+                assertTrue(cards.first().supported)
+                assertFalse(cards.last().supported)
+                assertEquals(0, SystemCatalog.selected(cards, "MACOS"))
+            }
+        }
+    }
+
+    @Test fun supportedModelsCanStillOpenOneMacOsAndRestoreItsCard() {
+        for (model in listOf("SM-S928B", "SM-S928U1", " sm-s928w ")) {
+            val cards = defaults(macos = OnemacosSystem.supported(model))
+            assertEquals(listOf(Platform.IOS, Platform.MACOS), cards.map { it.platform })
+            assertTrue(cards.all { it.supported })
+            assertEquals(1, SystemCatalog.selected(cards, "MACOS"))
+        }
     }
 
     @Test fun migratedAndStaleChoicesFallBackToIosWithoutLosingAMacSelection() {
