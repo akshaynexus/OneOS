@@ -15,6 +15,7 @@ import com.fahadali.oneos.core.model.OneiosUpgrade
 import com.fahadali.oneos.core.root.OneiosRoot
 import com.fahadali.oneos.core.root.OneiosStatus
 import com.fahadali.oneos.session.OneiosConfJob
+import com.fahadali.oneos.session.OneiosGpu
 import com.fahadali.oneos.session.OneiosLogsJob
 import com.fahadali.oneos.session.OneiosRootRunner
 import com.fahadali.oneos.session.OneiosToolJob
@@ -80,7 +81,7 @@ internal object OneiosCrashReports {
         val app = ctx.applicationContext
         if (status == null || !status.staged || status.sessionOpen || status.sessionReturning) return
         // OneiOS #549: no crash report for a GPU iOS cannot run on.
-        if (com.fahadali.oneos.session.OneiosGpu.unsupported(app) != null) return
+        if (OneiosGpu.unsupported(app) != null) return
         if (!OneiosReporting.trackerAvailable) return
         if (!checking.compareAndSet(false, true)) return
         Thread({
@@ -111,6 +112,10 @@ internal object OneiosCrashReports {
                     return@Thread
                 }
                 if (isHandled(app, crash.sessionKey)) return@Thread
+                if (OneiosGpu.unsupported(app) != null || crash.gpuRefusal() != null) {
+                    markHandled(app, crash.sessionKey)
+                    return@Thread
+                }
                 if (OneiosUpgradeReports.enabled(app)) {
                     markHandled(app, crash.sessionKey)
                     sendCrashInBackground(app, status, crash)
@@ -186,12 +191,12 @@ internal object OneiosCrashReports {
             )
             val file = bundle?.file
             if (file != null) {
-                OneiosReporting.upload(file.length(), OneiosTrackerReport.rawMetadataHeader(payload)) { out ->
+                OneiosReporting.upload(app, file.length(), OneiosTrackerReport.rawMetadataHeader(payload)) { out ->
                     file.inputStream().use { it.copyTo(out, 64 * 1024) }
                 }
             } else {
                 val body = OneiosTrackerReport.jsonBody(payload)
-                OneiosReporting.upload(body.size.toLong(), null) { it.write(body) }
+                OneiosReporting.upload(app, body.size.toLong(), null) { it.write(body) }
             }
         } catch (t: Throwable) {
             Result.failure(t)
@@ -209,6 +214,7 @@ internal object OneiosCrashReports {
                 ).show()
             }
         }.onFailure {
+            if (it is OneiosTrackerReport.UnsupportedGpu) return@onFailure
             // Offline, rate-limited, or tool busy: queue into the durable sanitized failure outbox.
             OneiosUpgradeReports.reportFailure(
                 ctx = app,
@@ -226,6 +232,7 @@ internal object OneiosCrashReports {
 
     /** Triggered from the 1-tap crash banner/prompt on [OneiosActivity]. */
     fun sendFromUi(a: EdgeToEdgeActivity, crash: OneiosCrashDetect.DetectedCrash, enableAuto: Boolean) {
+        if (OneiosReporting.refuseForGpu(a, crash.gpuRefusal())) return
         if (enableAuto) OneiosUpgradeReports.setEnabled(a, true)
         markHandled(a, crash.sessionKey)
         OneiosReporting.sendCrashReport(a, crash)

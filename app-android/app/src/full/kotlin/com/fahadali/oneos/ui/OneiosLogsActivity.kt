@@ -84,7 +84,7 @@ class OneiosLogsActivity : EdgeToEdgeActivity() {
             PrebootCards.row(quick, getString(R.string.oneios_logs_stop_share)) { OneiosLogsJob.stopShare() }
         } else {
             PrebootCards.row(
-                quick, getString(R.string.oneios_reporting_title), getString(R.string.oneios_reporting_summary),
+                quick, getString(R.string.oneios_reporting_title), OneiosReporting.summary(this),
                 chevron = true, enabled = idle,
             ) { startActivity(OneiosReportsActivity.intent(this)) }
         }

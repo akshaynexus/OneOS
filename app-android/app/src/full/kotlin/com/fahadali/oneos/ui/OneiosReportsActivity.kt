@@ -30,6 +30,7 @@ import com.fahadali.oneos.core.model.OneiosIssueThread
 import com.fahadali.oneos.core.model.OneiosIssueThread.ProgressStatus
 import com.fahadali.oneos.core.model.OneiosReportDraft
 import com.fahadali.oneos.core.model.OneiosTrackerReport
+import com.fahadali.oneos.session.OneiosGpu
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -68,11 +69,7 @@ class OneiosReportsActivity : EdgeToEdgeActivity() {
         toolbar = findViewById(R.id.oneios_toolbar)
         OneiosScreens.setUp(this, toolbar, getString(R.string.oneios_reporting_title))
         applyEdgeToEdgeInsets(toolbar)
-        toolbar.expandedSubtitle = getString(R.string.oneios_reporting_summary)
-        findViewById<Button>(R.id.oneios_primary).apply {
-            setText(R.string.oneios_reporting_write)
-            setOnClickListener { OneiosReporting.edit(this@OneiosReportsActivity) { refreshAll() } }
-        }
+        toolbar.expandedSubtitle = OneiosReporting.summary(this)
         handledPrefill = savedInstanceState?.getBoolean(STATE_PREFILL_HANDLED, false) == true
     }
 
@@ -220,15 +217,25 @@ class OneiosReportsActivity : EdgeToEdgeActivity() {
 
         val entries = trackedEntries()
         val anyLoading = loadingReports.isNotEmpty() || loadingIssues.isNotEmpty()
+        val gpu = OneiosGpu.unsupported(this)
         toolbar.expandedSubtitle = buildSubtitle(entries, anyLoading)
-
-        // Keep the device test visible even with a long report history.
-        PrebootCards.row(
-            PrebootCards.section(column),
-            getString(R.string.oneios_device_test_title),
-            getString(R.string.oneios_device_test_summary),
-            chevron = true,
-        ) { OneiosReporting.deviceTest(this) { refreshAll() } }
+        val primary = findViewById<Button>(R.id.oneios_primary)
+        if (gpu != null) {
+            primary.setText(R.string.oneios_gpu_view_logs)
+            primary.setOnClickListener { startActivity(OneiosLogsActivity.intent(this)) }
+            PrebootCards.row(PrebootCards.section(column), getString(R.string.oneios_gpu_unsupported_title),
+                OneiosGpu.message(this, gpu), chevron = true) { OneiosReporting.refuseForGpu(this, gpu) }
+        } else {
+            primary.setText(R.string.oneios_reporting_write)
+            primary.setOnClickListener { OneiosReporting.edit(this) { refreshAll() } }
+            // Keep the device test visible even with a long report history.
+            PrebootCards.row(
+                PrebootCards.section(column),
+                getString(R.string.oneios_device_test_title),
+                getString(R.string.oneios_device_test_summary),
+                chevron = true,
+            ) { OneiosReporting.deviceTest(this) { refreshAll() } }
+        }
 
         // 1. Your reports and tracked issues
         val trackedSection = PrebootCards.section(column, getString(R.string.oneios_reporting_section_tracked))
@@ -238,7 +245,7 @@ class OneiosReportsActivity : EdgeToEdgeActivity() {
                 getString(R.string.oneios_reporting_empty_title),
                 getString(R.string.oneios_reporting_empty_body),
             )
-            PrebootCards.row(trackedSection, getString(R.string.oneios_reporting_write), chevron = true) {
+            if (gpu == null) PrebootCards.row(trackedSection, getString(R.string.oneios_reporting_write), chevron = true) {
                 OneiosReporting.edit(this) { refreshAll() }
             }
             PrebootCards.row(trackedSection, getString(R.string.oneios_reporting_add_issue), chevron = true) {
@@ -283,7 +290,7 @@ class OneiosReportsActivity : EdgeToEdgeActivity() {
         }
 
         if (OneiosReporting.trackerAvailable) {
-            if (com.fahadali.oneos.session.OneiosJob.state.status?.staged == true) {
+            if (gpu == null && com.fahadali.oneos.session.OneiosJob.state.status?.staged == true) {
                 PrebootCards.row(
                     toolsSection,
                     getString(R.string.oneios_private_profile_title),
@@ -315,7 +322,7 @@ class OneiosReportsActivity : EdgeToEdgeActivity() {
     }
 
     private fun buildSubtitle(entries: List<OneiosIssueThread.TrackedEntry>, anyLoading: Boolean): String {
-        if (entries.isEmpty()) return getString(R.string.oneios_reporting_summary)
+        if (entries.isEmpty()) return OneiosReporting.summary(this)
         if (anyLoading && entries.all { it.issueSummary == null && it.trackerStatus == null }) {
             return getString(R.string.oneios_reporting_refreshing)
         }

@@ -2,6 +2,8 @@ package com.fahadali.oneos.core.model
 
 import java.util.Base64
 import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 
 /** Small, durable outbox. Freeze the ZIP and incident nonce across retries, never per installation. */
 object OneiosUpgradeQueue {
@@ -26,11 +28,29 @@ object OneiosUpgradeQueue {
         })
         // After acknowledgement retain only a short-lived dedup key, not a second copy of the log.
         fun done() = copy(zip = "", incident = "")
+
+        /** Older app versions could queue a GPU refusal. Inspect only our bounded, stored upgrade.txt. */
+        fun unsupportedGpu(): Boolean = runCatching {
+            ZipInputStream(Base64.getDecoder().decode(zip).inputStream()).use { input ->
+                val file = input.nextEntry ?: return false
+                if (file.name != "upgrade.txt" || file.method != ZipEntry.STORED ||
+                    file.size !in 1L..OneiosUpgrade.MAX_BUNDLE_UNCOMPRESSED.toLong()) return false
+                unsupportedGpuLog(input.readBytes().decodeToString())
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun unsupportedGpuLog(log: String): Boolean {
+        // The device label, when present, is the second line. Ignore model names in error text.
+        val device = log.lineSequence().drop(1).firstOrNull()?.takeIf { it.startsWith("Device: ") }
+        return (device != null && OneiosGpuSupport.knownReportDevice(device.removePrefix("Device: "))) ||
+            OneiosGpuSupport.metalRefusal(log) != null
     }
 
     fun enqueue(entries: List<Entry>, report: OneiosUpgrade.Failure, now: Long, consent: Boolean): List<Entry> {
         if (!consent) return emptyList()
-        val recent = entries.filter { now - it.created in 0 until DAY }
+        val recent = entries.filter { now - it.created in 0 until DAY && (!it.pending || !it.unsupportedGpu()) }
+        if (unsupportedGpuLog(report.log)) return recent
         if (recent.any { it.key == report.key }) return recent
         val id = UUID.randomUUID().toString().replace("-", "")
         val entry = Entry(report.key, report.cause, now, id, Base64.getEncoder().encodeToString(report.bundle()))
@@ -38,7 +58,9 @@ object OneiosUpgradeQueue {
     }
 
     fun due(entries: List<Entry>, now: Long, consent: Boolean): Entry? =
-        if (!consent) null else entries.firstOrNull { it.pending && now >= it.next && now - it.created in 0 until DAY }
+        if (!consent) null else entries.firstOrNull {
+            it.pending && now >= it.next && now - it.created in 0 until DAY && !it.unsupportedGpu()
+        }
 
     fun encode(entries: List<Entry>): String = Json.write(entries.map {
         listOf(it.key, it.cause.name, it.created, it.incident, it.zip, it.attempts, it.next)

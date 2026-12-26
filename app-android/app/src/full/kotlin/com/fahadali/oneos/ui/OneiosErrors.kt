@@ -13,11 +13,13 @@ import androidx.appcompat.app.AlertDialog
 import com.fahadali.oneos.BuildConfig
 import com.fahadali.oneos.R
 import com.fahadali.oneos.core.model.OneiosFailure
+import com.fahadali.oneos.core.model.OneiosGpuSupport
 import com.fahadali.oneos.core.model.OneiosMessage
 import com.fahadali.oneos.core.model.OneiosPlain
 import com.fahadali.oneos.core.model.OneiosTool
 import com.fahadali.oneos.core.root.OneiosFlow
 import com.fahadali.oneos.core.root.OneiosSteps
+import com.fahadali.oneos.session.OneiosGpu
 import com.fahadali.oneos.session.OneiosJob
 import com.fahadali.oneos.session.OneiosToolJob
 
@@ -26,6 +28,10 @@ internal object OneiosErrors {
     data class Action(val label: CharSequence, val run: () -> Unit)
 
     fun root(a: EdgeToEdgeActivity, s: OneiosJob.State, message: OneiosMessage): OneiosFailure {
+        OneiosGpuSupport.metalRefusal(message.detail)?.let { refusal ->
+            val gpu = OneiosGpu.unsupportedCached() ?: refusal
+            return OneiosFailure(a.getString(R.string.oneios_gpu_unsupported_title), OneiosGpu.message(a, gpu), "", message.detail)
+        }
         val job = if (s.failure != null) s.last else null
         return OneiosFailure.of(OneiosActions.runningTitle(a, job ?: OneiosFlow.Job.CHECK), message, s.failureAt)
     }
@@ -40,10 +46,13 @@ internal object OneiosErrors {
 
     fun preview(failure: OneiosFailure) = failure.sanitized(BuildConfig.ONEIOS_TRACKER_KEY)
 
+    internal fun reportable(failure: OneiosFailure): Boolean =
+        OneiosGpu.unsupportedCached() == null && OneiosGpuSupport.metalRefusal(failure.reason, failure.detail) == null
+
     fun row(a: Activity, card: LinearLayout, failure: OneiosFailure, action: Action? = null, allowReport: Boolean = true) {
         val safe = preview(failure)
         val reason = listOf(safe.reason, safe.detail).filter(String::isNotBlank).distinct().joinToString("\n")
-        val cardAction = action ?: if (allowReport && OneiosReporting.trackerAvailable && com.fahadali.oneos.session.OneiosGpu.unsupportedCached() == null) {
+        val cardAction = action ?: if (allowReport && OneiosReporting.trackerAvailable && reportable(failure)) {
             Action(a.getString(R.string.oneios_reporting_report_error)) {
                 a.startActivity(OneiosReportsActivity.intentForFailure(a, safe))
             }
@@ -62,7 +71,7 @@ internal object OneiosErrors {
     ) {
         if (a.isFinishing || a.isDestroyed) return
         val safe = preview(failure)
-        val canReport = allowReport && OneiosReporting.trackerAvailable && com.fahadali.oneos.session.OneiosGpu.unsupportedCached() == null
+        val canReport = allowReport && OneiosReporting.trackerAvailable && reportable(failure)
         val bodyText = listOfNotNull(safe.body, extra).joinToString("\n\n")
         val builder = AlertDialog.Builder(a)
             .setTitle(safe.step)

@@ -60,8 +60,16 @@ Older runtimes must show a specific hardware Metal capability failure, including
 driver error alone remains reportable. **Check again** refreshes the runtime verdict. Checking, viewing logs,
 returning to One UI, restoring the previous kernel and removing files remain available.
 
-Host JVM tests cover the device matches and both clipped refusals. Run
-`./gradlew :core:model:test --tests '*OneiosGpuSupportTest'` from `app-android/`. No phone was booted.
+The refusal card links to **View logs** and #549. It replaces setup and report prompts for an unsupported GPU.
+OneOS checks manual reports, device tests, private profiles, crashes and automatic failure reports before upload,
+including failures queued by older app versions. HTTP 422 with `code: "unsupported_gpu"` ends that submission
+without another attempt or a fallback issue. A saved failure or pasted diagnostic does not change the phone's
+GPU verdict. Local log exports, issue history and separately opted-in performance telemetry remain available.
+
+Host JVM tests cover the device matches, both clipped refusals, report serialization, retries and return to
+One UI. Run the focused checks from `app-android/` with
+`./gradlew :core:model:test --tests '*OneiosGpuSupportTest' --tests '*OneiosTrackerReportTest' --tests '*OneiosUpgradeTest' :core:root:testDebugUnitTest --tests '*OneiosFlowTest' :app:testFullDebugUnitTest --tests '*OneiosReportingAppTest'`.
+No phone was booted and no report was submitted during validation.
 
 The **automatic profile** applies only to the iOS card. It never adds an Android ROM choice or
 modifies the user's saved engine. The app checks eligibility again before launch. Both
@@ -455,7 +463,7 @@ reuses OneOS's One UI layouts and components:
   filtered failure log into a report, even without a tracker key. **Report failed setup, upgrades, and crashes
   automatically** is off by default, independent of performance telemetry and manual log sharing. Choose once at a
   native update, from a crash banner, or in **Log sharing settings**. Turning it off clears queued uploads.
-  Cancelled tasks do not file reports. A later status check recovers an interrupted native upgrade if its original
+  Cancelled tasks and confirmed unsupported GPUs do not file reports. A later status check recovers an interrupted native upgrade if its original
   build is still active, and checks whether the last returned iOS session ended in a crash/panic/failsafe
   (deduplicated by session key so a crash is never reported or prompted twice).
   With consent, failed setup, Gunyah setup, Make iOS image, iKernel repair, runtime/image/kernel/add-on updates,

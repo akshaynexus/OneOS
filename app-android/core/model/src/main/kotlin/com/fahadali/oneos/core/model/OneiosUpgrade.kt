@@ -170,7 +170,7 @@ class OneiosUpgrade(
     companion object {
         const val UNKNOWN = "unknown"
         private const val MAX_LOG_CHARS = 24_000
-        private const val MAX_BUNDLE_UNCOMPRESSED = 32_768
+        internal const val MAX_BUNDLE_UNCOMPRESSED = 32_768
         private val PRIVATE_GUEST_PATH = Regex("""(?i)/(?:private/var|var/mobile)/[^\s"']*""")
         private val VERSION = Regex("""(?:[0-9]{1,4}\.[0-9]{1,4}(?:\.[0-9]{1,6})?|[0-9]{2}[A-Z][0-9]{1,6}[a-z]?)""")
         private val ROOM = Regex("""needs at least ([0-9]{1,5}) gib free \(([0-9]{1,5}) gib available\)""")

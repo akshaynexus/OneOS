@@ -11,6 +11,7 @@ import com.fahadali.oneos.core.model.OneiosPlain
 import com.fahadali.oneos.core.model.OneiosSwitchTrace
 import com.fahadali.oneos.core.root.OneiosFlow
 import com.fahadali.oneos.core.root.OneiosSteps
+import com.fahadali.oneos.session.OneiosGpu
 import com.fahadali.oneos.session.OneiosJob
 import com.fahadali.oneos.session.OneiosSwitchReader
 
@@ -65,6 +66,7 @@ internal class OneiosSwitchConsole(private val a: OneiosSwitchActivity) {
         val attemptId = r?.attempt?.id
         if (reason != null && attemptId != null && reportedAttempt != attemptId) {
             reportedAttempt = attemptId
+            OneiosGpu.switchFailed(reason)
             val tail = (checks.toList() + seen.lines).takeLast(24)
             OneiosUpgradeReports.reportFailure(
                 ctx = a.applicationContext,
@@ -98,7 +100,7 @@ internal class OneiosSwitchConsole(private val a: OneiosSwitchActivity) {
         }
         // Use the summary slot above the recovery instructions. Never displace the way back.
         a.findViewById<TextView>(R.id.boot_apps).apply {
-            text = reason ?: advice
+            text = if (reason != null && OneiosGpu.unsupportedCached() != null) advice else reason ?: advice
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = if (text.isBlank()) View.GONE else View.VISIBLE
@@ -116,10 +118,11 @@ internal class OneiosSwitchConsole(private val a: OneiosSwitchActivity) {
         if (dialog?.isShowing == true || a.isFinishing || a.isDestroyed) return
         val title = a.getString(R.string.oneios_console_title)
         val hasFailure = seen.failure != null || (seen.ended && !seen.launched)
+        val canReport = hasFailure && OneiosReporting.trackerAvailable && OneiosGpu.unsupported(a) == null
         val alert = AlertDialog.Builder(a)
             .setTitle(title)
             .setMessage(" ")
-            .setPositiveButton(if (hasFailure && OneiosReporting.trackerAvailable) R.string.oneios_reporting_report_error else R.string.oneios_console_share, null)
+            .setPositiveButton(if (canReport) R.string.oneios_reporting_report_error else R.string.oneios_console_share, null)
             .setNeutralButton(R.string.oneios_console_copy, null)
             .setNegativeButton(R.string.setup_close, null)
             .setOnDismissListener { dialog = null }
@@ -130,7 +133,7 @@ internal class OneiosSwitchConsole(private val a: OneiosSwitchActivity) {
             OneiosErrors.copyContent(a, title, report, R.string.oneios_console_copied)
         }
         alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            if (hasFailure && OneiosReporting.trackerAvailable) {
+            if (canReport) {
                 val fail = OneiosFailure(
                     step = a.getString(R.string.oneios_running_switch),
                     reason = seen.failure ?: a.getString(R.string.oneios_console_ended),
