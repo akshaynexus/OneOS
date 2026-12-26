@@ -30,7 +30,9 @@
         <package android:name="com.fahadali.oneos" />
     </queries>
 
-    <application android:name=".ui.OneOsApplication">
+    <application
+        android:name=".ui.OneOsApplication"
+        android:manageSpaceActivity="com.fahadali.oneos.ui.OldStagesActivity">
         <service
             android:name=".session.PrepareService"
             android:exported="false"
@@ -150,7 +152,8 @@
             android:parentActivityName=".ui.MainActivity" />
         <activity
             android:name=".ui.OldStagesActivity"
-            android:exported="false"
+            android:exported="true"
+            android:label="@string/space_title"
             android:parentActivityName=".ui.MainActivity" />
         <!-- Bring apps (0.4.75, Advanced): user apps with their data, One UI -> the system set up now. -->
         <activity

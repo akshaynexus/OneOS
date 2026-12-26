@@ -171,7 +171,7 @@ paths).
 | **Native iOS update** | `update-ikernel`, `remove-old-ios` | `update-ikernel` downloads, migrates, selects and verifies iOS 27.3 while stopped (accepts staged `24B156` or `24C69` images; with no native root yet it prepares from the staged image first). A separate switch requires user confirmation. `remove-old-ios` deletes the copy that update replaced (`oneios-tool phone ikernel old-v54 --remove`, or unused `.v54-*` leftovers when `ikernel-root` is absent), on any selected engine while iOS is stopped. |
 | **Experimental macOS guest (iKernel)** | `prepare-macos [ipsw_path_or_url]` | Prepares the separate `$STAGE/ikernel-macos-root` directory using the verified runtime's `oneios-tool phone ikernel prepare-macos --local "$STAGE"` (optionally passing `--ipsw <https-url-or-local-.ipsw>`). Never modifies `$STAGE/ikernel-root` or `$STAGE/image/`, and refuses during an open session. `status` emits `macos-root ready\|missing` and `guest-os ios\|macos`. |
 | **Native iOS storage** | `ikernel-storage show\|auto\|<GiB>` | Measures the prepared iKernel root or updates the shared capacity with the verified runtime tool while iOS is stopped. |
-| **iOS storage use** | `storage show`, `storage clean <downloads\|kernel-backup\|ikernel\|hosted-data\|remove-macos>...` | `show` reads only: one `du` over the stage and the Gunyah guest, as `storage-item <id> <KiB>` and `storage-free <KiB>` results (ids `image`, `runtime`, `hosted-data`, `ikernel`, `remove-macos`, `other`, `gunyah`, `old-ios`, `kernel-backup`, `downloads`; a file linked into two places counts once, where it is in use). `clean` deletes downloads/build caches (including inactive `kb-*` and interrupted repairs), the kept older kernel, unused engine data (`ikernel` only when Hosted XNU/Gunyah is selected; `hosted-data` only when iKernel/Gunyah is selected), or the separate experimental macOS root and scratch (`remove-macos`, never touching `$STAGE/ikernel-root`); it refuses during a session, with the stage mounted, or while a download or build runs. The "iOS storage" page deletes replaced native copies with `remove-old-ios` (on every engine) and the Gunyah guest with `gunyah-reset`. |
+| **iOS storage use** | `storage show [selected-id...]`, `storage clean <id>...` | [Review and delete unused files](ios-storage.md). The inactive hosted image requires a matching confirmation fingerprint and a verified iKernel installation. |
 | **On-phone tooling & checks** | `tool`, `untool`, `check`, `uncheck`, `checkfile` | Runs verified `runtime/bin/oneios-tool serve` (stdio JSON-RPC) or staged hardware check tools beside One UI. Refuses during an active session; `uncheck` restores backlight/ALS/display state after a stop or timeout. |
 | **Session control** | `switch <versionCode> <ack> [hosted\|takeover] [xnu\|ikernel\|ikernel-metal\|gunyah]`, `return` | Executes verified `$STAGE/runtime/scripts/oneios_switch.sh` and `oneios_return.sh` detached in `init`'s mount namespace. `switch` runs full preflight hashing before touching One UI. With `ikernel` active, root verifies `runtime/bin/ikernel` and `runtime/bin/ikernel-gpuhost`, forces `ONEIOS_SESSION_MODE=takeover`, and exports `ONEIOS_ENGINE=ikernel`. `return` is a no-op if no session is open. |
 | **FairPlay, Apple ID shim and SAPD pieces** | `patches`, `addon-merge`, `sapd-place <kitdir>`, `sapd-kit <dir>`, `corefetch <dir>`, `corefp-place <apk...\|dir>` | `patches` is read only: the staged `oneios-tool image patches --stage STAGE` names every piece (`@@PATCH <id> <applied\|missing\|unknown> <detail>` in the fixed id order `kernel`, `kernel-fairplay`, `kernel-service-addon`, `kernel-sapd-inject`, `kernel-appleid-compat`, `addon`, `shim-appleid`, `shim-activation`, `shim-location`, `shim-fairplay`, `sapd-service`, `sapd-mescal`, `sapd-assets`, `corefp-kit`, `conf`, `boot`, then `@@PATCHES done: N items, A applied, M missing, U unknown`), and root answers `@@RESULT patch <id> <state> <detail>` per item and `@@RESULT patches <applied> <missing> <unknown>`; it writes nothing. `addon-merge` (`image addon-merge`) and `sapd-place` (`image sapd-place --kit`) write `kernel.kc.gpuaddon`, `overlay/userland/owner-trust.json` and the set's `manifest.json` into root's empty scratch folder; root checks every word of the `@@ADDON`/`@@SAPD placed:` line and every file (size, SHA-256, nothing else), rewrites `image.sha256` and `image.ids` and moves the three files in. `sapd-kit` (`sapd kit-fetch --out DIR`) checks every `@@KIT file: PATH SHA256 BYTES` line against what the tool wrote. `corefetch` (`corefp fetch --out DIR`) downloads Apple Music's APK/XAPK from APKPure (never installed) and checks every `@@APKFET file: PATH SHA256 BYTES` line; `corefp-place` extracts `libCoreFP.so` from an installed package's APKs (`base.apk` plus any Play Store `splitSourceDirs` under `/data/app/~~.../`, owned by `system` 1000 or `root` 0) or a fetched stage folder (removing the fetched folder once placed or empty). All refuse during a session, refuse a runtime whose tool has no command ("needs a newer runtime"), and a refusal leaves the staged set exactly as it was. |
@@ -282,9 +282,7 @@ Alongside the default **Hosted XNU** engine (`engine=xnu`), OneOS supports switc
   **New installs and version alignment:** **Make iOS image** offers **iOS 27.3 (24C69), recommended** first (followed by
   27.2.1 `24B156` and 27.0.1 `24A446`), building one `24C69` image set directly from Apple for both Hosted XNU and
   iKernel (`prepare-v54` prepares `24C69` directly from a staged `24C69` image). `status` reports `native <build>` and
-  `native-old 1` on every engine whenever `ikernel-root` or `.v54-*` copies exist. When iKernel is already on `24C69`
-  while the Hosted XNU image is still on an older build, the iOS page and **iOS storage** show **Update Hosted XNU to
-  iOS 27.3** to align both engines on the same `24C69` image without losing data.
+  `native-old 1` on every engine whenever `ikernel-root` or `.v54-*` copies exist. The selected engine determines update prompts. After an iKernel upgrade to 24C69, an older Hosted XNU copy can stay unused or be removed from **iOS storage**.
 
   The optional `status` record `native 24B156`, `native 24C69`, `native unprepared` or `native runtime` comes from a
   verified staged tool check. `unprepared`: iKernel is selected and the 24B156 image has no native root yet.
@@ -292,16 +290,7 @@ Alongside the default **Hosted XNU** engine (`engine=xnu`), OneOS supports switc
   `$STAGE/runtime/bin/oneios-tool phone ikernel update-v54 --local "$STAGE"`. OneOS requires success and a single
   `native 24C69` result, then repeats status before presenting the switch dialog. Host-tested only. The app flow
   has not been booted on a phone.
-- **iOS storage** is under **On this phone** on the iOS page, with every engine. Return to One UI first. It shows what
-  each iOS installation uses (with version/build labels for Hosted XNU and iKernel) and the phone's free space, then
-  the old and unused files that can go, each with its size and a tick: downloads and old build caches (ticked by
-  default, including inactive `kb-*` folders and repair backups), replaced old native iOS copies and leftover `.v54-*`
-  archives (shown and deletable on every engine), the kernel before the last update, unused other-engine data
-  (`ikernel` when Hosted XNU/Gunyah is selected; `hosted-data` when iKernel/Gunyah is selected, both unchecked by
-  default), and the Gunyah guest. **Free** asks once and deletes them. What the active engine runs from is shown and
-  cannot be deleted there. A staged `sapd-kit` with a nonempty, root-owned `sapd-ios` counts
-  with the image because native iKernel can load it directly. Clearing downloads keeps that kit
-  and can remove an unfinished fetch.
+- **iOS storage** opens from the iOS page, **Free up space**, and Android Settings under the OneiOS app’s storage controls. Return to One UI first. The storage tile in the system checks also opens **Free up space**. Android copies and iOS builds are listed separately. Select unused items, tap **Review**, verify the estimated space and confirm. Nothing is selected initially. See [iOS storage and removal safeguards](ios-storage.md).
 - **Change how much space iOS can use**, on the same page with iKernel, opens the size limit.
   Opening the editor measures the native iOS files once and shows used and available space alongside free space
   on the phone. **Automatic** uses the available shared space while keeping 2 GiB for One UI. For a smaller or
@@ -310,7 +299,7 @@ Alongside the default **Hosted XNU** engine (`engine=xnu`), OneOS supports switc
   limit keeps all files. The setting takes effect on the next iOS start. Space stays shared with One UI and
   actual capacity can fall if the phone fills up.
 
-  The editor requires a compatible runtime and the prepared default native 24B156 root. It runs
+  The editor requires a compatible runtime and the prepared default native 24B156 or 24C69 root. It runs
   `$STAGE/runtime/bin/oneios-tool phone ikernel storage --local "$STAGE" --json` with no additional flags
   to measure, `--gib N` to set a limit or `--auto` to clear it. The tool rechecks usage and free space at
   save time. The app never resizes `data.img`. Hosted XNU keeps its existing **iOS data** row.

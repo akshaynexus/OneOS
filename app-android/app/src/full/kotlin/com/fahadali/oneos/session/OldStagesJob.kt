@@ -47,10 +47,13 @@ object OldStagesJob : BackgroundJob<OldStagesJob.State>(State(), "oneos-old-stag
         val step: String? = null,
         val startedAt: Long = 0,
     ) {
-        val busy: Boolean get() = phase == Phase.LISTING || phase == Phase.DELETING || phase == Phase.RESTORING
+        val deleteOrRestore: Boolean get() = phase == Phase.DELETING || phase == Phase.RESTORING
+        val busy: Boolean get() = phase == Phase.LISTING || deleteOrRestore
     }
 
     private fun othersBusy() = StageCheck.state.busy || PrepareJob.state.busy || LaunchJob.state.busy || LogJob.state.busy
+
+    internal fun otherChangesRunning() = OneiosJob.state.busy || OneiosStorageJob.state.saving || OneiosToolJob.state.busy
 
     fun refresh(ctx: Context) {
         if (state.busy || othersBusy()) return
@@ -68,7 +71,7 @@ object OldStagesJob : BackgroundJob<OldStagesJob.State>(State(), "oneos-old-stag
     }
 
     fun delete(ctx: Context, stage: OldStage) {
-        if (state.busy || othersBusy()) return
+        if (state.busy || othersBusy() || otherChangesRunning()) return
         val app = ctx.applicationContext
         update(state.copy(phase = Phase.DELETING, deleting = stage.name, message = null, freedKib = null, deleteFailed = false, restored = false, restoreFailed = false, deletedNames = null,
             step = AppText.get(R.string.job_remove_checking), startedAt = android.os.SystemClock.elapsedRealtime()))
@@ -104,7 +107,7 @@ object OldStagesJob : BackgroundJob<OldStagesJob.State>(State(), "oneos-old-stag
      * then stays deleted ([State.deletedNames], [State.freedKib]).
      */
     fun deleteAll(ctx: Context, only: Set<String>? = null) {
-        if (state.busy || othersBusy()) return
+        if (state.busy || othersBusy() || otherChangesRunning()) return
         val app = ctx.applicationContext
         update(state.copy(phase = Phase.DELETING, deleting = null, batch = null, message = null, freedKib = null, deleteFailed = false, restored = false, restoreFailed = false, deletedNames = null))
         executor.execute {
@@ -144,7 +147,7 @@ object OldStagesJob : BackgroundJob<OldStagesJob.State>(State(), "oneos-old-stag
      * so Home shows that system and asks for Update now when its files are older.
      */
     fun restore(ctx: Context, stage: OldStage) {
-        if (state.busy || othersBusy()) return
+        if (state.busy || othersBusy() || otherChangesRunning()) return
         val app = ctx.applicationContext
         update(state.copy(phase = Phase.RESTORING, restoring = stage.name, message = null, freedKib = null, deleteFailed = false, restored = false, restoreFailed = false, deletedNames = null))
         executor.execute {

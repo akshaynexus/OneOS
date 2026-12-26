@@ -39,6 +39,10 @@ import dev.oneuiproject.oneui.R as Icons
 
 /** Read-only environment checks. Boot still goes through SwitchConfirm and LaunchJob's fresh gates. */
 class EnvironmentActivity : EdgeToEdgeActivity() {
+    private fun openStorage() {
+        startActivity(Intent(this, OldStagesActivity::class.java))
+    }
+
     private lateinit var image: ImageRef
     private var lastToolMessage: String? = null
     private var preview = false
@@ -288,6 +292,9 @@ class EnvironmentActivity : EdgeToEdgeActivity() {
                 val surface = RoundedLinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     val level = tileLevel(tileGates[rowIndex * 2 + index])
+                    if (!preview && tileGates[rowIndex * 2 + index] == com.fahadali.oneos.core.model.SwitchGates.ID_SPACE) {
+                        setOnClickListener { openStorage() }
+                    }
                     val neutral = getColor(R.color.oneos_check_surface)
                     setBackgroundColor(if (level != Level.WARN && level != Level.BLOCK) neutral else
                         androidx.core.graphics.ColorUtils.blendARGB(neutral, Cards.levelColor(this@EnvironmentActivity, level), .16f))
@@ -628,7 +635,9 @@ class EnvironmentActivity : EdgeToEdgeActivity() {
         val checkRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false }
         checks.addView(checkRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         tiles.forEachIndexed { index, tile ->
-            checkRow.addView(SystemPage.check(this, tile.first, tile.second, tile.third, levels[index], fixFor(index)),
+            val open = if (!preview && tileGates[index] == com.fahadali.oneos.core.model.SwitchGates.ID_SPACE)
+                ::openStorage else fixFor(index)
+            checkRow.addView(SystemPage.check(this, tile.first, tile.second, tile.third, levels[index], open),
                 LinearLayout.LayoutParams(0, -1, 1f).apply { if (index > 0) marginStart = dp(6) })
         }
 
