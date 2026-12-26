@@ -19,6 +19,7 @@ class LauncherActivity : SystemsActivity() {
             logoDescription = getString(R.string.app_name)
             titleMarginStart = (12 * resources.displayMetrics.density).toInt()
         }
+        OneosMigrationDialog.offer(this)
     }
     override val showBack = false
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

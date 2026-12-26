@@ -6,6 +6,8 @@ import com.fahadali.oneos.session.OneosLegacyData.Companion.GUNYAH
 import com.fahadali.oneos.session.OneosLegacyData.Companion.IKERNEL
 import com.fahadali.oneos.session.OneosLegacyReader.LEGACY
 import com.fahadali.oneos.session.OneosLegacyReader.TARGET
+import com.fahadali.oneos.session.OneosMigration.Choice
+import com.fahadali.oneos.session.OneosMigration.Outcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -35,8 +37,10 @@ class OneosMigrationTest {
         "shared_prefs/$IKERNEL.xml" to xml(text("choice", "xnu") + flag("pending_ikernel", true) + flag("pending_latest", true)),
         "shared_prefs/$GUNYAH.xml" to xml(text("choice", "conf") + flag("alpha_accepted", true)),
         "shared_prefs/oneos.xml" to xml(text("ui_style", "new") + flag("hide_gms", true) + flag("heat_cap", false) +
-            flag("allow_screen_lock", true) + flag("share_files", true) + text("image_uri", "content://picker/legacy") +
+            flag("android_roms", true) + flag("allow_screen_lock", true) + flag("share_files", true) +
+            text("image_uri", "content://picker/legacy") + text("access_token", "omit") +
             """<set name="acks"><string>old</string></set><int name="before_you_start_ack_version" value="3" />"""),
+        "shared_prefs/oneios_platforms.xml" to xml(flag("android_roms", true)),
         "shared_prefs/oneos_usage.xml" to xml(flag("enabled", false) + text("install", "omit")),
         "shared_prefs/oneios_reporting.xml" to xml(flag("shareTelemetry", true) + flag("shareUpgradeFailures", false) +
             text("submittedReports", "omit") + text("telemetrySentFingerprints", "omit") + flag("telemetryHistoryPending", true)),
@@ -46,6 +50,8 @@ class OneosMigrationTest {
         "files/$staged" to manifest.toByteArray(),
         "files/$age" to "123456".toByteArray(),
         "files/oneios-devices.json" to "cached".toByteArray(),
+        "files/oneos-files/unknown" to "unverified".toByteArray(),
+        "cache/oneios/runtime.tar.zst" to "temporary".toByteArray(),
         "files/logs/session.log" to "omit".toByteArray(),
     )
 
@@ -104,12 +110,17 @@ class OneosMigrationTest {
 
     @Test fun missingChangedOrUnreadableSourceDoesNotComplete() {
         val done = temporary.root.toPath().resolve("verified")
-        OneosMigration.migrate(done, { null }, { error("unexpected root") }, { error("unexpected write") })
-        OneosMigration.migrate(done, { old }, { emptyMap() }, { error("unexpected write") })
+        assertEquals(Outcome.FAILED, OneosMigration.migrate(done, old, Choice.MOVE, { null },
+            { error("unexpected root") }, { error("unexpected write") }))
+        assertEquals(Outcome.EMPTY, OneosMigration.migrate(done, old, Choice.MOVE, { old },
+            { emptyMap() }, { error("unexpected write") }))
         var installed = old
-        OneosMigration.migrate(done, { installed }, { installed = old.copy(uid = old.uid + 1); snapshot() }, { error("unexpected write") })
+        assertEquals(Outcome.FAILED, OneosMigration.migrate(done, old, Choice.MOVE, { installed },
+            { installed = old.copy(uid = old.uid + 1); snapshot() }, { error("unexpected write") }))
+        assertEquals(Outcome.FAILED, OneosMigration.migrate(done, old, Choice.MOVE, { installed },
+            { error("changed before root") }, { error("unexpected write") }))
         assertThrows(Exception::class.java) {
-            OneosMigration.migrate(done, { old }, { error("denied") }, { error("unexpected write") })
+            OneosMigration.migrate(done, old, Choice.MOVE, { old }, { error("denied") }, { error("unexpected write") })
         }
         assertFalse(Files.exists(done))
     }
@@ -117,22 +128,72 @@ class OneosMigrationTest {
     @Test fun onlyVerifiedWriteMarksSuccessAndNoLaterReadRuns() {
         val done = temporary.root.toPath().resolve("verified")
         assertThrows(Exception::class.java) {
-            OneosMigration.migrate(done, { old }, { snapshot() }, { error("verification failed") })
+            OneosMigration.migrate(done, old, Choice.MOVE, { old }, { snapshot() }, { error("verification failed") })
         }
         assertFalse(Files.exists(done))
-        OneosMigration.migrate(done, { old }, { snapshot() }, { assertEquals(runtime, it.settings["oneios"]?.get("runtime")) })
+        assertEquals(Outcome.COPIED, OneosMigration.migrate(done, old, Choice.COPY, { old }, { snapshot() }) {
+            assertEquals(runtime, it.settings["oneios"]?.get("runtime"))
+            true
+        })
         assertTrue(Files.isRegularFile(done))
-        OneosMigration.migrate(done, { error("already migrated") }, { error("unexpected root") }, { error("unexpected write") })
+        assertEquals(Outcome.ALREADY_DONE, OneosMigration.migrate(done, old, Choice.MOVE,
+            { error("already migrated") }, { error("unexpected root") }, { error("unexpected write") }))
+    }
+
+    @Test fun skipDoesNotReadOneosOrPermitLaterImportAndProtectsUsage() {
+        val done = temporary.root.toPath().resolve("verified")
+        assertEquals(Outcome.SKIPPED, OneosMigration.migrate(done, old, Choice.SKIP,
+            { error("unexpected source check") }, { error("unexpected root") }) {
+            assertEquals(mapOf("oneos_usage" to mapOf("enabled" to false)), it.settings)
+            assertTrue(it.runtimeFiles.isEmpty())
+            assertTrue(OneosMigration.additions(it, mapOf("oneos_usage" to mapOf("enabled" to true))).isEmpty())
+            true
+        })
+        assertFalse(Files.exists(done))
+        assertEquals(Outcome.ALREADY_DONE, OneosMigration.migrate(done, old, Choice.COPY,
+            { error("already skipped") }, { error("unexpected root") }, { error("unexpected write") }))
+    }
+
+    @Test fun onlyExplicitMoveOfCompleteDataCanReachReview() {
+        val done = temporary.root.toPath().resolve("verified")
+        var installed = old
+        assertEquals(Outcome.FAILED, OneosMigration.migrate(done, old, Choice.MOVE, { installed }, { snapshot() }) {
+            installed = old.copy(updated = old.updated + 1)
+            true
+        })
+        assertFalse(Files.exists(done))
+        assertEquals(Outcome.REVIEW_MOVE, OneosMigration.migrate(done, old, Choice.MOVE, { old }, { snapshot() }) {
+            assertTrue(it.runtimeFiles.isNotEmpty())
+            assertFalse(Files.exists(done))
+            true
+        })
+        assertTrue(Files.isRegularFile(done))
+        assertEquals(Outcome.ALREADY_DONE, OneosMigration.migrate(done, old, Choice.MOVE,
+            { error("already migrated") }, { error("unexpected root") }, { error("unexpected write") }))
+    }
+
+    @Test fun moveNeverOffersRemovalForEmptyPartialOrConflictingImports() {
+        val done = temporary.root.toPath().resolve("verified")
+        val unsupported = mapOf("shared_prefs/oneos.xml" to xml(text("token", "secret")))
+        assertEquals(Outcome.EMPTY, OneosMigration.migrate(done, old, Choice.MOVE, { old }, { unsupported }) {
+            error("no supported data")
+        })
+        assertThrows(Exception::class.java) {
+            OneosMigration.migrate(done, old, Choice.MOVE, { old }, { snapshot() - "files/$age" }) { true }
+        }
+        assertFalse(Files.exists(done))
+        assertEquals(Outcome.KEPT_NEWER, OneosMigration.migrate(done, old, Choice.MOVE, { old }, { snapshot() }) { false })
+        assertTrue(Files.isRegularFile(done))
     }
 
     @Test fun offlineTableSurvivesInterruptedPairAndNeverReplacesANewerFile() {
         val dir = temporary.newFolder()
         val files = OneosLegacyData(snapshot()).runtimeFiles
         dir.resolve(staged).writeBytes(files.getValue(staged))
-        OneosMigration.installFiles(dir.toPath(), files)
+        assertTrue(OneosMigration.installFiles(dir.toPath(), files))
         assertEquals(123456L, OneiosHostDevices.loadStaged(dir)?.second)
         dir.resolve(staged).writeText("new")
-        OneosMigration.installFiles(dir.toPath(), files)
+        assertFalse(OneosMigration.installFiles(dir.toPath(), files))
         assertEquals("new", dir.resolve(staged).readText())
         val other = temporary.newFolder().toPath()
         Files.createSymbolicLink(other.resolve(staged), dir.resolve(staged).toPath())

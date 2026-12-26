@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:paddingHorizontal="24dp"
+    android:paddingVertical="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/oneos_migration_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/oneos_migration_intro"
+            android:textSize="15sp" />
+
+        <ProgressBar
+            android:id="@+id/oneos_migration_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+        <RadioGroup
+            android:id="@+id/oneos_migration_choices"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/oneos_migration_copy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:minHeight="48dp"
+                android:text="@string/oneos_migration_copy" />
+
+            <RadioButton
+                android:id="@+id/oneos_migration_move"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/oneos_migration_move" />
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/oneos_migration_details"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/oneos_migration_detail"
+            android:textColor="@color/preboot_secondary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/oneos_migration_skip_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/oneos_migration_skip_detail"
+            android:textColor="@color/preboot_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>

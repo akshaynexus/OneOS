@@ -16,19 +16,24 @@ import org.xml.sax.helpers.DefaultHandler
 import javax.xml.parsers.SAXParserFactory
 
 /** Data the new package understands. Never install an old preference file or replay a pending action. */
-internal class OneosLegacyData(snapshot: Map<String, ByteArray>) {
-    val settings = preferences.mapNotNull { name ->
+internal class OneosLegacyData private constructor(
+    snapshot: Map<String, ByteArray>,
+    val settings: Map<String, Map<String, Any>>,
+) {
+    constructor(snapshot: Map<String, ByteArray>) : this(snapshot, preferences.mapNotNull { name ->
         val bytes = snapshot["shared_prefs/$name.xml"] ?: return@mapNotNull null
         name to parse(name, bytes)
-    }.toMap()
+    }.toMap())
 
     // Only the offline device table from a staged runtime, never the fetched cache or arbitrary JSON fields.
     val runtimeFiles: Map<String, ByteArray> = buildMap {
         if (settings["oneios"]?.get("runtime") == null) return@buildMap
         val name = OneiosHostDevices.STAGED_NAME
         val age = OneiosHostDevices.STAGED_AGE_NAME
-        val json = snapshot["files/$name"] ?: return@buildMap
-        val time = snapshot["files/$age"] ?: return@buildMap
+        val json = snapshot["files/$name"]
+        val time = snapshot["files/$age"]
+        if (json == null && time == null) return@buildMap
+        require(json != null && time != null)
         val at = time.decodeToString(throwOnInvalidSequence = true).trim().toLong()
         require(at >= 0)
         val rows = OneiosSystem.hostDevicesOf(json.decodeToString(throwOnInvalidSequence = true))
@@ -46,6 +51,9 @@ internal class OneosLegacyData(snapshot: Map<String, ByteArray>) {
     }
 
     companion object {
+        // Skip never reads the old package. Keep the daily check-in off unless OneiOS already has a choice.
+        fun skipped() = OneosLegacyData(emptyMap(), mapOf("oneos_usage" to mapOf("enabled" to false)))
+
         const val IKERNEL = "oneios_ikernel_prompt"
         const val GUNYAH = "oneios_gunyah"
         val preferences = listOf(

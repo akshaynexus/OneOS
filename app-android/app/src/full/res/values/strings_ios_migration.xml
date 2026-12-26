@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oneos_migration_title">Bring settings from OneOS?</string>
+    <string name="oneos_migration_intro">Close OneOS first. OneiOS needs root to copy supported settings, privacy opt-outs and offline device information. Your current OneiOS choices take priority.\n\nYour iOS and macOS installations stay in place. Neither option duplicates them.</string>
+    <string name="oneos_migration_copy">Copy and keep OneOS</string>
+    <string name="oneos_migration_move">Move and review removing OneOS</string>
+    <string name="oneos_migration_detail">Move checks the copy before asking to uninstall OneOS. Private downloads, accounts, logs, reports and pending tasks stay with OneOS. Back asks again next time.</string>
+    <string name="oneos_migration_skip_detail">Skip imports nothing and keeps usage sharing off unless you already chose otherwise.</string>
+    <string name="oneos_migration_skip">Skip</string>
+    <string name="oneos_migration_continue">Continue</string>
+    <string name="oneos_migration_working">Copying and checking your settings…</string>
+    <string name="oneos_migration_saving">Saving your choice…</string>
+    <string name="oneos_migration_failed">Couldn’t finish the import. Close OneOS, finish any active session, and allow root for OneiOS. Try again or press Back to decide on your next start. OneOS is unchanged.</string>
+    <string name="oneos_migration_skip_failed">Couldn’t save your choice. Try again or press Back to decide on your next start.</string>
+    <string name="oneos_migration_empty">No supported settings were found. OneOS will stay installed. Try again or skip the import.</string>
+    <string name="oneos_migration_retry">Try again</string>
+    <string name="oneos_migration_copied">Settings copied and verified. OneOS is still installed.</string>
+    <string name="oneos_migration_conflict">OneiOS kept your newer choices. Some OneOS data could not be copied, so OneOS will stay installed.</string>
+    <string name="oneos_migration_remove_title">Remove OneOS?</string>
+    <string name="oneos_migration_remove_detail">OneiOS verified the copied settings. Android will ask before uninstalling OneOS and deleting its private data, including downloads, accounts, logs, reports and unfinished work. Save anything you still need first.\n\nYour shared iOS and macOS installations stay in place. Cancel to keep both apps and the copied settings.</string>
+    <string name="oneos_migration_remove">Review uninstall</string>
+    <string name="oneos_migration_keep">Keep OneOS</string>
+    <string name="oneos_migration_unavailable">OneiOS couldn’t confirm the same OneOS installation. Your copied settings are safe.</string>
+    <string name="oneos_migration_no_installer">Android couldn’t open the uninstall screen. Your copied settings are safe.</string>
+</resources>

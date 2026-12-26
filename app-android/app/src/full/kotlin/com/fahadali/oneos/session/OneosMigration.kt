@@ -22,9 +22,12 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.util.concurrent.FutureTask
 
-/** Full edition only. Called on the existing check workers after root has already answered successfully. */
+/** Full edition only. Only an explicit action in the first-run dialog starts an import. */
 internal object OneosMigration {
     internal data class Source(val directory: String, val uid: Int, val installed: Long, val updated: Long)
+    enum class Choice { COPY, MOVE, SKIP }
+    enum class Outcome { COPIED, REVIEW_MOVE, KEPT_NEWER, SKIPPED, EMPTY, FAILED, ALREADY_DONE }
+
     // Written in the same edit as a picker. A process death between the two files must not turn our first
     // write into evidence that the user superseded the second one.
     internal const val IMPORTED_CHOICE = "oneos_imported_choice_v1"
@@ -51,6 +54,17 @@ internal object OneosMigration {
     }
 
     private fun marker(app: Context) = File(app.noBackupFilesDir, "oneos-import-v1").toPath()
+    private fun skipped(marker: Path) = marker.resolveSibling("oneos-import-skipped-v1")
+
+    private fun pending(marker: Path) =
+        Files.notExists(marker, NOFOLLOW_LINKS) && Files.notExists(skipped(marker), NOFOLLOW_LINKS)
+
+    /** Only PackageManager and OneiOS's own files are consulted before the user chooses. */
+    fun offer(app: Context): Source? = try {
+        if (BeforeYouStart.isAcknowledged(app) && pending(marker(app))) source(app) else null
+    } catch (_: Exception) {
+        null
+    }
 
     /** The launch check-in normally runs before onboarding, before an old usage opt-out can be read. */
     fun deferUsage(app: Context): Boolean = try {
@@ -62,34 +76,59 @@ internal object OneosMigration {
         true
     }
 
+    private fun idle(): Boolean {
+        val status = OneiosJob.state.status
+        return OneiosJob.canStart() && status?.sessionOpen != true && status?.sessionReturning != true
+    }
+
+    /** Recheck the same installation on the final tap. A previous completion marker alone never offers removal. */
+    fun canRemove(app: Context, offered: Source, outcome: Outcome): Boolean = try {
+        outcome == Outcome.REVIEW_MOVE && BeforeYouStart.isAcknowledged(app) && idle() &&
+            Files.isRegularFile(marker(app), NOFOLLOW_LINKS) && source(app) == offered
+    } catch (_: Exception) {
+        false
+    }
+
     @Synchronized
-    fun afterRootGranted(app: Context, idle: () -> Boolean = { true }) {
-        try {
-            if (!BeforeYouStart.isAcknowledged(app) || Looper.myLooper() == Looper.getMainLooper()) return
-            migrate(
-                marker(app), { source(app)?.takeIf { idle() } },
-                { OneosLegacyReader.read(RootShell(OneosLegacyReader.command(it.directory, it.uid))) },
-                { apply(app, it) },
-            )
-        } catch (_: Exception) {
-            // Neither private data nor root's error text belongs in logs. The next successful check retries.
-        }
+    fun choose(app: Context, offered: Source, choice: Choice): Outcome = try {
+        check(BeforeYouStart.isAcknowledged(app) && Looper.myLooper() != Looper.getMainLooper())
+        migrate(
+            marker(app), offered, choice, { source(app)?.takeIf { idle() } },
+            { OneosLegacyReader.read(RootShell(OneosLegacyReader.command(it.directory, it.uid))) },
+            { apply(app, it) },
+        )
+    } catch (_: Exception) {
+        // Neither private data nor root's error text belongs in logs or in the dialog.
+        Outcome.FAILED
     }
 
     internal fun migrate(
         marker: Path,
+        offered: Source,
+        choice: Choice,
         source: () -> Source?,
         read: (Source) -> Map<String, ByteArray>,
-        writeAndVerify: (OneosLegacyData) -> Unit,
-    ) {
-        if (Files.exists(marker, NOFOLLOW_LINKS)) return
-        val old = source() ?: return
-        val snapshot = read(old)
-        if (snapshot.isEmpty() || source() != old) return
+        writeAndVerify: (OneosLegacyData) -> Boolean,
+    ): Outcome {
+        if (!pending(marker)) return Outcome.ALREADY_DONE
+        if (choice == Choice.SKIP) {
+            writeAndVerify(OneosLegacyData.skipped())
+            Files.createFile(skipped(marker))
+            return Outcome.SKIPPED
+        }
+        if (source() != offered) return Outcome.FAILED
+        val snapshot = read(offered)
+        if (source() != offered) return Outcome.FAILED
         val data = OneosLegacyData(snapshot)
-        if (data.settings.values.all { it.isEmpty() }) return
-        writeAndVerify(data)
+        if (data.settings.values.all { it.isEmpty() }) return Outcome.EMPTY
+        val complete = writeAndVerify(data)
+        if (source() != offered) return Outcome.FAILED
         Files.createFile(marker)
+        return when {
+            !complete -> Outcome.KEPT_NEWER
+            choice == Choice.MOVE -> Outcome.REVIEW_MOVE
+            else -> Outcome.COPIED
+        }
     }
 
     internal fun additions(
@@ -109,7 +148,7 @@ internal object OneosMigration {
     }
 
     @SuppressLint("ApplySharedPref")
-    private fun apply(app: Context, data: OneosLegacyData) {
+    private fun apply(app: Context, data: OneosLegacyData): Boolean {
         val dir = File(app.dataDir, "shared_prefs").toPath()
         require(!Files.isSymbolicLink(dir))
         val prefs = OneosLegacyData.preferences.associateWith { name ->
@@ -133,11 +172,13 @@ internal object OneosMigration {
         check(Handler(Looper.getMainLooper()).post(merge))
         val changed = merge.get()
 
+        var complete = true
         for ((name, entries) in data.settings) {
             val pref = prefs.getValue(name)
             val current = pref.all
-            check(changed[name].orEmpty().keys.all { it in current })
+            check(changed[name].orEmpty().all { (key, value) -> current[key] == value })
             val expected = entries.filter { (key, value) -> current[key] == value }
+            if (expected.size != entries.size) complete = false
             if (expected.isEmpty()) continue
             // Wait for queued applies, then check durable contents. Android updates its memory cache even on IO failure.
             check(pref.edit().commit())
@@ -147,8 +188,9 @@ internal object OneosMigration {
         }
         val runtime = data.settings["oneios"]?.get("runtime")
         if (runtime != null && prefs.getValue("oneios").all["runtime"] == runtime) {
-            installFiles(app.filesDir.toPath(), data.runtimeFiles)
+            if (!installFiles(app.filesDir.toPath(), data.runtimeFiles)) complete = false
         }
+        return complete
     }
 
     private fun regularBytes(file: Path): ByteArray {
@@ -157,13 +199,13 @@ internal object OneosMigration {
     }
 
     /** Never overwrite an existing file. A matching first file from an interrupted pair can be reused. */
-    internal fun installFiles(dir: Path, files: Map<String, ByteArray>) {
-        if (files.isEmpty()) return
+    internal fun installFiles(dir: Path, files: Map<String, ByteArray>): Boolean {
+        if (files.isEmpty()) return true
         require(files.keys == setOf(OneiosHostDevices.STAGED_NAME, OneiosHostDevices.STAGED_AGE_NAME))
         require(!Files.isSymbolicLink(dir))
         val targets = files.mapKeys { dir.resolve(it.key) }
         for ((path, bytes) in targets) {
-            if (Files.exists(path, NOFOLLOW_LINKS) && !regularBytes(path).contentEquals(bytes)) return
+            if (Files.exists(path, NOFOLLOW_LINKS) && !regularBytes(path).contentEquals(bytes)) return false
         }
         for ((path, bytes) in targets) {
             if (!Files.exists(path, NOFOLLOW_LINKS)) {
@@ -177,5 +219,6 @@ internal object OneosMigration {
             }
             check(regularBytes(path).contentEquals(bytes))
         }
+        return true
     }
 }
