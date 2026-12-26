@@ -148,7 +148,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
         OneiosFlow.Job.REMOVE_OLD_IOS, OneiosFlow.Job.CLEAN_STORAGE, OneiosFlow.Job.RESTORE_KERNEL, OneiosFlow.Job.GUNYAH_RESET,
     )
 
-    /** This phone's GPU refusal (OneiOS #549) as the last [offered] read it; null when not refused or not read yet. */
+    /** This phone's GPU refusal from the device facts or the current Metal preflight. */
     val gpuUnsupported: OneiosGpuSupport.Result.Unsupported? get() = OneiosGpu.unsupportedCached()
 
     private class PatchReadFailed(cause: Exception) : IOException("The files were installed, but reading the patch list failed.", cause)
@@ -291,6 +291,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
         val r = root(app, OneiosRoot.Verb.STATUS, args, silenceMs = 120_000, onLine = hook, firstLineMs = ROOT_FIRST_LINE_MS)
         if (!r.ok && !r.answered && !cancelled) throw Failed(if (r.end.killed) ROOT_SILENT else "$ROOT_REFUSED (${r.problem})")
         val st = OneiosStatus.parse(must(r).reply.results)
+        OneiosGpu.checked(st)
         statusAt = SystemClock.elapsedRealtime()
         return st
     }
@@ -508,6 +509,8 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
             // During a switch or return, One UI can stop before the follow-up status answers.
             val statusFailure = result.isSuccess && read.isFailure && kind != OneiosFlow.Job.SWITCH && kind != OneiosFlow.Job.RETURN
             val why = (result.exceptionOrNull() ?: read.exceptionOrNull()?.takeIf { statusFailure })?.let(OneiosFailure::cause)
+            // The full switch may run a Metal check that the quick follow-up status skipped.
+            if (kind == OneiosFlow.Job.SWITCH || kind == OneiosFlow.Job.CHECK) OneiosGpu.switchFailed(why)
             // Persist the original operation even if the follow-up check changes
             // the visible retry action. A user cancellation is not a failure.
             runCatching {
@@ -642,11 +645,13 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
     internal fun statusRead(app: Context, result: Result<OneiosStatus>) {
         val st = result.getOrElse {
             val problem = OneiosFailure.cause(it)
+            OneiosGpu.switchFailed(problem)
             statusAt = 0
             if (!state.busy) update(state.copy(last = OneiosFlow.Job.CHECK, failure = problem, failed = true,
                 message = problem, failureAt = "Reading status after staging the iOS image"))
             return
         }
+        OneiosGpu.checked(st)
         statusAt = SystemClock.elapsedRealtime()
         if (!state.busy) update(state.copy(status = st, failed = false, failure = null, failureAt = null, message = null,
             runtimeRecord = record(app, OneiosKind.RUNTIME), imageRecord = record(app, OneiosKind.IMAGE)))

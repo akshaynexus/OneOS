@@ -192,6 +192,10 @@ object OneiosPlain {
         val pick = if (kind == OneiosKind.IMAGE) OneiosFix.IMPORT_IMAGE else OneiosFix.IMPORT_RUNTIME
         fun m(title: String, line: String, fix: OneiosFix, at: OneiosPart, level: Level = Level.BLOCK) =
             OneiosMessage(title, line, fix, at, level, raw)
+        OneiosGpuSupport.metalRefusal(raw)?.let {
+            return m("GPU not supported", "This GPU cannot run hardware Metal. OneiOS #${it.trackingIssue} tracks this limitation and no report is needed.",
+                OneiosFix.SESSION_LOGS, OneiosPart.PHONE)
+        }
         val listCheck = LIST_CHECK.find(p)?.groupValues?.get(1)
         val configLine = editableLine(raw)
         nativeRefusal(p, raw)?.let { return it }

@@ -7,16 +7,13 @@ import java.util.Locale
  * (metal2vulkan): Metal on the phone's Vulkan driver, which needs a Vulkan 1.3-class GPU with the features and
  * workgroup limits Metal's shaders use. Without it the iKernel GPU host refuses the device and iOS cannot start.
  *
- * Mali GPUs are tracked in OneiOS issue #549 ([TRACKING_ISSUE]). Four phones of that issue are refused by their model
- * or codename ([KNOWN]) whatever a probe says, since two of them (the Galaxy A15 and the Moto G06) report Vulkan 1.3
- * and still fail: the Vulkan version alone does not prove support. Any other Mali GPU whose Vulkan version is below
- * 1.3 is refused by the capability rule. A Mali GPU with Vulkan 1.3 or an unknown version is [Result.Unknown] (not
- * refused); every other GPU (Adreno, Xclipse) is not judged by this rule ([Result.Supported] once anything is known).
+ * [KNOWN] devices and Mali GPUs below Vulkan 1.3 are refused before setup. Vulkan 1.3 alone cannot prove
+ * support. For other devices only an explicit Metal capability failure ([metalRefusal]) changes the verdict.
  *
  * Pure JVM: the app reads the facts ([Facts]) and shows the refusal; the rule itself is unit tested.
  */
 object OneiosGpuSupport {
-    /** OneiOS issue that tracks Mali GPU support (Galaxy A15, A16, A33, Moto G06). */
+    /** OneiOS issue that tracks unsupported GPUs. */
     const val TRACKING_ISSUE = 549
 
     /** The Vulkan API version hardware Metal (metal2vulkan) needs. */
@@ -72,16 +69,15 @@ object OneiosGpuSupport {
             val reason: String
                 get() = when (kind) {
                     Kind.NO_DEVICE -> "its driver reports Vulkan ${vulkan ?: "1.3"}, but the iKernel GPU host finds no usable GPU device on it"
-                    Kind.MISSING_FEATURES -> "it lacks the GPU features and workgroup limits hardware Metal needs"
+                    Kind.MISSING_FEATURES -> "the GPU does not meet the Vulkan requirements for hardware Metal"
                     Kind.OLD_VULKAN -> "it reports Vulkan ${vulkan ?: "below $MIN_VULKAN_MAJOR.$MIN_VULKAN_MINOR"}, " +
                         "below the Vulkan $MIN_VULKAN_MAJOR.$MIN_VULKAN_MINOR hardware Metal needs"
                 }
 
             /** The whole refusal in English: what, why, that iOS cannot run, where it is tracked, and no report. */
             val message: String
-                get() = "GPU acceleration is not supported on this phone's GPU ($gpu): $reason. " +
-                    "iOS cannot run here, because iKernel needs hardware Metal. Mali GPU support is tracked in " +
-                    "OneiOS #$trackingIssue; no report is needed for this phone."
+                get() = "GPU acceleration is not supported on this device" + (if (gpu.isEmpty()) ". " else " ($gpu). ") +
+                    "iOS cannot run here because $reason. OneiOS #$trackingIssue tracks this limitation and no report is needed."
         }
     }
 
@@ -95,11 +91,16 @@ object OneiosGpuSupport {
         val issue: Int,
     ) {
         fun matches(model: String, device: String): Boolean {
-            val m = model.trim().uppercase(Locale.ROOT)
+            val m = model.trim().uppercase(Locale.ROOT).removePrefix("SAMSUNG ")
             val d = device.trim().lowercase(Locale.ROOT)
-            return (m.isNotEmpty() && modelPrefixes.any { m.startsWith(it) }) || (d.isNotEmpty() && d in devices)
+            if (d in devices) return true
+            // Some builds expose only the Samsung model code, e.g. A346E or A346E/DS.
+            val code = SAMSUNG_MODEL.matchEntire(m)?.groupValues?.get(1) ?: return false
+            return "SM-$code" in modelPrefixes
         }
     }
+
+    private val SAMSUNG_MODEL = Regex("""(?:SM[-_ ]?)?([AX]\d{3})(?:[A-Z]1?|0)?(?:/DSN?)?""")
 
     /** The phones of OneiOS issue #549, refused whatever a probe says. */
     val KNOWN: List<Known> = listOf(
@@ -113,7 +114,47 @@ object OneiosGpuSupport {
         Known(listOf("SM-A175"), listOf("a17"), "Galaxy A17", "Mali-G57 MC2, MT6789", Kind.MISSING_FEATURES, 562),
         // OneiOS #504 (tracker report 83): Vulkan 1.1.
         Known(listOf("SM-A336"), listOf("a33x"), "Galaxy A33", "Mali-G68, Exynos 1280", Kind.OLD_VULKAN, 504),
+        Known(listOf("SM-A346"), listOf("a34x"), "Galaxy A34", "Mali-G68 MC4, MT6877", Kind.MISSING_FEATURES, 614),
+        Known(listOf("SM-A266"), listOf("a26x"), "Galaxy A26", "Mali-G68, Exynos 1380", Kind.MISSING_FEATURES, 603),
+        Known(listOf("SM-X510"), listOf("gts9fewifi"), "Galaxy Tab S9 FE", "Mali-G68, Exynos 1380", Kind.MISSING_FEATURES, 609),
+        Known(listOf("SM-X115"), listOf("gta9"), "Galaxy Tab A9", "Mali-G57 MC2", Kind.MISSING_FEATURES, 613),
     )
+
+    /** A preflight or tracker verdict need not name a particular GPU. */
+    val METAL_UNSUPPORTED = Result.Unsupported("", Kind.MISSING_FEATURES)
+
+    /** The app's structured device label in a report or upgrade.txt, never text entered in a draft. */
+    fun knownReportDevice(label: String): Boolean {
+        val identity = label.substringBefore(" · Android")
+        val model = identity.substringBefore(" (")
+        val device = identity.substringAfterLast(" (").removeSuffix(")")
+        return KNOWN.any { it.matches(model, device) }
+    }
+
+    private val MARKER = Regex("""(?i)\bONEIOS_GPU_UNSUPPORTED\b""")
+    private val LEGACY_METAL_REFUSAL = Regex(
+        """(?i)\b(?:hardware Metal preflight failed|metal2vulkan-runtime refused it)\b[^\r\n"]{0,320}?\b""" +
+            // Tab A9 (#613) ended in the middle of "floor". Keep the evidence on the same diagnostic line.
+            """(?:below the runtime['’]s fl(?:o|oo|oor)?|""" +
+            """(?:lacks|missing) (?:required )?(?:VkPhysicalDevice\w*Features\.)?(?:shaderOutputLayer|shaderInt64)|""" +
+            """maxComputeWorkGroup(?:Invocations|Size(?:\[[012]\])?) \d+, below \d+)\b""",
+    )
+
+    /**
+     * The older root wrapper keeps only the first 400 characters, often including noisy driver output.
+     * Require the explicit refusal or a capability mismatch in Metal's diagnostic. A failed check alone
+     * can mean a timeout, a missing binary or a driver error. Never echo untrusted log text in the verdict.
+     */
+    fun metalRefusal(vararg evidence: String?): Result.Unsupported? {
+        for (text in evidence) {
+            if (text.isNullOrBlank()) continue
+            if (MARKER.containsMatchIn(text) || LEGACY_METAL_REFUSAL.containsMatchIn(text) ||
+                ("GPU acceleration is not supported on this" in text && "OneiOS #$TRACKING_ISSUE" in text)) {
+                return METAL_UNSUPPORTED
+            }
+        }
+        return null
+    }
 
     /** Chips whose only GPU is a Mali, for a phone whose `ro.hardware.egl` is empty. Exynos 1480 and up are Xclipse. */
     private val MALI_SOCS = setOf("mt6769", "mt6789", "s5e8825")

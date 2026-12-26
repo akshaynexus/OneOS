@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The GPU refusal of OneiOS issue #549 (Mali): the four phones of the issue, the Vulkan rule, and what stays allowed. */
+/** The device and capability refusals of OneiOS #549, and what stays allowed. */
 class OneiosGpuSupportTest {
     private fun unsupported(f: Facts): Result.Unsupported {
         val r = OneiosGpuSupport.evaluate(f)
@@ -23,6 +23,92 @@ class OneiosGpuSupportTest {
         assertTrue(u.message.contains("iOS cannot run"))
         assertTrue(u.message.contains("OneiOS #549"))
         assertTrue(u.message.contains("no report is needed"))
+    }
+
+    @Test
+    fun knownDevicesAreRefusedByModelOrExactCodenameEvenWithVulkan13() {
+        for ((model, device, name) in listOf(
+            Triple("SM-A346E", "a34x", "Galaxy A34"),
+            Triple("SM-A266B", "a26x", "Galaxy A26"),
+            Triple("SM-X510", "gts9fewifi", "Galaxy Tab S9 FE"),
+            Triple("SM-X115", "gta9", "Galaxy Tab A9"),
+        )) {
+            val u = unsupported(Facts(model = model, vulkanVersion = "1.3.0"))
+            assertEquals(Kind.MISSING_FEATURES, u.kind)
+            assertTrue(u.gpu.contains(name))
+            assertTracked(u)
+            assertEquals(u.gpu, unsupported(Facts(device = " " + device.uppercase() + " ")).gpu)
+            assertEquals(u.gpu, unsupported(Facts(model = model.lowercase().removePrefix("sm-"))).gpu)
+        }
+        assertEquals(614, unsupported(Facts(model = " a346e/DS ")).issue)
+        assertEquals(614, unsupported(Facts(model = "Samsung SM-A346B")).issue)
+        assertEquals(614, unsupported(Facts(model = "SM_A346E")).issue)
+        assertEquals(603, unsupported(Facts(model = "SM-A266U1")).issue)
+        assertEquals(609, unsupported(Facts(model = "SM-X510")).issue)
+        assertEquals(613, unsupported(Facts(device = "gta9")).issue)
+    }
+
+    @Test
+    fun similarModelsAndSharedChipsWithoutEvidenceStayEligible() {
+        for (facts in listOf(
+            Facts("SM-X610", "gts9fepwifi", "s5e8835", "mali", "Mali-G68", "1.3.0"),
+            Facts("SM-A356B", "a35x", "s5e8835", "mali", "Mali-G68", null),
+            Facts("SM-X110", "gta9wifi", "MT6789", "mali", "Mali-G57 MC2", "1.3.0"),
+            Facts("A346EXXUGGZJ9", "a34x_fork", "MT6877", "mali", "Mali-G68 MC4", "1.3.0"),
+            Facts("fork-SM-A346E", "a34xyz"),
+            Facts("SM-A3467", "a34"),
+        )) assertEquals(facts.toString(), Result.Unknown, OneiosGpuSupport.evaluate(facts))
+    }
+
+    @Test
+    fun markerAndOlderTruncatedPreflightsGiveActionableAdviceWithoutReporting() {
+        val a34 = "hardware Metal preflight failed: Could not open module param file ... | " +
+            "reims-vgpu: MTLCreateSystemDefaultDevice: metal2vulkan-runtime refused it (Mali-G68 MC4: " +
+            "the device is below the runtime’s floor: it lacks VkPhysicalDeviceVulkan12Features.shaderOutputLayer; " +
+            "maxComputeWorkGroupInvocations 512, below 1024; maxCom"
+        for (text in listOf(
+            a34,
+            a34.replace("Mali-G68 MC4", "Mali-G57 MC2").replace("’", "'").substringBefore("VkPhysical") + "VkPhy",
+            "hardware Metal preflight failed: metal2vulkan-runtime refused it (Mali-G57 MC2: the device is below the runtime's fl",
+            "PREFLIGHT REFUSED: ONEIOS_GPU_UNSUPPORTED: hardware Metal preflight failed",
+            "metal2vulkan-runtime refused it (GPU: maxComputeWorkGroupInvocations 512, below 1024",
+            "hardware Metal preflight failed: maxComputeWorkGroupSize[0] 512, below 1024",
+            "hardware Metal preflight failed: it lacks VkPhysicalDeviceVulkan12Features.shaderOutputLayer",
+            "hardware Metal preflight failed: it lacks VkPhysicalDeviceFeatures.shaderInt64",
+        )) {
+            assertTracked(requireNotNull(OneiosGpuSupport.metalRefusal(text)))
+            val refusal = OneiosPlain.refused(text)
+            assertEquals("GPU not supported", refusal.title)
+            assertTrue(refusal.line.contains("#549"))
+            assertTrue(refusal.line.contains("no report"))
+            assertEquals(OneiosFix.SESSION_LOGS, refusal.fix)
+            assertEquals(OneiosPart.PHONE, refusal.part)
+            assertFalse(refusal.unrecognized)
+            assertTrue(refusal.detail.contains("Metal") || refusal.detail.contains("metal2vulkan"))
+            assertTrue(OneiosGpuSupport.metalRefusal(OneiosFailure.of("Checking this phone", refusal).sanitized().detail) != null)
+        }
+    }
+
+    @Test
+    fun aFailedMetalCheckAloneIsReportable() {
+        for (text in listOf(
+            "hardware Metal preflight failed: Could not open module param file",
+            "hardware Metal preflight failed: ikernel-gpuhost --check-metal exited 124 (GPU does not meet Vulkan 1.3 / metal2vulkan requirements)",
+            "hardware Metal preflight failed: metal2vulkan-runtime refused it (failed to open driver)",
+            "hardware Metal preflight failed: rt-refused-no-device",
+            "missing bin/ikernel-gpuhost",
+            "Metal timeout on Mali-G68 MC4, Vulkan 1.3",
+            "hardware Metal preflight failed: VK_ERROR_INCOMPATIBLE_DRIVER",
+            "hardware Metal preflight failed: dlopen\nunrelated: missing shaderOutputLayer",
+            "hardware Metal preflight failed: dlopen\nunrelated: below the runtime's floor",
+            "maxComputeWorkGroupInvocations 512, below 1024",
+            "A fork reports VkPhysicalDeviceVulkan12Features.shaderOutputLayer is supported",
+            "ONEIOS_GPU_UNSUPPORTED_EXTRA",
+            "HTTP 422: unsupported_gpu",
+        )) {
+            assertNull(text, OneiosGpuSupport.metalRefusal(text))
+            assertFalse(OneiosPlain.refused(text).title == "GPU not supported")
+        }
     }
 
     @Test
