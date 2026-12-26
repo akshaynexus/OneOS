@@ -20,7 +20,7 @@ import com.fahadali.oneos.core.model.Images
 import com.fahadali.oneos.session.LaunchJob
 
 /** Visible boot preparation. The debug path never observes, starts or cancels a real launch. */
-class BootProgressActivity : EdgeToEdgeActivity() {
+class BootProgressActivity : AndroidRomScreen() {
     companion object {
         fun intent(ctx: Context, image: ImageRef, preview: Boolean = false) = Intent(ctx, BootProgressActivity::class.java)
             .putExtra("image", image.id).putExtra("preview", preview)
@@ -30,8 +30,7 @@ class BootProgressActivity : EdgeToEdgeActivity() {
     private var unsubscribe: (() -> Unit)? = null
     private val handler = Handler(Looper.getMainLooper())
     private var shownFailure = false
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun createRomScreen(savedInstanceState: Bundle?) {
         ArtworkTransitions.prepare(this)
         val image = intent.getStringExtra("image")?.let(Images::byId) ?: LaunchJob.state.image
         if (image == null) { finish(); return }

@@ -41,7 +41,7 @@ import dev.oneuiproject.oneui.R as OuiIcons
  * details and checks": the same page with Details open (file names, sizes,
  * labels, the raw findings, what the checks said).
  */
-class ImageActivity : ToolbarActivity() {
+class ImageActivity : AndroidRomActivity() {
     private val team: Boolean get() = intent.getBooleanExtra(EXTRA_TEAM, false)
 
     override val screenTitle: CharSequence get() = getString(if (team) R.string.image_title_team else R.string.image_title)
@@ -56,6 +56,7 @@ class ImageActivity : ToolbarActivity() {
     }
 
     private fun picked(uri: Uri) {
+        if (!SessionPrefs.androidRoms(this)) return
         runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         var name: String? = null
         var size: Long? = null

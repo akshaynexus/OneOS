@@ -127,6 +127,7 @@ object PrepareJob : BackgroundJob<PrepareJob.State>(State(), "oneos-prepare") {
     private val fetchConnections: MutableSet<java.net.HttpURLConnection> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     fun start(ctx: Context, plan: Plan = Plan.AUTO) {
+        if (!SessionPrefs.androidRoms(ctx)) return
         if (state.busy || StageCheck.state.busy || LaunchJob.state.busy || LogJob.state.busy) return
         val app = ctx.applicationContext
         cancelled = false

@@ -41,7 +41,7 @@ import dev.oneuiproject.oneui.R as OuiIcons
  * Stop, the job's message, Next: All checks and Test run), and the steps
  * stay on this page.
  */
-class PrepareActivity : ToolbarActivity() {
+class PrepareActivity : AndroidRomActivity() {
     private val team: Boolean get() = intent.getBooleanExtra(EXTRA_TEAM, false)
 
     override val screenTitle: CharSequence get() = getString(if (team) R.string.prepare_title_team else R.string.prepare_title)

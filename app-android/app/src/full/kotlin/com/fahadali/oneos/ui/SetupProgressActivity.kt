@@ -29,7 +29,7 @@ import com.fahadali.oneos.session.StageCheck
 /** Steps that report their own bytes (PrepareJob.State.stepFraction): the hash, the downloads, the image, the files. */
 private val MEASURED_STEPS = setOf(PrepareJob.Step.FETCH, PrepareJob.Step.HASH, PrepareJob.Step.DOWNLOAD, PrepareJob.Step.IMAGE, PrepareJob.Step.FILES)
 
-class SetupProgressActivity : EdgeToEdgeActivity() {
+class SetupProgressActivity : AndroidRomScreen() {
     var previewImage: ImageRef? = null
         private set
     companion object {
@@ -40,9 +40,8 @@ class SetupProgressActivity : EdgeToEdgeActivity() {
         const val EXTRA_RETURN_TO_CHECKS = "oneos.setup.return_to_checks"
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun createRomScreen(savedInstanceState: Bundle?) {
         previewImage = if (DebugPreview.enabled(this)) intent.getStringExtra(EXTRA_PREVIEW_IMAGE)?.let(Images::byId) else null
-        super.onCreate(savedInstanceState)
         ArtworkTransitions.prepare(this)
         setContentView(R.layout.activity_setup_progress)
         // The setup notification (PrepareService, 0.4.41) needs this on Android 13+; asked once

@@ -15,6 +15,7 @@ import com.fahadali.oneos.core.model.ImageRef
 import com.fahadali.oneos.core.root.OldStage
 import com.fahadali.oneos.session.OldStagesJob
 import com.fahadali.oneos.session.RemoveJob
+import com.fahadali.oneos.session.SessionPrefs
 
 /**
  * Start fresh, Remove and Delete saved copy of one system (0.5.09): the confirmations and the
@@ -64,7 +65,7 @@ internal object SystemManage {
             .setTitle(R.string.space_delete_title)
             .setMessage(a.getString(R.string.manage_delete_saved_message, image.name))
             .setPositiveButton(R.string.space_delete_run) { _, _ ->
-                if (!canRun()) { busy(a); return@setPositiveButton }
+                if (!guard(a)) return@setPositiveButton
                 waiting = Waiting.DELETE
                 savedName = AppText.get(R.string.manage_saved_name, image.name)
                 OldStagesJob.delete(a, OldStage(savedCopy, 0, image.id, hasData = true, busy = false))
@@ -76,7 +77,7 @@ internal object SystemManage {
 
     /** Free up space's single delete, after its own confirmation: the same progress dialog. */
     fun deleteCopy(a: Activity, stage: OldStage, label: String) {
-        if (!canRun()) { busy(a); return }
+        if (!guard(a)) return
         waiting = Waiting.DELETE
         savedName = label
         OldStagesJob.delete(a, stage)
@@ -85,7 +86,7 @@ internal object SystemManage {
 
     /** Free up space's Delete all, after its own confirmation. */
     fun deleteAllCopies(a: Activity) {
-        if (!canRun()) { busy(a); return }
+        if (!guard(a)) return
         waiting = Waiting.DELETE_ALL
         OldStagesJob.deleteAll(a)
         progress(a, a.getString(R.string.manage_progress_deleting_all)) {}
@@ -93,7 +94,7 @@ internal object SystemManage {
 
     /** Advanced > Remove OneOS data, after its own confirmation. */
     fun removeAll(a: Activity) {
-        if (!canRun()) { busy(a); return }
+        if (!guard(a)) return
         waiting = Waiting.REMOVE
         removeKind = RemoveJob.Kind.ALL
         RemoveJob.start(a, RemoveJob.Kind.ALL)
@@ -101,7 +102,7 @@ internal object SystemManage {
     }
 
     private fun run(a: Activity, kind: RemoveJob.Kind, image: ImageRef, onDone: (Result) -> Unit) {
-        if (!canRun()) { busy(a); return }
+        if (!guard(a)) return
         waiting = Waiting.REMOVE
         removeKind = kind
         RemoveJob.start(a, kind, image.name)
@@ -113,6 +114,7 @@ internal object SystemManage {
     }
 
     private fun guard(a: Activity): Boolean {
+        if (!SessionPrefs.androidRoms(a)) return false
         if (canRun()) return true
         busy(a)
         return false

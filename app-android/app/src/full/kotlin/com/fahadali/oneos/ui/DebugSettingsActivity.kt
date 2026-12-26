@@ -10,6 +10,7 @@ import androidx.preference.SwitchPreferenceCompat
 import com.fahadali.oneos.BuildConfig
 import com.fahadali.oneos.R
 import com.fahadali.oneos.session.AppUpdater
+import com.fahadali.oneos.session.SessionPrefs
 
 class DebugSettingsActivity : ToolbarActivity() {
     override val screenTitle: CharSequence get() = getString(R.string.team_title)
@@ -21,7 +22,8 @@ class DebugSettingsFragment : InsetPreferenceFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         val ctx = preferenceManager.context
         preferenceScreen = preferenceManager.createPreferenceScreen(ctx)
-        if (BuildConfig.DEBUG) {
+        val androidRoms = SessionPrefs.androidRoms(ctx)
+        if (androidRoms && BuildConfig.DEBUG) {
             preferenceScreen.addDescribedPreference(SwitchPreferenceCompat(ctx).apply {
                 key = "setup_preview"
                 setTitle(R.string.setup_preview_setting)
@@ -44,12 +46,14 @@ class DebugSettingsFragment : InsetPreferenceFragment() {
             })
         }
         val checks = category(R.string.team_card_checks)
-        entry(checks, R.string.switch_title, R.string.team_switch_summary, SwitchActivity::class.java)
+        if (androidRoms) entry(checks, R.string.switch_title, R.string.team_switch_summary, SwitchActivity::class.java)
         entry(checks, R.string.report_title, R.string.team_phone_summary, DeviceReportActivity::class.java)
         entry(checks, R.string.tests_title, R.string.team_tests_summary, RunTestsActivity::class.java)
-        val setup = category(R.string.team_card_setup)
-        entry(setup, R.string.prepare_title_team, R.string.team_setup_summary, PrepareActivity::class.java, true)
-        entry(setup, R.string.image_title_team, R.string.team_file_summary, ImageActivity::class.java, true)
+        val setup = category(if (androidRoms) R.string.team_card_setup else R.string.settings_updates_category)
+        if (androidRoms) {
+            entry(setup, R.string.prepare_title_team, R.string.team_setup_summary, PrepareActivity::class.java, true)
+            entry(setup, R.string.image_title_team, R.string.team_file_summary, ImageActivity::class.java, true)
+        }
         // 0.4.56: a code the owner enters (the test channel's Drive id), not a switch anyone can turn on.
         setup.addPreference(EditTextPreference(ctx).apply {
             key = "update_test_code"

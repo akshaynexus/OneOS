@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
 import com.fahadali.oneos.R
+import com.fahadali.oneos.session.SessionPrefs
 import dev.oneuiproject.oneui.R as OuiIcons
 
 /**
@@ -25,14 +26,18 @@ class TeamFragment : CardsFragment() {
         val ctx = column.context
         fun open(intent: Intent): (View) -> Unit = { startActivity(intent) }
 
-        val intro = Cards.section(column, title = null)
-        CardRows.text(intro, getString(R.string.team_note), R.style.OneOS_Text_Caption)
+        val androidRoms = SessionPrefs.androidRoms(ctx)
+        if (androidRoms) {
+            val intro = Cards.section(column, title = null)
+            CardRows.text(intro, getString(R.string.team_note), R.style.OneOS_Text_Caption)
+        }
 
         val checks = Cards.section(column, getString(R.string.team_card_checks), rows = true)
-        Cards.row(checks, OuiIcons.drawable.ic_oui_labs_outline, getString(R.string.switch_title), getString(R.string.team_switch_summary), open(Intent(ctx, SwitchActivity::class.java)))
+        if (androidRoms) Cards.row(checks, OuiIcons.drawable.ic_oui_labs_outline, getString(R.string.switch_title), getString(R.string.team_switch_summary), open(Intent(ctx, SwitchActivity::class.java)))
         Cards.row(checks, OuiIcons.drawable.ic_oui_phone_outline, getString(R.string.report_title), getString(R.string.team_phone_summary), open(Intent(ctx, DeviceReportActivity::class.java)))
         Cards.row(checks, OuiIcons.drawable.ic_oui_report, getString(R.string.tests_title), getString(R.string.team_tests_summary), open(Intent(ctx, RunTestsActivity::class.java)))
 
+        if (!androidRoms) return
         val setup = Cards.section(column, getString(R.string.team_card_setup), rows = true)
         Cards.row(
             setup, OuiIcons.drawable.ic_oui_download, getString(R.string.prepare_title_team), getString(R.string.team_setup_summary),

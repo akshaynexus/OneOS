@@ -18,6 +18,7 @@ import com.fahadali.oneos.core.model.Images
 import com.fahadali.oneos.core.model.Level
 import com.fahadali.oneos.session.BringAppsJob
 import com.fahadali.oneos.session.BringAppsJob.Phase
+import com.fahadali.oneos.session.SessionPrefs
 import com.fahadali.oneos.session.StageCheck
 import com.fahadali.oneos.shared.BringAppFilters
 import dev.oneuiproject.oneui.R as OuiIcons
@@ -49,7 +50,7 @@ import dev.oneuiproject.oneui.R as OuiIcons
  * while its root script is another build's (then: update the system first).
  * One way: One UI's data is only read, the guest never writes back to it.
  */
-class BringAppsActivity : ToolbarActivity() {
+class BringAppsActivity : AndroidRomActivity() {
     override val screenTitle: CharSequence get() = getString(R.string.bring_title)
 
     override fun createFragment(): Fragment = BringAppsFragment().apply {
@@ -90,6 +91,7 @@ class BringAppsFragment : CardsFragment() {
 
     override fun onStart() {
         super.onStart()
+        if (!SessionPrefs.androidRoms(requireContext())) return
         asked = false
         syncStage()
         subs += BringAppsJob.observe { redraw() }

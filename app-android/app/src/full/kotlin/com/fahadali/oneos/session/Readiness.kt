@@ -72,7 +72,7 @@ object Readiness {
 
     /** Home calls it on resume and whenever a job's state changes while it is shown. [force]: Try again. */
     fun tick(ctx: Context, force: Boolean = false) {
-        if (anyBusy()) return
+        if (!SessionPrefs.androidRoms(ctx) || anyBusy()) return
         val app = ctx.applicationContext
         // A switch that started is followed by One UI stopping: nothing more to do in this process.
         if (LaunchJob.state.phase == LaunchJob.Phase.LAUNCHED) return

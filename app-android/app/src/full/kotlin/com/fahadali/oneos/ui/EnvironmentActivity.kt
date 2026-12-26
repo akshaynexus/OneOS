@@ -38,7 +38,7 @@ import dev.oneuiproject.oneui.widget.RoundedLinearLayout
 import dev.oneuiproject.oneui.R as Icons
 
 /** Read-only environment checks. Boot still goes through SwitchConfirm and LaunchJob's fresh gates. */
-class EnvironmentActivity : EdgeToEdgeActivity() {
+class EnvironmentActivity : AndroidRomScreen() {
     private fun openStorage() {
         startActivity(Intent(this, OldStagesActivity::class.java))
     }
@@ -59,8 +59,7 @@ class EnvironmentActivity : EdgeToEdgeActivity() {
     // A check is good for Readiness.CHECK_AGE_MS: when it runs out on this screen, check again by itself.
     private val recheck = Runnable { if (!isDestroyed && !preview) { Readiness.tick(this); render() } }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun createRomScreen(savedInstanceState: Bundle?) {
         ArtworkTransitions.prepare(this)
         val selected = intent.getStringExtra("image")?.let(Images::byId) ?: EnvironmentNavigation.image(this)
         if (selected == null) { catalogue(); return }
@@ -167,6 +166,7 @@ class EnvironmentActivity : EdgeToEdgeActivity() {
     }
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return
         // Interface style changed in Settings: the page is made again in the chosen style.
         if (::image.isInitialized && com.fahadali.oneos.session.SessionPrefs.newLook(this) != newLook) { recreate(); return }
         if (::image.isInitialized && !preview) {

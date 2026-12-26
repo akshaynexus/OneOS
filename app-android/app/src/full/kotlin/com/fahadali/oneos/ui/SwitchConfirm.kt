@@ -36,6 +36,7 @@ import com.fahadali.oneos.session.StageCheck
  */
 internal object SwitchConfirm {
     fun show(a: FragmentActivity) {
+        if (!SessionPrefs.androidRoms(a)) return
         val r = StageCheck.state.result?.takeIf { it.installd != null } ?: return Readiness.tick(a, force = true)
         val facts = FactProbe(a).refresh(r.facts)
         val report = StageCheck.gates(a, r, GatePhase.SWITCH, screenLock = facts.screenLockSet, facts = facts)

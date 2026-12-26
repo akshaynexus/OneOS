@@ -25,6 +25,15 @@ object SessionPrefs {
 
     internal fun p(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    // This opt-in belongs to OneiOS only. OneOS settings, a remembered ROM and an existing stage
+    // must never enable it. Turning it off changes no guest files or other preferences.
+    private fun platforms(ctx: Context) = ctx.applicationContext.getSharedPreferences("oneios_platforms", Context.MODE_PRIVATE)
+    fun androidRoms(ctx: Context): Boolean = platforms(ctx).getBoolean("android_roms", AndroidRomPolicy.DEFAULT)
+    fun setAndroidRoms(ctx: Context, enabled: Boolean) {
+        platforms(ctx).edit().putBoolean("android_roms", enabled).apply()
+        if (!enabled) QuickSwitch.cancel()
+    }
+
     /** DOWNLOAD (0.5.57): the .img.gz is downloaded in the app by setup's first step ([ImageFetcher]); then GZ. */
     enum class Source { GZ, ON_PHONE, DOWNLOAD }
 

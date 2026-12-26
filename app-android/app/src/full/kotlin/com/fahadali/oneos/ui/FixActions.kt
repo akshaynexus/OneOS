@@ -59,6 +59,7 @@ internal object FixActions {
      * confirmation closes, for the actions that ask first): the progress screen closes itself with it.
      */
     fun run(a: FragmentActivity, action: FixAction, image: ImageRef?, refusal: String? = null, then: (() -> Unit)? = null) {
+        if (!SessionPrefs.androidRoms(a) && action != FixAction.RESTORE && action != FixAction.APP_UPDATE && action != FixAction.FREE_UP_SPACE) return
         if (action == FixAction.TURN_OFF_TOOL_APP) return confirmToolAppOff(a, refusal ?: com.fahadali.oneos.session.LaunchJob.state.message, then)
         act(a, action, image)
         then?.invoke()
@@ -140,6 +141,7 @@ internal object FixActions {
 
     /** The downloaded file the user chose, when its size says it is a system [profile] takes (not yet one found damaged). */
     fun pickedImage(ctx: Context, profile: PhoneProfile?): ImageRef? {
+        if (!SessionPrefs.androidRoms(ctx)) return null
         val p = SessionPrefs.picked(ctx) ?: return null
         if (profile == null) return null
         val id = ImageIdentifier.identify(p.check, profile)

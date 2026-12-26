@@ -51,7 +51,7 @@ object RemoveJob : BackgroundJob<RemoveJob.State>(State(), "oneos-remove") {
 
     /** [name] is the system's name for the result line (SYSTEM, DATA). */
     fun start(ctx: Context, kind: Kind, name: String? = null) {
-        if (!canStart()) return
+        if (!SessionPrefs.androidRoms(ctx) || !canStart()) return
         val app = ctx.applicationContext
         update(State(Phase.REMOVING, kind = kind, step = AppText.get(R.string.job_remove_checking), startedAt = android.os.SystemClock.elapsedRealtime()))
         executor.execute {

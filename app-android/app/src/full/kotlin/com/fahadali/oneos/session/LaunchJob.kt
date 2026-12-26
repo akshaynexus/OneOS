@@ -63,7 +63,7 @@ object ImageCheckJob : BackgroundJob<ImageCheckJob.State>(State(), "oneos-image"
     @Volatile private var cancelled = false
 
     fun start(ctx: Context, uri: Uri, total: Long?) {
-        if (state.busy) return
+        if (!SessionPrefs.androidRoms(ctx) || state.busy) return
         val app = ctx.applicationContext
         cancelled = false
         update(State(busy = true, uri = uri, total = total))
@@ -135,6 +135,7 @@ object LaunchJob : BackgroundJob<LaunchJob.State>(State(), "oneos-launch") {
      * guest for VoLTE (Advanced; off by default). [ticked]: the ticks given now; the remembered ones count too.
      */
     fun start(ctx: Context, dryRun: Boolean, ticked: Set<String>, hideGms: Boolean, secIms: Boolean = false, edmStub: Boolean = false) {
+        if (!SessionPrefs.androidRoms(ctx)) return
         if (state.busy || StageCheck.state.busy || PrepareJob.state.busy || LogJob.state.busy) return
         val app = ctx.applicationContext
         val guard = com.fahadali.oneos.core.model.LaunchCommitGuard()

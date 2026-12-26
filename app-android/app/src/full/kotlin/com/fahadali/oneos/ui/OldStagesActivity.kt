@@ -13,6 +13,7 @@ import com.fahadali.oneos.session.OldStagesJob
 import com.fahadali.oneos.session.OneiosJob
 import com.fahadali.oneos.session.OneiosStorageJob
 import com.fahadali.oneos.session.OneiosToolJob
+import com.fahadali.oneos.session.SessionPrefs
 import com.fahadali.oneos.session.StageCheck
 import dev.oneuiproject.oneui.R as OuiIcons
 
@@ -41,12 +42,14 @@ class OldStagesFragment : CardsFragment() {
 
     override fun onStart() {
         super.onStart()
-        subs += OldStagesJob.observe { redraw() }
-        subs += StageCheck.observe { redraw() }
+        if (SessionPrefs.androidRoms(requireContext())) {
+            subs += OldStagesJob.observe { redraw() }
+            subs += StageCheck.observe { redraw() }
+            if (!OldStagesJob.state.busy) OldStagesJob.refresh(requireContext())
+        }
         subs += OneiosJob.observe { redraw() }
         subs += OneiosStorageJob.observe { redraw() }
         subs += OneiosToolJob.observe { redraw() }
-        if (!OldStagesJob.state.busy) OldStagesJob.refresh(requireContext())
     }
 
     override fun onStop() {
@@ -58,9 +61,6 @@ class OldStagesFragment : CardsFragment() {
     override fun build(column: LinearLayout) {
         val ctx = column.context
         val st = OldStagesJob.state
-        val stages = st.stages
-        val oldBytes = stages?.sumOf { it.kib }?.times(1024)
-        val mutationBusy = st.busy || OldStagesJob.otherChangesRunning()
 
         // Storage: the bar, the system set up now, the old copies.
         val storage = Cards.section(column, getString(R.string.space_card_storage))
@@ -72,6 +72,21 @@ class OldStagesFragment : CardsFragment() {
                 getString(R.string.space_bar_desc, used),
             )
         }
+        val ios = Cards.section(column, getString(R.string.oneios_storage_title), rows = true)
+        CardRows.row(
+            ios, OuiIcons.drawable.ic_oui_manage_storage_outline, getString(R.string.oneios_storage_summary),
+            null, enabled = !st.deleteOrRestore && !OldStagesJob.otherChangesRunning(),
+        ) {
+            if (parentFragmentManager.findFragmentByTag("oneios-usage") == null) {
+                OneiosUsageDialog().show(parentFragmentManager, "oneios-usage")
+            }
+        }
+
+        // Android's Manage space shortcut uses this screen too. Keep iOS cleanup available on its own.
+        if (!SessionPrefs.androidRoms(ctx)) return
+        val stages = st.stages
+        val oldBytes = stages?.sumOf { it.kib }?.times(1024)
+        val mutationBusy = st.busy || OldStagesJob.otherChangesRunning()
         val tiles = mutableListOf<Pair<CharSequence, CharSequence>>()
         val now = StageCheck.state.result?.status?.takeIf { it.ours }
         val nowRaw = now?.rawSize
@@ -87,16 +102,6 @@ class OldStagesFragment : CardsFragment() {
         CardRows.stats(storage, tiles)
         if (!stages.isNullOrEmpty() && oldBytes != null) {
             CardRows.text(storage, getString(R.string.space_frees, Units.bytes(oldBytes)), R.style.OneOS_Text_Caption)
-        }
-
-        val ios = Cards.section(column, getString(R.string.oneios_storage_title), rows = true)
-        CardRows.row(
-            ios, OuiIcons.drawable.ic_oui_manage_storage_outline, getString(R.string.oneios_storage_summary),
-            null, enabled = !st.deleteOrRestore && !OldStagesJob.otherChangesRunning(),
-        ) {
-            if (parentFragmentManager.findFragmentByTag("oneios-usage") == null) {
-                OneiosUsageDialog().show(parentFragmentManager, "oneios-usage")
-            }
         }
 
         // Old copies: one row each; a tap asks before it deletes.

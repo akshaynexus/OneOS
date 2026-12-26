@@ -15,12 +15,13 @@ import com.fahadali.oneos.core.root.RootScript
 import com.fahadali.oneos.core.root.RootShell
 import com.fahadali.oneos.session.GuestRuntimeStore
 import com.fahadali.oneos.session.RootVerbs
+import com.fahadali.oneos.session.SessionPrefs
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import java.io.File
 import java.util.concurrent.Executors
 
 /** Native module list and fixed import action from the supplied Figma design. */
-class GuestRuntimeActivity : EdgeToEdgeActivity() {
+class GuestRuntimeActivity : AndroidRomScreen() {
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var image: String
     private lateinit var state: GuestRuntimeStore.State
@@ -31,6 +32,7 @@ class GuestRuntimeActivity : EdgeToEdgeActivity() {
         if (uri != null && !busy) importModule { com.fahadali.oneos.shared.ModuleUpdates.copyDocument(this,uri) }
     }
     private fun importModule(source: () -> File) {
+            if (!SessionPrefs.androidRoms(this)) return
             busy = true; render()
             io.execute {
                 val result = runCatching {
@@ -60,8 +62,7 @@ class GuestRuntimeActivity : EdgeToEdgeActivity() {
                 }
             }
     }
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun createRomScreen(savedInstanceState: Bundle?) {
         image = intent.getStringExtra("image") ?: run { finish(); return }
         state = GuestRuntimeStore.State(image)
         importFramework = intent.getBooleanExtra("import_framework", false)
@@ -96,10 +97,11 @@ class GuestRuntimeActivity : EdgeToEdgeActivity() {
     }
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return
         if (!::state.isInitialized || busy) return
         busy = true; render()
         GuestRuntimeStore.refresh(this, image) { next ->
-            if (isDestroyed) return@refresh
+            if (isDestroyed || !SessionPrefs.androidRoms(this)) return@refresh
             busy = false; loaded = true
             state = if (next.error == null) next else state.copy(error = next.error)
             render()

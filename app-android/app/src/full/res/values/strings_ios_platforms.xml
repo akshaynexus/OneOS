@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_platforms">Platforms</string>
+    <string name="settings_android_roms">Enable Android ROMs</string>
+    <string name="settings_android_roms_summary">Show Android ROMs and their setup, switching and storage tools. Turn this off to hide them and keep all installed systems and data.</string>
+    <string name="settings_android_roms_busy">Wait for the current Android ROM operation to finish before turning this off.</string>
+    <string name="settings_android_roms_off">Android ROMs are off. You can enable them in Settings › Platforms.</string>
+    <string name="systems_no_platforms">No supported systems are available for this phone. Check Phone details in Settings › For the OneiOS team.</string>
+</resources>

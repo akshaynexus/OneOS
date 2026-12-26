@@ -22,7 +22,7 @@ import dev.oneuiproject.oneui.R as OuiIcons
  * hides them for this session (off by default, never saved), then Test run
  * or Switch, each behind a dialog.
  */
-class SwitchActivity : ToolbarActivity() {
+class SwitchActivity : AndroidRomActivity() {
     override val screenTitle: CharSequence get() = getString(R.string.switch_title)
 
     override fun createFragment(): Fragment = SwitchFragment()

@@ -1,3 +1,17 @@
+# OneiOS for Android
+
+This is the `oneios` branch of the OneOS fork. Get the **OneiOS APK** and matching runtime
+from [OneiOS releases](https://github.com/akshaynexus/OneiOS/releases/latest).
+Return to One UI before updating. Android installs `com.akshaynexus.oneios` alongside OneOS.
+Keep OneOS installed for the [first-run import](docs/ios-migration.md).
+
+The launcher starts with iOS and, on supported devices, macOS. To use the Android ROM
+features described below, turn on **Settings → Platforms → Enable Android ROMs**.
+Turning this off keeps existing systems and files. See [platform choices](docs/ios-platforms.md),
+[iOS setup](docs/oneios.md), [iOS storage](docs/ios-storage.md) and [updates](docs/ios-updates.md).
+
+## OneOS Android ROM features
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/banner-dark-2x.png">
@@ -129,15 +143,6 @@ Known open issues for each system are in `docs/pixel-guest.md` and
 
 Everything else (other Exynos phones, other models, other images, other
 Android versions) is refused by the app's compatibility checks.
-
-## iOS 27 (OneiOS), in this fork
-
-This fork (`akshaynexus/OneOS`, branch `oneios`) adds one more kind of system, for the **Galaxy S24 Ultra
-(SM-S928) only** and behind an experimental tick: **iOS 27**, run by
-[OneiOS](https://github.com/akshaynexus/OneiOS)'s xnuhost, a source-built XNU that runs as a process on One UI's
-kernel. Its runtime comes from OneiOS's releases; its image set is built by you from Apple's firmware and
-imported from a file, never downloaded and never in git. It has its own stage and its own session scripts, and
-it has not run on a phone yet. Everything about it: [docs/oneios.md](docs/oneios.md).
 
 ## Your phone is not listed?
 

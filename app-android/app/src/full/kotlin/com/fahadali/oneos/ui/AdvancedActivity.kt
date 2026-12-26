@@ -70,6 +70,17 @@ class AdvancedFragment : CardsFragment() {
 
         // Setup and space.
         val system = Cards.section(column, getString(R.string.advanced_card_system), rows = true)
+        // A saved task from the old cards screen can be restored instead of SettingsPreferenceFragment.
+        if (!SessionPrefs.androidRoms(ctx)) {
+            Cards.row(system, OuiIcons.drawable.ic_oui_manage_storage_outline, getString(R.string.space_title),
+                getString(R.string.oneios_storage_summary), open(OldStagesActivity::class.java))
+            if (SessionRestore.offered(ctx)) {
+                Cards.row(system, OuiIcons.drawable.ic_oui_restart, getString(R.string.last_restore_title), null) {
+                    activity?.let { SessionRestore.confirm(it) }
+                }
+            }
+            return
+        }
         Cards.row(system, OuiIcons.drawable.ic_oui_refresh, getString(R.string.prepare_title), getString(R.string.advanced_setup_summary), open(PrepareActivity::class.java))
         Cards.row(system, OuiIcons.drawable.ic_oui_folder_open, getString(R.string.image_title), getString(R.string.advanced_file_summary), open(ImageActivity::class.java))
         Cards.row(system, OuiIcons.drawable.ic_oui_manage_storage_outline, getString(R.string.space_title), spaceSummary(), open(OldStagesActivity::class.java))

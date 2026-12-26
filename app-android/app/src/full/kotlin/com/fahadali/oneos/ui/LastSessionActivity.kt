@@ -11,9 +11,11 @@ import com.fahadali.oneos.core.model.Images
 import com.fahadali.oneos.core.model.Level
 import com.fahadali.oneos.core.model.Profiles
 import com.fahadali.oneos.core.root.OutcomeKind
+import com.fahadali.oneos.core.root.HomeState
 import com.fahadali.oneos.report.ReportSender
 import com.fahadali.oneos.session.LogJob
 import com.fahadali.oneos.session.SessionPrefs
+import com.fahadali.oneos.session.StageCheck
 import dev.oneuiproject.oneui.R as OuiIcons
 
 /**
@@ -24,7 +26,7 @@ import dev.oneuiproject.oneui.R as OuiIcons
  * then Restore One UI's settings after a session that never returned. The
  * session id, the technical outcome and the log counts are under Details.
  */
-class LastSessionActivity : ToolbarActivity() {
+class LastSessionActivity : AndroidRomActivity() {
     override val screenTitle: CharSequence get() = getString(R.string.last_title)
 
     override fun createFragment(): Fragment = LastSessionFragment()
@@ -43,7 +45,10 @@ internal object SessionRestore {
         return LogJob.state.status == null && launch != null && !launch.dryRun && launch.endedSince()
     }
 
-    fun offered(ctx: Context): Boolean = LogJob.state.status?.unfinishedSession == true || maybe(ctx)
+    fun offered(ctx: Context): Boolean {
+        val status = StageCheck.state.result?.status ?: LogJob.state.status
+        return status?.unfinishedSession ?: (maybe(ctx) || SessionPrefs.homeSnapshot(ctx)?.kind == HomeState.Kind.RESTORE)
+    }
 
     fun confirm(a: Activity) {
         AlertDialog.Builder(a)

@@ -2,6 +2,7 @@ package com.fahadali.oneos.session
 
 import android.content.Context
 import com.fahadali.oneos.BuildConfig
+import com.fahadali.oneos.R
 import com.fahadali.oneos.core.root.RootReply
 import com.fahadali.oneos.core.root.RootScript
 import com.fahadali.oneos.core.root.RootShell
@@ -39,6 +40,10 @@ object RootVerbs {
         totalMs: Long = 30 * 60_000L,
         onStep: (String) -> Unit = {},
     ): Reply {
+        // A dialog or picker opened before opt-out may still deliver a result. Refuse before opening su.
+        if (!AndroidRomPolicy.allows(verb, SessionPrefs.androidRoms(ctx))) {
+            return Reply(RootReply(), RootShell.End(null, "", false, false, ctx.getString(R.string.settings_android_roms_off), 0L))
+        }
         val script = AppAssets.rootScript(ctx)
         val command = RootScript.launcher(verb, args, BuildConfig.ROOT_SCRIPT_SHA256, BuildConfig.ROOT_SCRIPT_BYTES)
         val input = when (verb.stdin) {

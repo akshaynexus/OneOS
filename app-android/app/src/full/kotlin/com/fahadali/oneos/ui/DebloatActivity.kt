@@ -22,7 +22,7 @@ import dev.oneuiproject.oneui.R as OuiIcons
  * the list right before it, and guest_prepare.sh leaves those apps out. No root here, so it works whichever
  * system is set up now.
  */
-class DebloatActivity : ToolbarActivity() {
+class DebloatActivity : AndroidRomActivity() {
     override val screenTitle: CharSequence get() = getString(R.string.debloat_title)
 
     override fun createFragment(): Fragment = DebloatFragment().apply {
@@ -41,7 +41,7 @@ class DebloatActivity : ToolbarActivity() {
 enum class DebloatPage { SAFE, CAUTION, SELECTED }
 
 /** One list of [DebloatPage]: the apps in groups (the maker's, Google's, partners' ...), each folded until opened. */
-class DebloatListActivity : ToolbarActivity() {
+class DebloatListActivity : AndroidRomActivity() {
     private val page: DebloatPage
         get() = runCatching { DebloatPage.valueOf(intent.getStringExtra(EXTRA_PAGE).orEmpty()) }.getOrDefault(DebloatPage.SAFE)
 

@@ -10,10 +10,14 @@ import androidx.preference.SwitchPreferenceCompat
 import com.fahadali.oneos.BuildConfig
 import com.fahadali.oneos.R
 import com.fahadali.oneos.session.AppUpdater
+import com.fahadali.oneos.session.BringAppsJob
+import com.fahadali.oneos.session.LaunchJob
 import com.fahadali.oneos.session.LogJob
+import com.fahadali.oneos.session.OldStagesJob
 import com.fahadali.oneos.session.OneiosConfJob
 import com.fahadali.oneos.session.OneiosGunyahPrefs
 import com.fahadali.oneos.session.OneiosJob
+import com.fahadali.oneos.session.PrepareJob
 import com.fahadali.oneos.session.RemoveJob
 import com.fahadali.oneos.session.SessionPrefs
 import com.fahadali.oneos.session.UpdateCheck
@@ -50,11 +54,15 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
             }
             writingEngine = config.writing
         }
-        unsubscribe = { a(); b(); c(); d(); e() }
+        val f = LogJob.observeBy({ Triple(it.status, it.recovering, it.restoreFailed) }) {
+            if (isAdded) onCreatePreferences(null, null)
+        }
+        unsubscribe = { a(); b(); c(); d(); e(); f() }
     }
     override fun onStop() { unsubscribe?.invoke(); unsubscribe = null; super.onStop() }
     override fun onCreatePreferences(state: Bundle?, rootKey: String?) {
         val ctx = preferenceManager.context
+        val androidRoms = SessionPrefs.androidRoms(ctx)
         preferenceScreen = preferenceManager.createPreferenceScreen(ctx)
         fun category(title: Int) = PreferenceCategory(ctx).apply { setTitle(title); preferenceScreen.addPreference(this) }
         fun row(group: PreferenceCategory, title: Int, summary: Int? = null, icon: Int = 0, target: Class<*>) {
@@ -67,11 +75,31 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
                 setOnPreferenceClickListener { startActivity(Intent(ctx, target)); true }
             })
         }
+        category(R.string.settings_platforms).addDescribedPreference(SwitchPreferenceCompat(ctx).apply {
+            key = "setting_android_roms"
+            setTitle(R.string.settings_android_roms)
+            setSummary(R.string.settings_android_roms_summary)
+            isIconSpaceReserved = false
+            isPersistent = false
+            isChecked = androidRoms
+            setOnPreferenceChangeListener { _, next ->
+                // Do not strand a write, a pending switch or its progress screen halfway through.
+                if (next == false && (PrepareJob.state.busy || LaunchJob.state.busy || OldStagesJob.state.deleteOrRestore ||
+                        RemoveJob.state.busy || BringAppsJob.state.busy)) {
+                    android.widget.Toast.makeText(ctx, R.string.settings_android_roms_busy, android.widget.Toast.LENGTH_LONG).show()
+                    return@setOnPreferenceChangeListener false
+                }
+                SessionPrefs.setAndroidRoms(ctx, next as Boolean)
+                view?.post { if (isAdded) onCreatePreferences(null, null) }
+                true
+            }
+        })
         val setup = category(R.string.advanced_card_system)
-        row(setup, R.string.image_title, R.string.advanced_file_summary, OuiIcons.drawable.ic_oui_folder_open, ImageActivity::class.java)
-        row(setup, R.string.space_title, R.string.advanced_space_summary, OuiIcons.drawable.ic_oui_manage_storage_outline, OldStagesActivity::class.java)
-        row(setup, R.string.prepare_title, R.string.advanced_setup_summary, OuiIcons.drawable.ic_oui_refresh, PrepareActivity::class.java)
-        setup.addDescribedPreference(Preference(ctx).apply {
+        row(setup, R.string.space_title, if (androidRoms) R.string.advanced_space_summary else R.string.oneios_storage_summary,
+            OuiIcons.drawable.ic_oui_manage_storage_outline, OldStagesActivity::class.java)
+        if (androidRoms) row(setup, R.string.image_title, R.string.advanced_file_summary, OuiIcons.drawable.ic_oui_folder_open, ImageActivity::class.java)
+        if (androidRoms) row(setup, R.string.prepare_title, R.string.advanced_setup_summary, OuiIcons.drawable.ic_oui_refresh, PrepareActivity::class.java)
+        if (androidRoms) setup.addDescribedPreference(Preference(ctx).apply {
             key = "remove_data"
             val rs = RemoveJob.state
             setTitle(if (rs.busy) R.string.remove_running else R.string.remove_title)
@@ -94,7 +122,7 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
             })
         }
         // Download source (0.5.57): where system images and OneOS files come from; Auto picks the fastest.
-        setup.addDescribedPreference(androidx.preference.ListPreference(ctx).apply {
+        if (androidRoms) setup.addDescribedPreference(androidx.preference.ListPreference(ctx).apply {
             key = "setting_download_source"
             setTitle(R.string.settings_download_source_title)
             setSummary(R.string.settings_download_source_summary)
@@ -107,12 +135,14 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
             setOnPreferenceChangeListener { _, next -> com.fahadali.oneos.session.MirrorProbe.setPreference(ctx, next as String); true }
         })
         val sessions = category(R.string.advanced_card_sessions)
-        row(sessions, R.string.last_title, target = LastSessionActivity::class.java)
-        toggle(sessions, R.string.advanced_heat_cap_title, R.string.advanced_heat_cap_summary, SessionPrefs.heatCap(ctx)) { SessionPrefs.setHeatCap(ctx, it) }
-        toggle(sessions, R.string.advanced_full_logs_title, R.string.advanced_full_logs_summary, SessionPrefs.fullLogs(ctx)) { SessionPrefs.setFullLogs(ctx, it) }
-        toggle(sessions, R.string.advanced_share_files_title, R.string.advanced_share_files_summary, SessionPrefs.shareFiles(ctx)) { SessionPrefs.setShareFiles(ctx, it) }
+        if (androidRoms) {
+            row(sessions, R.string.last_title, target = LastSessionActivity::class.java)
+            toggle(sessions, R.string.advanced_heat_cap_title, R.string.advanced_heat_cap_summary, SessionPrefs.heatCap(ctx)) { SessionPrefs.setHeatCap(ctx, it) }
+            toggle(sessions, R.string.advanced_full_logs_title, R.string.advanced_full_logs_summary, SessionPrefs.fullLogs(ctx)) { SessionPrefs.setFullLogs(ctx, it) }
+            toggle(sessions, R.string.advanced_share_files_title, R.string.advanced_share_files_summary, SessionPrefs.shareFiles(ctx)) { SessionPrefs.setShareFiles(ctx, it) }
+        }
         toggle(sessions, R.string.usage_count_title, R.string.usage_count_summary, SessionPrefs.usageCount(ctx)) { SessionPrefs.setUsageCount(ctx, it) }
-        val experimental = category(R.string.settings_experimental)
+        val experimental by lazy { category(R.string.settings_experimental) }
         val iosState = OneiosJob.state
         val iosStatus = iosState.status
         if (iosState.offered == true || iosStatus?.runtime != null) {
@@ -136,12 +166,13 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
                 }
             })
         }
-        toggle(experimental, R.string.advanced_sec_ims_title, R.string.advanced_sec_ims_summary, SessionPrefs.secIms(ctx)) { SessionPrefs.setSecIms(ctx, it) }
-        toggle(experimental, R.string.advanced_edm_stub_title, R.string.advanced_edm_stub_summary, SessionPrefs.edmStub(ctx)) { SessionPrefs.setEdmStub(ctx, it) }
-        toggle(experimental, R.string.verbose_boot_title, R.string.verbose_boot_summary, SessionPrefs.verboseBoot(ctx)) { SessionPrefs.setVerboseBoot(ctx, it) }
-        val risky = category(R.string.advanced_card_risky)
+        if (androidRoms) {
+            toggle(experimental, R.string.advanced_sec_ims_title, R.string.advanced_sec_ims_summary, SessionPrefs.secIms(ctx)) { SessionPrefs.setSecIms(ctx, it) }
+            toggle(experimental, R.string.advanced_edm_stub_title, R.string.advanced_edm_stub_summary, SessionPrefs.edmStub(ctx)) { SessionPrefs.setEdmStub(ctx, it) }
+            toggle(experimental, R.string.verbose_boot_title, R.string.verbose_boot_summary, SessionPrefs.verboseBoot(ctx)) { SessionPrefs.setVerboseBoot(ctx, it) }
+        }
         // 0.5.17 (owner): turning it on asks first, in red, with a 5 s wait (LockRiskDialog); off needs no question.
-        risky.addDescribedPreference(SwitchPreferenceCompat(ctx).apply {
+        if (androidRoms) category(R.string.advanced_card_risky).addDescribedPreference(SwitchPreferenceCompat(ctx).apply {
             key = "setting_${R.string.advanced_allow_lock_title}"
             setTitle(R.string.advanced_allow_lock_title); setSummary(R.string.advanced_allow_lock_summary)
             isIconSpaceReserved = false; isPersistent = false; isChecked = SessionPrefs.allowScreenLock(ctx)
@@ -153,7 +184,7 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
                 false
             }
         })
-        LogJob.latestZip(ctx)?.let { zip ->
+        if (androidRoms) LogJob.latestZip(ctx)?.let { zip ->
             sessions.addDescribedPreference(Preference(ctx).apply {
                 key = "session_logs"
                 setTitle(R.string.logs_title)
@@ -167,7 +198,7 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
         // Fingerprints added in other systems (0.5.57, owner): a guest's own fingerprints stay in the phone's
         // fingerprint chip under a user One UI never uses, also after that system is removed. One tap removes them;
         // One UI's fingerprints stay (root: guest-fp-clear).
-        sessions.addDescribedPreference(Preference(ctx).apply {
+        if (androidRoms) sessions.addDescribedPreference(Preference(ctx).apply {
             key = "guest_fingerprints"
             setTitle(R.string.guest_fp_clear_title)
             setSummary(R.string.guest_fp_clear_summary)
@@ -190,7 +221,9 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
         })
         if (SessionRestore.offered(ctx)) {
             sessions.addDescribedPreference(Preference(ctx).apply {
-                setTitle(R.string.last_restore_title); isIconSpaceReserved = false
+                setTitle(if (LogJob.state.recovering) R.string.home_restoring else R.string.last_restore_title)
+                isIconSpaceReserved = false
+                isEnabled = !LogJob.state.busy
                 setOnPreferenceClickListener { activity?.let { SessionRestore.confirm(it) }; true }
             })
         }
@@ -283,18 +316,15 @@ class SettingsPreferenceFragment : InsetPreferenceFragment() {
             "setting_${R.string.about_title}" to OuiIcons.drawable.ic_oui_info_outline,
             "setting_${R.string.team_title}" to OuiIcons.drawable.ic_oui_tool_outline,
         )
-        val colors = listOf(
-            ctx.getColor(R.color.oneos_primary_text),
-            ctx.getColor(R.color.oneos_ok),
-            ctx.getColor(R.color.oneos_purple_text),
-            ctx.getColor(R.color.oneos_warn),
-            ctx.getColor(R.color.oneos_primary_text),
-        )
         val screen = preferenceScreen
-        var group = 0
         for (i in 0 until screen.preferenceCount) {
             val category = screen.getPreference(i) as? PreferenceCategory ?: continue
-            val color = colors.getOrElse(group++) { colors.first() }
+            val color = ctx.getColor(when (category.title) {
+                getString(R.string.advanced_card_sessions) -> R.color.oneos_ok
+                getString(R.string.settings_experimental) -> R.color.oneos_purple_text
+                getString(R.string.advanced_card_risky) -> R.color.oneos_warn
+                else -> R.color.oneos_primary_text
+            })
             for (j in 0 until category.preferenceCount) {
                 val pref = category.getPreference(j)
                 // The page-coloured captions under rows are text, not settings.

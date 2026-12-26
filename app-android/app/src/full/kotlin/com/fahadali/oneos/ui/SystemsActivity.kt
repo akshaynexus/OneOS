@@ -102,6 +102,7 @@ open class SystemsActivity : ToolbarActivity() {
 
     /** "I have the file" of [imageId] (null: whichever system it is). */
     fun choose(imageId: String?) {
+        if (!SessionPrefs.androidRoms(this)) return
         pickFor = imageId
         try {
             pick.launch(Unit)
@@ -112,6 +113,7 @@ open class SystemsActivity : ToolbarActivity() {
 
     /** The same as the OS image page: a persistable read grant, the name and size, the source = this file. */
     private fun picked(uri: Uri) {
+        if (!SessionPrefs.androidRoms(this)) return
         runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         var name: String? = null
         var size: Long? = null
@@ -151,6 +153,7 @@ internal object SystemsNav {
      * the gofile folder; the last pick is offered first next time.
      */
     fun download(a: Activity, image: ImageRef) {
+        if (!SessionPrefs.androidRoms(a)) return
         val prefs = a.getSharedPreferences("download_mirror", Context.MODE_PRIVATE)
         // 0.5.57: "Download in OneOS" first (fastest server, resume, checked file, straight into setup); the
         // browser links stay under it for Drive and gofile, which only a browser can use.
@@ -167,6 +170,7 @@ internal object SystemsNav {
             listOfNotNull(a.getString(R.string.systems_pick_on_phone).takeIf { pickOnPhone })
         AlertDialog.Builder(a).setTitle(a.getString(R.string.systems_mirror_title, image.name))
             .setItems(labels.toTypedArray()) { _, which ->
+                if (!SessionPrefs.androidRoms(a)) return@setItems
                 if (which == 0) { inApp(a, image); return@setItems }
                 if (pickOnPhone && which == labels.lastIndex) {
                     // The systems page picks it for this card; elsewhere the OS image page does the picking.
@@ -232,6 +236,10 @@ class SystemsFragment : Fragment() {
     private var swipeStart = androidx.recyclerview.widget.RecyclerView.NO_POSITION
     /** Interface style New look (wr3cckl3ss): the systems on a turning drum. Read when the view is made. */
     private var newLook = false
+    private var androidRoms = false
+    // A drum would repeat the same one or two cards ten times. Both styles use a finite pager
+    // for the smaller catalogue, keeping their own card sizing.
+    private val drum get() = newLook && androidRoms
     /** New look: the card at the front of the drum, by adapter position (for the tick as cards pass under a swipe). */
     private var frontPosition = androidx.recyclerview.widget.RecyclerView.NO_POSITION
     /** New look: the systems drum's shape: places round it and its size on screen. */
@@ -255,8 +263,10 @@ class SystemsFragment : Fragment() {
         carousel.alpha = 0f
         carousel.translationY = dp(6).toFloat()
         carousel.itemAnimator = null
-        newLook = com.fahadali.oneos.session.SessionPrefs.newLook(view.context)
-        if (newLook) {
+        newLook = SessionPrefs.newLook(view.context)
+        androidRoms = SessionPrefs.androidRoms(view.context)
+        carousel.isSaveEnabled = false // Restore the visible card by key, never an old adapter position.
+        if (drum) {
             // The systems turn on a cylinder; the front card is drawn last and a tap on a side card turns to it.
             carousel.setChildDrawingOrderCallback(CylinderCarousel.drawOrder(carousel, ring))
             // It turns slowly from the start, a swipe drags it and a fling throws it; it never snaps or stops.
@@ -292,7 +302,7 @@ class SystemsFragment : Fragment() {
                 carousel.post { resizeVisibleCards(carousel) }
             }
         }
-        if (newLook) carousel.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+        if (drum) carousel.addOnScrollListener(object : androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
                 scaleCards(rv)
                 val dragging = rv.scrollState == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_DRAGGING
@@ -304,7 +314,7 @@ class SystemsFragment : Fragment() {
                 val byHand = frontPosition != androidx.recyclerview.widget.RecyclerView.NO_POSITION && (dragging || spin?.thrown == true)
                 frontPosition = front
                 if (!byHand) return
-                if (currentEntries.isNotEmpty()) currentEntries[front % currentEntries.size].image?.let { CarouselSelection.remember(rv.context, it) }
+                rememberCard(rv.context, front)
                 val samsungTick = if (androidx.reflect.DeviceInfo.isOneUI())
                     androidx.reflect.view.SeslHapticFeedbackConstantsReflector.semGetVibrationIndex(41) else -1
                 if (!(samsungTick >= 0 && rv.performHapticFeedback(samsungTick))) rv.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
@@ -320,7 +330,7 @@ class SystemsFragment : Fragment() {
                 if (state == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE && swiping) rv.post {
                     if (rv.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE || !swiping) return@post
                     val selected = snapHelper?.findSnapView(layout)?.let(layout::getPosition)
-                    if (selected != null && currentEntries.isNotEmpty()) currentEntries[selected % currentEntries.size].image?.let { CarouselSelection.remember(rv.context, it) }
+                    if (selected != null) rememberCard(rv.context, selected)
                     if (selected != null && selected != swipeStart) {
                         val samsungTick = if (androidx.reflect.DeviceInfo.isOneUI())
                             androidx.reflect.view.SeslHapticFeedbackConstantsReflector.semGetVibrationIndex(41) else -1
@@ -356,13 +366,24 @@ class SystemsFragment : Fragment() {
         }
     }
 
+    private fun rememberCard(ctx: Context, position: Int) {
+        if (position >= 0 && currentEntries.isNotEmpty()) CarouselSelection.remember(ctx, currentEntries[position % currentEntries.size].key)
+    }
+
     override fun onResume() {
         super.onResume()
-        // Interface style changed in Settings: this screen is made again in the chosen style.
-        if (view != null && com.fahadali.oneos.session.SessionPrefs.newLook(requireContext()) != newLook) { requireActivity().recreate(); return }
+        // Rebuild the layout manager and its listeners when the catalogue or style changes in Settings.
+        if (SessionPrefs.newLook(requireContext()) != newLook || SessionPrefs.androidRoms(requireContext()) != androidRoms) {
+            requireActivity().recreate()
+            return
+        }
         // New look: after a shared return the drum is frozen for a moment; it turns again once it is redrawn.
-        if (newLook && !navigatingAway) { spin?.start(); chooser?.start() }
-        Readiness.onResume(requireContext())
+        if (drum && !navigatingAway) { spin?.start(); chooser?.start() }
+        if (androidRoms) Readiness.onResume(requireContext())
+        else if (SessionRestore.offered(requireContext()) && StageCheck.state.phase == StageCheck.Phase.IDLE) {
+            // An interrupted switch can still need One UI restored. Skip ROM setup checks and log collection.
+            StageCheck.start(requireContext(), StageCheck.Mode.STAGE_ONLY)
+        }
         com.fahadali.oneos.session.AppUpdater.check(requireContext())
         if (navigatingAway) {
             // Keep the mapped source attached until the 280 ms shared return finishes.
@@ -372,7 +393,7 @@ class SystemsFragment : Fragment() {
                     view?.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.systems_carousel)?.suppressLayout(false)
                     redraw(force = true)
                     // New look: back from going on with a chosen card, the drum turns again.
-                    if (newLook) {
+                    if (drum) {
                         chooser?.collapse(animated = false)
                         chooser?.start()
                         spin?.start()
@@ -384,17 +405,22 @@ class SystemsFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        // A finished check also reads the last session's logs (Readiness.tick), as Home does.
-        subs += StageCheck.observe { if (!it.busy) context?.let(Readiness::tick); redraw() }
+        if (SessionPrefs.androidRoms(requireContext()) != androidRoms) return // onResume recreates this screen.
+        if (androidRoms) {
+            subs += StageCheck.observe { if (!it.busy) context?.let(Readiness::tick); redraw() }
+            subs += PrepareJob.observe { redraw() }
+            subs += OldStagesJob.observe { redraw(); activity?.let { SystemManage.showResult(it) } }
+            subs += com.fahadali.oneos.session.RemoveJob.observe { redraw(); activity?.let { SystemManage.showResult(it) } }
+        } else {
+            subs += StageCheck.observe { updateLine() }
+            subs += LogJob.observeBy({ Triple(it.recovering, it.status, it.restoreFailed) }) { updateLine() }
+        }
         subs += com.fahadali.oneos.session.AppUpdater.observe { updateLine() }
         subs += com.fahadali.oneos.session.UpdateCheck.observe { updateLine() }
         // The fetched devices.json can offer this phone between two checks (OneiosDevices): redraw the iOS card.
         subs += OneiosDevices.observe { redraw() }
         subs += com.fahadali.oneos.session.OneiosJob.observeBy({ listOf(it.status, it.copying, it.job) }) { redraw() }
         subs += com.fahadali.oneos.session.OneiosToolJob.observe { updateLine() }
-        subs += PrepareJob.observe { redraw() }
-        subs += OldStagesJob.observe { redraw(); activity?.let { SystemManage.showResult(it) } }
-        subs += com.fahadali.oneos.session.RemoveJob.observe { redraw(); activity?.let { SystemManage.showResult(it) } }
     }
 
     override fun onStop() {
@@ -422,7 +448,7 @@ class SystemsFragment : Fragment() {
         }
         initialDraw = null; revealed = false; currentEntries = emptyList()
         // New look: the helper was never attached (the drum never snaps).
-        if (!newLook) snapHelper?.attachToRecyclerView(null)
+        if (!drum) snapHelper?.attachToRecyclerView(null)
         snapHelper = null; frontPosition = androidx.recyclerview.widget.RecyclerView.NO_POSITION
         super.onDestroyView()
     }
@@ -435,6 +461,7 @@ class SystemsFragment : Fragment() {
     /** After the file picker: a good pick goes back to Home (nothing set up) or shows "Set up {system}" here; a bad one says why. */
     fun afterPick(cardId: String?) {
         val ctx = context ?: return
+        if (!SessionPrefs.androidRoms(ctx)) return
         val a = activity as? SystemsActivity ?: return
         val p = profile
         val file = SessionPrefs.picked(ctx)
@@ -502,6 +529,23 @@ class SystemsFragment : Fragment() {
         val root = view ?: return
         val ctx = context ?: return
         val line = root.findViewById<TextView>(R.id.systems_hero_subtitle)
+        val restore = root.findViewById<Button>(R.id.systems_restore)
+        val recovering = LogJob.state.recovering
+        restore.visibility = if (!androidRoms && (recovering || SessionRestore.offered(ctx))) View.VISIBLE else View.GONE
+        restore.isEnabled = !LogJob.state.busy && !StageCheck.state.busy
+        restore.setText(when {
+            recovering -> R.string.home_restoring
+            LogJob.state.restoreFailed -> R.string.last_restore_failed
+            else -> R.string.last_restore_title
+        })
+        restore.setOnClickListener { activity?.let { SessionRestore.confirm(it) } }
+        val noOffer = oneiosOffer() == OneiosSystem.Offer.UNAVAILABLE
+        line.visibility = if (noOffer && (!androidRoms || (profileRead && profile == null))) View.VISIBLE else View.GONE
+        line.setText(when {
+            !profileRead -> R.string.home_checking
+            androidRoms -> R.string.systems_none_line
+            else -> R.string.systems_no_platforms
+        })
         val banner = root.findViewById<View>(R.id.systems_update_banner)
         val u = com.fahadali.oneos.session.AppUpdater.state
         val next = u.update?.takeIf { it.newerThan(com.fahadali.oneos.BuildConfig.VERSION_CODE) }
@@ -519,8 +563,6 @@ class SystemsFragment : Fragment() {
             banner.isClickable = true
             banner.contentDescription = avail.line
             banner.visibility = View.VISIBLE
-            line.setOnClickListener(null)
-            line.visibility = View.GONE
             return
         }
         val showAppBanner = com.fahadali.oneos.session.AppUpdater.shouldShowBanner(ctx, next)
@@ -554,19 +596,9 @@ class SystemsFragment : Fragment() {
             banner.contentDescription = root.findViewById<TextView>(R.id.systems_update_title).text.toString() + ". " +
                 root.findViewById<TextView>(R.id.systems_update_text).text
             banner.visibility = View.VISIBLE
-            line.setOnClickListener(null)
-            line.visibility = View.GONE
             return
         }
         banner?.visibility = View.GONE
-        line.setOnClickListener(null)
-        line.isClickable = false
-        if (profileRead && profile == null && oneiosOffer() == OneiosSystem.Offer.UNAVAILABLE) {
-            line.text = getString(R.string.systems_none_line)
-            line.visibility = View.VISIBLE
-        } else {
-            line.visibility = View.GONE
-        }
         val host = activity
         if (isResumed && host != null && whatsNewDialog?.isShowing != true &&
             com.fahadali.oneos.session.AppUpdater.shouldShowWhatsNew(ctx)
@@ -586,7 +618,7 @@ class SystemsFragment : Fragment() {
         val p = profile
         val check = StageCheck.state
         val prep = PrepareJob.state
-        val picked = SessionPrefs.picked(ctx)
+        val picked = if (androidRoms) SessionPrefs.picked(ctx) else null
         val jobsBusy = prep.busy || LaunchJob.state.busy || LogJob.state.busy || OldStagesJob.state.busy || com.fahadali.oneos.session.RemoveJob.state.busy
         // PrepareJob reports every few MB: redraw only when something on the cards changes.
         val offer = oneiosOffer()
@@ -601,19 +633,78 @@ class SystemsFragment : Fragment() {
 
         updateLine()
         val carousel = root.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.systems_carousel)
-        val available = p?.images().orEmpty()
-        val st = check.result?.status
+        val st = check.result?.status?.takeIf { androidRoms }
         val rememberedImage = EnvironmentNavigation.preparedImage(ctx)
         val setUpId = st?.marker?.takeIf { st.ours && it.profileId == p?.id }?.imageId
-            ?: check.result?.takeIf { it.status.partial }?.let(ImageMaintenance::identifiedImage)?.id
+            ?: check.result?.takeIf { androidRoms && it.status.partial }?.let(ImageMaintenance::identifiedImage)?.id
             ?: rememberedImage?.id?.takeIf { st?.complete != true }
         val maintenance = rememberedImage?.let { ImageMaintenance.message(ctx, it, check.result) }
-        val pickedId = p?.let { FixActions.pickedImage(ctx, it)?.id }
+        val pickedId = if (picked != null) FixActions.pickedImage(ctx, p)?.id else null
         val settingUpId = prep.image?.id?.takeIf { prep.busy }
+        val entries = SystemCatalog.cards(offer, OnemacosSystem.supportedHere(), androidRoms) {
+            androidCards(p?.images().orEmpty(), setUpId, rememberedImage, st?.oldImages?.values.orEmpty())
+        }
+        val selected = CarouselSelection.selected(ctx, entries)
+        if (selected == null) {
+            initialDraw?.let { carousel.viewTreeObserver.removeOnPreDrawListener(it) }
+            initialDraw = null
+            revealed = false
+            currentEntries = emptyList()
+            carousel.adapter = null
+            carousel.visibility = View.GONE
+            return
+        }
+        carousel.visibility = View.VISIBLE
+        if (currentEntries.map { it.key } != entries.map { it.key }) {
+            chooser?.collapse(animated = false)
+            revealed = false
+        }
+        currentEntries = entries
+        if (drum) {
+            ring.catalog(entries.size)
+            ring.radiusShare = if (resources.getBoolean(R.bool.home_two_pane)) 0.72f else 1.40f
+        }
+        val state = if (revealed) carousel.layoutManager?.onSaveInstanceState() else null
+        carousel.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<CarouselHolder>() {
+            override fun getItemCount() = if (androidRoms) Int.MAX_VALUE else entries.size
+            override fun onCreateViewHolder(parent: ViewGroup, type: Int): CarouselHolder =
+                CarouselHolder(android.widget.FrameLayout(parent.context).also { if (drum) CylinderCarousel.shade(it, dp(28).toFloat()) })
+            override fun onBindViewHolder(holder: CarouselHolder, position: Int) {
+                val entry = entries[position % entries.size]
+                val image = entry.image
+                holder.box.removeAllViews()
+                val (width, height) = cardSize(carousel)
+                val verticalInset = ((visibleCardHeight(carousel) - height) / 2).coerceAtLeast(0)
+                holder.box.layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(width, height).apply {
+                    marginStart = cardSideMargin(); marginEnd = cardSideMargin()
+                    topMargin = verticalInset; bottomMargin = verticalInset
+                }
+                holder.box.addView(card(holder.box, p, entry, position,
+                    image?.id == setUpId && setUpId != null, image?.id == pickedId && pickedId != null, image?.id == settingUpId && settingUpId != null, prep.busy, jobsBusy, maintenance?.takeIf { image?.id == setUpId }, st?.oldImages?.entries?.firstOrNull { it.value == image?.id }?.key))
+            }
+        }
+        if (carousel.layoutManager == null && drum) {
+            carousel.layoutManager = CylinderCarousel.LayoutManager(ctx, ring) { scaleCards(carousel) }
+            // Not attached (the drum never snaps): it only finds the front card and centres the first one.
+            snapHelper = androidx.recyclerview.widget.PagerSnapHelper()
+        } else if (carousel.layoutManager == null) {
+            carousel.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(ctx, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
+            snapHelper = androidx.recyclerview.widget.PagerSnapHelper().also { it.attachToRecyclerView(carousel) }
+        }
+        if (state != null) carousel.layoutManager?.onRestoreInstanceState(state)
+        if (!revealed) centreInitially(carousel, if (androidRoms) Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % entries.size) + selected else selected)
+    }
+
+    private fun androidCards(
+        available: List<ImageRef>,
+        setUpId: String?,
+        rememberedImage: ImageRef?,
+        oldImages: Collection<String>,
+    ): List<CatalogEntry> {
         // 0.5.27: HyperOS 4 Global has a card of its own, so the family's card leaves it out (except).
         fun image(family: com.fahadali.oneos.core.model.SystemFamily, fallback: ImageRef, vararg except: String): ImageRef =
             available.firstOrNull { it.family == family && it.id !in except && it.id == setUpId }
-                ?: available.firstOrNull { it.family == family && it.id !in except && it.id in st?.oldImages.orEmpty().values }
+                ?: available.firstOrNull { it.family == family && it.id !in except && it.id in oldImages }
                 ?: rememberedImage?.takeIf { it.family == family && it.id !in except && it.id == setUpId }
                 ?: available.firstOrNull { it.family == family && it.id !in except } ?: fallback
         val color = image(com.fahadali.oneos.core.model.SystemFamily.COLOROS, Images.FIND_N6)
@@ -633,7 +724,7 @@ class SystemsFragment : Fragment() {
         val oneui = image(com.fahadali.oneos.core.model.SystemFamily.ONEUI, Images.ONEUI95)
         val pixelOs = image(com.fahadali.oneos.core.model.SystemFamily.PIXELOS, Images.PIXELOS_ONYX)
         // OxygenOS 16 (Android 16, 0.4.67) only where the phone can take it (One UI 8), and first there.
-        val entries = listOfNotNull(
+        return listOfNotNull(
             // HyperOS 4 Global (0.5.27, tested on the Galaxy A36) first, with its own artwork, on the phones that offer it.
             CatalogEntry(hyperGlobal.shortName, hyperGlobal, R.drawable.os_hyperos_global, true).takeIf { available.any { it.id == hyperGlobal.id } },
             // 0.5.42: on the tablets this is ColorOS 17 (the Pad 4 build), with ColorOS's artwork.
@@ -658,86 +749,49 @@ class SystemsFragment : Fragment() {
             CatalogEntry(color.name, color, R.drawable.os_coloros, available.any { it.id == color.id }),
             CatalogEntry(nothing.name, nothing, R.drawable.os_nothing, available.any { it.id == nothing.id }),
             CatalogEntry(pixel.name, pixel, R.drawable.os_pixel, available.any { it.id == pixel.id }),
-            // The trial offer is specific to iOS. It never unlocks another system's images.
-            CatalogEntry(OneiosSystem.NAME, null, R.drawable.os_oneios, true, own = true)
-                .takeIf { offer != OneiosSystem.Offer.UNAVAILABLE },
-            // macOS 27 (OneMacOS): its own page with the iOS 27 page's look, set up on this phone. The S24 Ultra only.
-            CatalogEntry(com.fahadali.oneos.core.root.OnemacosSteps.NAME, null, R.drawable.os_onemacos, true, own = true, macos = true)
-                .takeIf { offer != OneiosSystem.Offer.UNAVAILABLE && OnemacosSystem.supportedHere() },
         )
+    }
 
-
-        currentEntries = entries
-        if (newLook) {
-            ring.catalog(entries.size)
-            ring.radiusShare = if (resources.getBoolean(R.bool.home_two_pane)) 0.72f else 1.40f
-        }
-        val state = if (revealed) carousel.layoutManager?.onSaveInstanceState() else null
-        carousel.adapter = object : androidx.recyclerview.widget.RecyclerView.Adapter<CarouselHolder>() {
-            override fun getItemCount() = Int.MAX_VALUE
-            override fun onCreateViewHolder(parent: ViewGroup, type: Int): CarouselHolder =
-                CarouselHolder(android.widget.FrameLayout(parent.context).also { if (newLook) CylinderCarousel.shade(it, dp(28).toFloat()) })
-            override fun onBindViewHolder(holder: CarouselHolder, position: Int) {
-                val entry = entries[position % entries.size]
-                val image = entry.image
-                holder.box.removeAllViews()
-                val (width, height) = cardSize(carousel)
-                val verticalInset = ((visibleCardHeight(carousel) - height) / 2).coerceAtLeast(0)
-                holder.box.layoutParams = androidx.recyclerview.widget.RecyclerView.LayoutParams(width, height).apply {
-                    marginStart = cardSideMargin(); marginEnd = cardSideMargin()
-                    topMargin = verticalInset; bottomMargin = verticalInset
+    private fun centreInitially(carousel: androidx.recyclerview.widget.RecyclerView, target: Int) {
+        initialDraw?.let { carousel.viewTreeObserver.removeOnPreDrawListener(it) }
+        initialDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val manager = carousel.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return true
+                if (carousel.width == 0 || carousel.height == 0) return true
+                // A wide window can fit every card before padding. Position the saved card
+                // after adding the end space, before the first frame is revealed.
+                if (!androidRoms && padPager(carousel, cardSize(carousel).first)) {
+                    manager.scrollToPositionWithOffset(target, 0)
+                    return false
                 }
-                holder.box.addView(card(holder.box, p, entry, position,
-                    image?.id == setUpId && setUpId != null, image?.id == pickedId && pickedId != null, image?.id == settingUpId && settingUpId != null, prep.busy, jobsBusy, maintenance?.takeIf { image?.id == setUpId }, st?.oldImages?.entries?.firstOrNull { it.value == image?.id }?.key))
+                val card = manager.findViewByPosition(target)
+                if (card == null) {
+                    val (width, _) = cardSize(carousel)
+                    manager.scrollToPositionWithOffset(target, if (androidRoms) (carousel.width - width - 2 * cardSideMargin()) / 2 else 0)
+                    carousel.postInvalidateOnAnimation()
+                    return false
+                }
+                val distance = snapHelper?.calculateDistanceToFinalSnap(manager, card)
+                if (distance != null && kotlin.math.abs(distance[0]) > 1 && carousel.canScrollHorizontally(distance[0])) {
+                    carousel.scrollBy(distance[0], distance[1])
+                    carousel.postInvalidateOnAnimation()
+                    return false
+                }
+                carousel.viewTreeObserver.removeOnPreDrawListener(this)
+                initialDraw = null
+                revealed = true
+                scaleCards(carousel)
+                carousel.animate().alpha(1f).translationY(0f).setDuration(220)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                return true
             }
-        }
-        if (carousel.layoutManager == null && newLook) {
-            carousel.layoutManager = CylinderCarousel.LayoutManager(ctx, ring) { scaleCards(carousel) }
-            // Not attached (the drum never snaps): it only finds the front card and centres the first one.
-            snapHelper = androidx.recyclerview.widget.PagerSnapHelper()
-        } else if (carousel.layoutManager == null) {
-            carousel.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(ctx, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false)
-            snapHelper = androidx.recyclerview.widget.PagerSnapHelper().also { it.attachToRecyclerView(carousel) }
-        }
-        if (state != null) carousel.layoutManager?.onRestoreInstanceState(state)
-        if (!revealed) {
-            initialDraw?.let { carousel.viewTreeObserver.removeOnPreDrawListener(it) }
-            val family = CarouselSelection.family(ctx)
-            val selected = entries.indexOfFirst { it.image?.family == family }.takeIf { it >= 0 } ?: 2
-            val target = Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % entries.size) + selected
-            initialDraw = object : android.view.ViewTreeObserver.OnPreDrawListener {
-                override fun onPreDraw(): Boolean {
-                    val manager = carousel.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return true
-                    if (carousel.width == 0 || carousel.height == 0) return false
-                    val card = manager.findViewByPosition(target)
-                    if (card == null) {
-                        val (width, _) = cardSize(carousel)
-                        manager.scrollToPositionWithOffset(target, (carousel.width - width - 2 * cardSideMargin()) / 2)
-                        carousel.postInvalidateOnAnimation()
-                        return false
-                    }
-                    val distance = snapHelper?.calculateDistanceToFinalSnap(manager, card)
-                    if (distance != null && (distance[0] != 0 || distance[1] != 0)) {
-                        carousel.scrollBy(distance[0], distance[1])
-                        carousel.postInvalidateOnAnimation()
-                        return false
-                    }
-                    carousel.viewTreeObserver.removeOnPreDrawListener(this)
-                    initialDraw = null
-                    revealed = true
-                    scaleCards(carousel)
-                    carousel.animate().alpha(1f).translationY(0f).setDuration(220)
-                        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-                    return true
-                }
-            }.also { carousel.viewTreeObserver.addOnPreDrawListener(it) }
-        }
+        }.also { carousel.viewTreeObserver.addOnPreDrawListener(it) }
     }
 
     /** Continuous, layout-independent emphasis; snapping still uses the unscaled card bounds. */
     private fun scaleCards(carousel: androidx.recyclerview.widget.RecyclerView) {
         // New look: places the cards on the drum (CylinderCarousel); snapping still uses the flat card bounds.
-        if (newLook) { CylinderCarousel.apply(carousel, ring); return }
+        if (drum) { CylinderCarousel.apply(carousel, ring); return }
         val centre = carousel.paddingLeft + (carousel.width - carousel.paddingLeft - carousel.paddingRight) / 2f
         for (index in 0 until carousel.childCount) {
             val child = carousel.getChildAt(index)
@@ -753,9 +807,6 @@ class SystemsFragment : Fragment() {
             child.scaleY = scale
         }
     }
-
-    /** [own]: a system that is not an image of the table and has its own screen. */
-    private data class CatalogEntry(val name: String, val image: ImageRef?, val art: Int, val supported: Boolean, val own: Boolean = false, val macos: Boolean = false)
 
     private class CarouselHolder(val box: android.widget.FrameLayout) : androidx.recyclerview.widget.RecyclerView.ViewHolder(box)
 
@@ -792,16 +843,15 @@ class SystemsFragment : Fragment() {
         // A system with its own screens (iOS 27): always experimental here. Its button reads as an Android
         // system's does: Show progress while a download or an import runs, Set up while root has reported
         // no runtime or no image set, else Open, which is iOS 27's page (the switch is there).
-        if (entry.own) {
+        if (entry.platform != null) {
             badge.setText(R.string.catalog_experimental)
             val ios = com.fahadali.oneos.session.OneiosJob.state
             // macOS 27 (OneMacOS) shares the runtime and the jobs with iOS 27, and has its own page and setup.
-            val notSetUp = if (entry.macos) {
-                ios.status?.let { it.runtime == null || !it.macosRootReady } != false
-            } else {
-                ios.status?.let { it.runtime == null || !it.hasIosInstallation } == true
+            val notSetUp = when (entry.platform) {
+                Platform.MACOS -> ios.status?.let { it.runtime == null || !it.macosRootReady } != false
+                Platform.IOS -> ios.status?.let { it.runtime == null || !it.hasIosInstallation } == true
             }
-            val running = ios.copying || (entry.macos && ios.job == com.fahadali.oneos.core.root.OneiosFlow.Job.PREPARE_MACOS)
+            val running = ios.copying || (entry.platform == Platform.MACOS && ios.job == com.fahadali.oneos.core.root.OneiosFlow.Job.PREPARE_MACOS)
             val label = when {
                 running -> R.string.systems_show_progress
                 notSetUp -> R.string.catalog_set_up
@@ -809,7 +859,11 @@ class SystemsFragment : Fragment() {
             }
             val open = View.OnClickListener {
                 // Set up, Show progress and Open all land on the system's page since the redesign of 2026-11-25: its checklist is the setup.
-                startActivity(if (entry.macos) OnemacosActivity.intent(ctx) else OneiosActivity.intent(ctx))
+                CarouselSelection.remember(ctx, entry.key)
+                startActivity(when (entry.platform) {
+                    Platform.MACOS -> OnemacosActivity.intent(ctx)
+                    Platform.IOS -> OneiosActivity.intent(ctx)
+                })
             }
             v.findViewById<Button>(R.id.systems_primary).apply {
                 setText(label)
@@ -1013,13 +1067,21 @@ class SystemsFragment : Fragment() {
         return (safeHeight - carousel.paddingTop - carousel.paddingBottom).coerceAtLeast(1)
     }
 
+    /** Leave room to centre the first and last cards without duplicating either. */
+    private fun padPager(carousel: View, width: Int): Boolean {
+        val inset = ((carousel.width - width - 2 * cardSideMargin()) / 2).coerceAtLeast(0)
+        if (carousel.paddingLeft == inset) return false
+        carousel.setPadding(inset, carousel.paddingTop, inset, carousel.paddingBottom)
+        return true
+    }
+
     private fun resizeVisibleCards(carousel: androidx.recyclerview.widget.RecyclerView) {
         if (navigatingAway || carousel.width <= 0 || carousel.height <= 0) return
         val manager = carousel.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return
         val selected = snapHelper?.findSnapView(manager)?.let(manager::getPosition)
         val (width, height) = cardSize(carousel)
         val verticalInset = ((visibleCardHeight(carousel) - height) / 2).coerceAtLeast(0)
-        var changed = false
+        var changed = !androidRoms && padPager(carousel, width)
         for (index in 0 until carousel.childCount) {
             val child = carousel.getChildAt(index)
             val params = child.layoutParams as androidx.recyclerview.widget.RecyclerView.LayoutParams
@@ -1034,8 +1096,8 @@ class SystemsFragment : Fragment() {
                 changed = true
             }
         }
-        if (changed && selected != null && selected != androidx.recyclerview.widget.RecyclerView.NO_POSITION) {
-            manager.scrollToPositionWithOffset(selected, (carousel.width - width - 2 * cardSideMargin()) / 2)
+        if (revealed && changed && selected != null && selected != androidx.recyclerview.widget.RecyclerView.NO_POSITION) {
+            manager.scrollToPositionWithOffset(selected, if (androidRoms) (carousel.width - width - 2 * cardSideMargin()) / 2 else 0)
             carousel.post { scaleCards(carousel) }
         }
     }
