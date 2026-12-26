@@ -46,7 +46,7 @@ object OneiosBugReport {
 
     /** Short version lines for the zip's `summary.txt` and share-sheet body. */
     fun versionLines(v: Versions): List<String> = buildList {
-        add("App: OneOS ${v.appName} (versionCode ${v.appCode})")
+        add("App: OneiOS ${v.appName} (versionCode ${v.appCode})")
         add("Phone: ${v.phoneModel} (${v.phoneDevice}), Android ${v.androidRelease}, ${v.androidBuild}")
         v.androidSdk?.let { add("Android API: $it") }
         v.hostKernel?.let { add("Android kernel: $it") }

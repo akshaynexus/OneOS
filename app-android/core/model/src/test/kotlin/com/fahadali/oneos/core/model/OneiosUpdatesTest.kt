@@ -142,7 +142,7 @@ class OneiosUpdatesTest {
             runtimeKernel = "xnu-new",
         )
         val lines = OneiosBugReport.versionLines(v)
-        assertTrue(lines.any { it.contains("OneOS 0.5.121 (versionCode 250)") })
+        assertTrue(lines.any { it.contains("OneiOS 0.5.121 (versionCode 250)") })
         assertTrue(lines.any { it.contains("SM-S928B (e3q)") })
         assertTrue(lines.any { it.contains("Runtime: 0.1.42") })
         assertTrue(lines.any { it.contains("Image: iOS 27.0.1 (24A446)") })

@@ -9,7 +9,7 @@ import org.junit.Test
 class OneiosFailureTest {
     @Test fun copiesOnlyReleaseVersions() {
         val failure = OneiosFailure("Switch", "Waiting", "Check the log")
-        assertTrue("OneOS 0.5.181 · Runtime v0.1.88" in failure.diagnostic("", "0.5.181", "v0.1.88"))
+        assertTrue("OneiOS 0.5.181 · Runtime v0.1.88" in failure.diagnostic("", "0.5.181", "v0.1.88"))
         assertEquals(failure.diagnostic(), failure.diagnostic("", "0.5.181\nsecret", "https://private"))
     }
 

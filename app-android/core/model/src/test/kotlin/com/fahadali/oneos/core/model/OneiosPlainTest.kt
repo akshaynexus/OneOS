@@ -179,7 +179,7 @@ class OneiosPlainTest {
             "not in init's mount namespace (this shell: mnt:[1], init: mnt:[2])", "One UI's surfaceflinger is not running",
             "mounted under a stage (/data/local/tmp/oneios/x ): a session is running or never returned; restart the phone first",
             "os.img: 3 of 9 bytes arrived", "os.img is too large", "3 of 21 files were received", "the runtime has no bin/xnuhost",
-            "bin/xnuhost is not executable (mode 0755 in runtime.json)", "This runtime needs OneOS 0.9 or newer; this is 0.5.14.",
+            "bin/xnuhost is not executable (mode 0755 in runtime.json)", "This runtime needs OneiOS 0.9 or newer", "This runtime needs OneOS 0.9 or newer; this is 0.5.14.",
             "manifest.json is format 2; this version of OneOS reads format 1",
         )
         for (k in listOf(null, OneiosKind.RUNTIME, OneiosKind.IMAGE)) for (p in corpus) {

@@ -93,7 +93,7 @@ object OneiosTrackerReport {
         sessionInfo: Map<String, Any?>? = null,
     ): Payload {
         val report = metricsJson == null
-        val appVer = if (report) "OneOS ${versions.appName} (versionCode ${versions.appCode})"
+        val appVer = if (report) "OneiOS ${versions.appName} (versionCode ${versions.appCode})"
             else "${versions.appName} (${versions.appCode})".trim()
         val rt = buildString {
             if (report) {

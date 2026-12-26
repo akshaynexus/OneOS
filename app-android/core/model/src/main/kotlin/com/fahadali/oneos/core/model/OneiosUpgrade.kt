@@ -80,7 +80,7 @@ class OneiosUpgrade(
         val opLabel = context?.operation?.let { sanitizeText(it, 80, secret) }?.takeIf { it.isNotEmpty() }
         val eng = context?.engine?.trim()?.lowercase()?.takeIf { it in setOf("xnu", "ikernel", "gunyah") }
         val log = buildString {
-            appendLine("OneOS $appVersion; OneiOS runtime $runtimeVersion")
+            appendLine("OneiOS $appVersion; OneiOS runtime $runtimeVersion")
             if (context != null) {
                 context.deviceModel?.let { sanitizeText(it, 120, secret) }?.takeIf { it.isNotEmpty() }
                     ?.let { appendLine("Device: $it") }
@@ -218,7 +218,7 @@ class OneiosUpgrade(
             "download" in s || "no connection" in s || "network" in s || "resolve host" in s || HTTP.containsMatchIn(s) -> Cause.NETWORK to "transfer failed"
             "previous" in s && "exists" in s -> Cause.BLOCKED to "previous migration retained"
             "session is running" in s || "already running" in s || "another ikernel" in s -> Cause.BLOCKED to "installation in use"
-            "unsupported" in s || "update-v54" in s || "needs oneos" in s -> Cause.UNSUPPORTED to "incompatible version"
+            "unsupported" in s || "update-v54" in s || "needs oneos" in s || "needs oneios" in s -> Cause.UNSUPPORTED to "incompatible version"
             "permission denied" in s || "root access" in s || "root did not" in s -> Cause.ROOT to "root unavailable"
             "interrupted" in s || "tool ended" in s -> Cause.INTERRUPTED to "interrupted before completion"
             "could not confirm" in s || "did not confirm" in s -> Cause.INSTALLER to "installation not confirmed"

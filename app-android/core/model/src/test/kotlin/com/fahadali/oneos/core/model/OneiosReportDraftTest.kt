@@ -156,7 +156,7 @@ class OneiosReportDraftTest {
         assertTrue("current installation" in draft && "versions:" in draft)
         assertTrue("Current:" in body)
         for (text in listOf(draft, body)) {
-            for (value in listOf("OneOS 0.5.183 (versionCode 312)", "0.1.92", "iOS 27.2.1 (24B156)", kernel,
+            for (value in listOf("OneiOS 0.5.183 (versionCode 312)", "0.1.92", "iOS 27.2.1 (24B156)", kernel,
                 "xnu-other", "ikernel", "SM-S928B", "e3q", "Android 16", "BUILD", "6.1.118-android14")) {
                 assertTrue(value, value in text)
             }

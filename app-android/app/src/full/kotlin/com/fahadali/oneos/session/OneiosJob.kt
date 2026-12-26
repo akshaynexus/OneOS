@@ -301,8 +301,8 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
 
     private const val ROOT_FIRST_LINE_MS = 20_000L
     internal const val ROOT_SILENT = "Root did not answer within 20 s. Open your root manager (KernelSU, Magisk or APatch), " +
-        "allow root for OneOS, then Check again. OneOS signed with a new key counts as a new app there."
-    internal const val ROOT_REFUSED = "Root was refused. Allow root for OneOS in your root manager (KernelSU, Magisk or APatch), then Check again"
+        "allow root for OneiOS, then Check again. OneiOS needs its own root grant."
+    internal const val ROOT_REFUSED = "Root was refused. Allow root for OneiOS in your root manager (KernelSU, Magisk or APatch), then Check again"
 
     /** When root last answered a whole `status` ([SystemClock.elapsedRealtime]); 0 = never in this process. */
     @Volatile private var statusAt = 0L
@@ -446,7 +446,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
         // Android is awaiting consent to replace it; never block the way back.
         val upgrading = OneiosUpgradeReports.kind(kind)
         if (OneiosUpgradeReports.blocksDuringAppUpdate(kind) && AppUpdater.replacingApp && !state.busy) {
-            val why = "Finish or cancel the OneOS app update before updating iOS."
+            val why = "Finish or cancel the OneiOS app update before updating iOS."
             update(state.copy(last = kind, failed = true, message = why, failure = why, failureAt = null))
             return
         }
@@ -1434,11 +1434,11 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
         try {
             val m = OneiosImport(kind, root, listener).run({ tar(open()) }, scripts) { manifest ->
                 if (kind == OneiosKind.RUNTIME && manifest.sessionAbi != OneiosSystem.SESSION_ABI) {
-                    throw Failed("This runtime speaks session ABI ${manifest.sessionAbi}; this version of OneOS speaks ${OneiosSystem.SESSION_ABI}.")
+                    throw Failed("This runtime speaks session ABI ${manifest.sessionAbi}; this version of OneiOS speaks ${OneiosSystem.SESSION_ABI}.")
                 }
                 manifest.minOneosFork?.let { need ->
                     if (!OneiosManifests.versionAtLeast(BuildConfig.VERSION_NAME, need)) {
-                        throw Failed("This runtime needs OneOS $need or newer; this is ${BuildConfig.VERSION_NAME}.")
+                        throw Failed("This runtime needs OneiOS $need or newer; this is ${BuildConfig.VERSION_NAME}.")
                     }
                 }
                 val target = if (kind == OneiosKind.RUNTIME) manifest.version else manifest.build

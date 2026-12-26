@@ -10,7 +10,7 @@ data class OneiosFailure(val step: String, val reason: String, val advice: Strin
     fun diagnostic(secret: String = "", appVersion: String? = null, runtimeVersion: String? = null): String {
         val safe = sanitized(secret)
         val versions = listOfNotNull(
-            appVersion?.takeIf(RELEASE::matches)?.let { "OneOS $it" },
+            appVersion?.takeIf(RELEASE::matches)?.let { "OneiOS $it" },
             runtimeVersion?.takeIf(RELEASE::matches)?.let { "Runtime $it" },
         ).joinToString(" · ")
         return listOf("OneiOS · ${safe.step}", versions, safe.body).filter(String::isNotBlank).joinToString("\n").take(MAX_COPY)

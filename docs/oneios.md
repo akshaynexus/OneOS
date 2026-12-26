@@ -21,6 +21,11 @@ same application ID. Subsequent OneiOS updates select one full APK and its match
 `.sha256` from the project release, then check the package, signing certificate and
 version before installation. The root command audit permits only the full manager's
 explicit launcher activity. Older APK names are still understood in release history.
+OneiOS identifies itself by name in root and upgrade errors and in the reports you
+choose to send. The app still recognizes errors from OneOS and older runtime logs.
+
+See [updates by engine](ios-updates.md) and [managing iOS storage](ios-storage.md).
+On a verified iKernel installation, the inactive Hosted XNU image is optional.
 
 **iKernel (Native)** is the recommended default engine on supported iOS 27 phones (Galaxy S24 Ultra, S25/S25+/S25 Ultra,
 S26/S26 Ultra, S23 series, Z Fold5/6/7, Z Flip5/7, etc.) whenever a runtime with `bin/ikernel` and `bin/ikernel-gpuhost`
@@ -247,7 +252,7 @@ runs a host-side battery-temperature CPU cap (50 °C / 52 °C / 55 °C return tr
 
 ### Native iKernel runtime engine (`engine=ikernel`)
 
-Alongside the default **Hosted XNU** engine (`engine=xnu`), OneOS supports switching to **iKernel (Native)**
+OneiOS defaults to **iKernel (Native)** on supported installations
 (`engine=ikernel`, `xnuhost --mode ikernel`) when the staged runtime includes executable `bin/ikernel` and
 `bin/ikernel-gpuhost`. The status check verifies the presence of each executable and its entry in `runtime.sha256`.
 `OneiosFlowTest` exercises the missing-file and checksum refusal messages with both paths.
@@ -255,8 +260,8 @@ Alongside the default **Hosted XNU** engine (`engine=xnu`), OneOS supports switc
 - **Configuration (`oneios_root.sh conf engine`):** Selecting **iKernel (Native)** in the iOS page or **Switches**
   writes `engine=ikernel` and `session-mode=takeover` to `$STAGE/config/xnuhost.conf`, and clears hosted-XNU RAM
   reserve/cap overrides (`ram`, `ram-percent`, `ram-session-reserve`, `ram-giveback`) so iKernel automatically allocates
-  full CPU, GPU, and RAM with no reserved RAM limit. Selecting **Hosted XNU** removes `engine=ikernel` (writing
-  `engine=xnu` if an image config specifies `engine=ikernel`) and keeps all existing hosted-XNU behavior unchanged.
+  memory with the runtime's normal return and thermal safeguards. Selecting **Hosted XNU** writes
+  `engine=xnu` explicitly and restores the hosted image and kernel checks.
 - **Session launch (`oneios_root.sh switch`):** When `engine=ikernel` is selected (via `config/xnuhost.conf` or the
   optional fourth `switch` argument `ikernel`), `oneios_root.sh` verifies both executables against `runtime.sha256`,
   automatically forces takeover mode (`ONEIOS_SESSION_MODE=takeover`), and exports `ONEIOS_ENGINE=ikernel` to the

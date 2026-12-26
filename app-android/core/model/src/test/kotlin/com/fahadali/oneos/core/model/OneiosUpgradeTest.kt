@@ -40,7 +40,7 @@ class OneiosUpgradeTest {
         val report = log.failure("error: copied iOS data differs: /private/var/me token=mysecret\nemail@example.org", now + 8790, "24B156")
         assertEquals(OneiosUpgrade.Cause.INTEGRITY, report.cause)
         val expected = """
-            OneOS 0.5.183; OneiOS runtime 0.1.93
+            OneiOS 0.5.183; OneiOS runtime 0.1.93
             native upgrade: 24B156 -> 24C69
             0 ms: check
             1234 ms: download
