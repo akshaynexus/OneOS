@@ -428,7 +428,7 @@ class OneiosTest {
     @Test
     fun aManifestOfAnotherFormatVersionIsRefused() {
         refused(OneiosKind.IMAGE, imageJson(format = 2), "format 2")
-        refused(OneiosKind.IMAGE, imageJson(format = 2), "update OneOS")
+        refused(OneiosKind.IMAGE, imageJson(format = 2), "update OneiOS")
         refused(OneiosKind.RUNTIME, runtimeJson(format = 0), "format 0")
         refused(OneiosKind.IMAGE, imageJson().replace("\"format\": 1,", ""), "no format")
         refused(OneiosKind.IMAGE, imageJson().replace("\"format\": 1", "\"format\": \"1\""), "whole number")

@@ -2,7 +2,7 @@
 
 ## Android manager
 
-The launcher, storage controls and update prompts call the host app **OneiOS**. The separate guest app and upstream credits still use OneOS.
+The launcher, storage controls, root prompts, device warnings and update prompts call the host app **OneiOS**. The separate guest app and upstream credits still use OneOS.
 
 Install **OneiOS** (`com.akshaynexus.oneios`) while the previous OneOS manager
 (`com.fahadali.oneos`) is still installed. Return to One UI first and grant root to

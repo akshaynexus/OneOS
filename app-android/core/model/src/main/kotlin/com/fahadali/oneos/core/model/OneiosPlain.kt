@@ -203,7 +203,7 @@ object OneiosPlain {
         return when {
             p.isEmpty() -> m("Root returned no reason", "Check again. If no reason appears, open Session logs.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
             p.startsWith("usage:") || "for tests" in p || p.startsWith("test root") ->
-                m("Root rejected the command", "Check that OneOS and the runtime are up to date, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
+                m("Root rejected the command", "Check that OneiOS and the runtime are up to date, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
             "preflight gave no answer" in p ->
                 m("The last check gave no answer", "Check again. If it stays, open Session logs and look at the switch log.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
             p == "stopped" -> m("Stopped", "Nothing set up before was changed. Start again whenever you like.", again, part, Level.WARN)
@@ -214,8 +214,8 @@ object OneiosPlain {
                 m("This step stopped responding", "Start it again. Finished downloads are kept.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER, Level.WARN)
 
             // su timeout / refusal (OneiosJob.readStatus).
-            p.startsWith("root did not answer within") -> m("Root didn't answer", "Open your root manager (KernelSU, Magisk or APatch), allow root for OneOS, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
-            p.startsWith("root was refused") -> m("Root isn't allowed for OneOS", "Allow root for OneOS in your root manager (KernelSU, Magisk or APatch), then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
+            p.startsWith("root did not answer within") -> m("Root didn't answer", "Open your root manager (KernelSU, Magisk or APatch), allow root for OneiOS, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
+            p.startsWith("root was refused") -> m("Root isn't allowed for OneiOS", "Allow root for OneiOS in your root manager (KernelSU, Magisk or APatch), then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
 
             // Android takeover preflight (session-mode=takeover).
             p.startsWith("session-mode") && "not supported on this phone" in p ->
@@ -225,7 +225,7 @@ object OneiosPlain {
             p.startsWith("session-mode") && ("no cpu policy" in p || "temperature" in p) ->
                 m("The takeover's CPU cap can't run here", "Its CPU or temperature files are missing on this phone. Switch without the Android takeover box.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
             p.startsWith("session-mode") && "is not hosted or takeover" in p ->
-                m("The session mode is not one OneOS knows", "session-mode= in the image's xnuhost.conf is hosted or takeover. Fix the image's setting, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.IMAGE)
+                m("The session mode is not one OneiOS knows", "session-mode= in the image's xnuhost.conf is hosted or takeover. Fix the image's setting, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.IMAGE)
 
             // Native iKernel engine preflight and root checks (engine=ikernel).
             "no bin/ikernel" in p || ("bin/ikernel" in p && ("missing" in p || "not the file" in p || "not executable" in p)) ->
@@ -237,24 +237,24 @@ object OneiosPlain {
 
             // App assets & root script delivery.
             "not the pinned one" in p || "not the pinned ones" in p ->
-                m("This copy of OneOS is damaged", "Reinstall OneOS, then open iOS 27 again.", OneiosFix.NONE, OneiosPart.OTHER)
+                m("This copy of OneiOS is damaged", "Reinstall OneiOS, then open iOS 27 again.", OneiosFix.NONE, OneiosPart.OTHER)
             "root script did not arrive intact" in p ->
-                m("The root script didn't arrive", "OneOS's root script reached root damaged. Check again; if it stays, reinstall OneOS.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
+                m("The root script didn't arrive", "OneiOS's root script reached root damaged. Check again; if it stays, reinstall OneiOS.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
             "root script is not in the stage" in p ->
-                m("OneOS's root script changed", "Checking again puts this version's root script back.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
+                m("OneiOS's root script changed", "Checking again puts this version's root script back.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
 
             // Phone and root (preflight's first checks).
             "galaxy s24 ultra" in p ->
                 m("iOS 27 isn't for this phone", "It runs on the Galaxy S24 Ultra (SM-S928), and experimentally on the Galaxy A55 (SM-A556) and A56 (SM-A566) with iOS 16.5.", OneiosFix.NONE, OneiosPart.PHONE)
             "not running as root" in p || "su could not be started" in p || p == "root did not answer in time" || p == "no answer from root" ||
                 p == "stopped before it finished" || p.startsWith("exit ") ->
-                m("Allow root access", "Open your root app and allow OneOS, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
+                m("Allow root access", "Open your root app and allow OneiOS, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
             "no sha256sum" in p ->
-                m("Your phone is missing a tool", "OneOS needs sha256sum to check the files. Update your root app, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
+                m("Your phone is missing a tool", "OneiOS needs sha256sum to check the files. Update your root app, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.PHONE)
             "busybox" in p || "resetprop" in p || "lacks the applets" in p || LACKS_WORD.containsMatchIn(p) ->
                 m(
                     "Your root app is missing a tool",
-                    "OneOS needs a tool your root app doesn't have. Update KernelSU, Magisk or APatch.",
+                    "OneiOS needs a tool your root app doesn't have. Update KernelSU, Magisk or APatch.",
                     OneiosFix.CHECK_AGAIN,
                     if ("(/data/adb" in p || "resetprop" in p || "lacks" in p) OneiosPart.SWITCH else OneiosPart.PHONE,
                 )
@@ -285,15 +285,15 @@ object OneiosPlain {
             "the fairplay kit" in p || "the apple music fetch" in p ->
                 m("The FairPlay kit didn't go in", "The staged runtime's oneios-tool stopped with a reason. Check again; if it stays, open Session logs.", OneiosFix.CHECK_AGAIN, OneiosPart.IMAGE)
             ("oneios_switch.sh" in p || "oneios_return.sh" in p) && ("missing" in p || "not staged" in p || "not root's" in p) ->
-                m("OneOS's switch files are missing", "Getting the runtime again puts them back on the phone.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
+                m("OneiOS's switch files are missing", "Getting the runtime again puts them back on the phone.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
 
             // Runtime & image stage checks.
             "session abi" in p ->
-                m("This runtime doesn't fit this OneOS", "It speaks another session ABI than this OneOS (${OneiosSystem.SESSION_ABI}). Get a matching runtime, or update OneOS.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
+                m("This runtime doesn't fit this OneiOS", "It speaks another session ABI than this OneiOS (${OneiosSystem.SESSION_ABI}). Get a matching runtime, or update OneiOS.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
             "placeholder" in p ->
                 m("This runtime can't start iOS", "It has a stand-in instead of xnuhost. Get a OneiOS release that has xnuhost.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
-            "needs oneos" in p && "or newer" in p ->
-                m("Update OneOS first", "This runtime needs a newer OneOS. Update the app, then get the runtime again.", OneiosFix.NONE, OneiosPart.RUNTIME)
+            ("needs oneos" in p || "needs oneios" in p) && "or newer" in p ->
+                m("Update OneiOS first", "This runtime needs a newer OneiOS. Update the app, then get the runtime again.", OneiosFix.NONE, OneiosPart.RUNTIME)
             "boots format" in p ->
                 m("Image set and runtime don't match", "Make iOS image again for this runtime, or get a runtime that boots this set.", OneiosFix.IMPORT_IMAGE, OneiosPart.IMAGE)
             listCheck == "runtime" || "the staged runtime is not root's" in p ->
@@ -317,15 +317,15 @@ object OneiosPlain {
             "xnuhost" in p ->
                 m("This runtime can't start iOS", "Its xnuhost is missing, or not a program for this phone. Get the runtime again.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
             "mount namespace" in p ->
-                m("OneOS can't reach One UI", "Root runs apart from One UI's own space. Restart your phone, then check again.", OneiosFix.NONE, OneiosPart.SWITCH)
+                m("OneiOS can't reach One UI", "Root runs apart from One UI's own space. Restart your phone, then check again.", OneiosFix.NONE, OneiosPart.SWITCH)
             "has not finished starting" in p ->
                 m("One UI is still starting", "Wait a minute after the phone starts, then check again.", OneiosFix.CHECK_AGAIN, OneiosPart.SWITCH, Level.WARN)
 
             // Pre-switch phone state.
             "getevent" in p || "volume up key" in p || "volume down key" in p || "no ps:" in p ->
-                m("OneOS can't read the volume keys", "You need them to come back to One UI. Restart your phone, then check again.", OneiosFix.NONE, OneiosPart.SWITCH)
+                m("OneiOS can't read the volume keys", "You need them to come back to One UI. Restart your phone, then check again.", OneiosFix.NONE, OneiosPart.SWITCH)
             "battery" in p && "not readable" in p ->
-                m("OneOS can't read the battery", "Restart your phone, then check again.", OneiosFix.NONE, OneiosPart.SWITCH)
+                m("OneiOS can't read the battery", "Restart your phone, then check again.", OneiosFix.NONE, OneiosPart.SWITCH)
             "too warm" in p -> m(
                 "Your phone is too warm",
                 (WARM.find(p)?.groupValues?.get(1)?.let { "The battery is at $it °C. " } ?: "") + "Let it cool down, then check again.",
@@ -345,7 +345,7 @@ object OneiosPlain {
                 "is not root's or is writable by others" in p || "is mounted in the stage" in p -> m(
                 if ("mounted" in p) "Restart your phone first" else "The iOS folder isn't safe to use",
                 if ("mounted" in p) "Something is still mounted in the iOS folder. Restart your phone, then check again."
-                else "Something changed it outside OneOS. Remove the iOS files, then set iOS up again.",
+                else "Something changed it outside OneiOS. Remove the iOS files, then set iOS up again.",
                 if ("mounted" in p) OneiosFix.NONE else OneiosFix.REMOVE, OneiosPart.OTHER,
             )
 
@@ -373,7 +373,7 @@ object OneiosPlain {
             "did not arrive intact" in p || "does not match its sha-256" in p || "damaged or incomplete" in p || "was not read to its end" in p ||
                 "is in the file twice" in p || " is outside " in p || BYTE_SIZE.containsMatchIn(p) || NOT_IN.containsMatchIn(p) ->
                 m("The $label is damaged", "It may not have finished copying or downloading. Get it again; nothing set up before changed.", again, part)
-            "reads format" in p -> m("OneOS can't read this $label", "It is of a newer format. Update OneOS, or build it again for this version.", OneiosFix.NONE, part)
+            "reads format" in p -> m("OneiOS can't read this $label", "It is of a newer format. Update OneiOS, or build it again for this version.", OneiosFix.NONE, part)
             "not a .tar.zst" in p || "is not a oneios runtime" in p || "is not a ios image set" in p || "it is not a " in p ||
                 p.startsWith("runtime.json") || p.startsWith("manifest.json") -> m(
                 if (kind == OneiosKind.IMAGE) "This isn't an iOS image set" else "This isn't a OneiOS runtime",
@@ -399,7 +399,7 @@ object OneiosPlain {
                 m("The phone-built kernel isn't ready", "Tap Update the kernel: it gets Apple's kernelcache from Apple and builds the kernel. Then activate it.", OneiosFix.CHECK_AGAIN, OneiosPart.OTHER)
 
             "permission denied" in p || "operation not permitted" in p ->
-                m("Access denied", "Check OneOS root access and the installed files' permissions before trying again.", OneiosFix.CHECK_AGAIN, part)
+                m("Access denied", "Check OneiOS root access and the installed files' permissions before trying again.", OneiosFix.CHECK_AGAIN, part)
             "read-only file system" in p -> m("Storage is read-only", "The phone couldn't write the files. Check the storage and root setup before retrying.", OneiosFix.CHECK_AGAIN, part)
             else -> {
                 val title = when {
@@ -425,7 +425,7 @@ object OneiosPlain {
             OneiosMessage(title, line, fix, OneiosPart.OTHER, detail = raw)
         return when {
             end == OneiosToolFlow.End.CANCELLED -> m("Stopped", "Run the check again when you are ready.")
-            end == OneiosToolFlow.End.LOST -> m("The tool stopped responding", "Check root access for OneOS, then resume the request.")
+            end == OneiosToolFlow.End.LOST -> m("The tool stopped responding", "Check root access for OneiOS, then resume the request.")
             !view.plainTitle.isNullOrBlank() && !view.plainLine.isNullOrBlank() -> m(view.plainTitle, view.plainLine)
             view.code == "unknown" || view.code == "not-ported" ->
                 m("This runtime cannot do that yet", "Get the latest OneiOS runtime and run the check again.", OneiosFix.GET_RUNTIME)
@@ -472,13 +472,13 @@ object OneiosPlain {
             code == "heat" -> m("Your phone is too warm", heatLine, Level.WARN)
             code == "battery" -> m("Charge your phone", batteryLine, Level.WARN)
             code == "session" || "session is running" in t -> m("An iOS session is still open", "Go back to One UI first, then $action.", Level.BLOCK)
-            "not the pinned one" in t || "reinstall oneos" in t -> m("This copy of OneOS is damaged", "Reinstall OneOS, then open iOS 27 again.", Level.BLOCK)
+            "not the pinned one" in t || "reinstall oneos" in t || "reinstall oneios" in t -> m("This copy of OneiOS is damaged", "Reinstall OneiOS, then open iOS 27 again.", Level.BLOCK)
             checkDecrypt && code == "not-ported" && "decrypt" in t ->
                 m("This runtime can't decrypt iOS yet", "Its oneios-tool can't decrypt Apple's images (step decrypt). Try again with a newer OneiOS runtime.", Level.BLOCK)
             code == "not-ported" || code == "unknown" ->
                 m("This runtime's tool is too old", "Its oneios-tool can't do this step. Get a newer OneiOS runtime, then try again.", Level.BLOCK)
             code == "usage" || code == "outside" ->
-                m("OneOS and the runtime don't agree", "Update OneOS and get the newest OneiOS runtime, then try again.", Level.BLOCK)
+                m("OneiOS and the runtime don't agree", "Update OneiOS and get the newest OneiOS runtime, then try again.", Level.BLOCK)
             code == "audit" -> m(auditTitle, auditLine, Level.BLOCK)
             code == "auth" -> m("Apple's iOS image didn't check out", "Its key or a byte of it was not Apple's, so it was not used. $actionCap.", Level.BLOCK)
             mismatchTitle != null && code == "mismatch" -> m(mismatchTitle, mismatchLine, Level.BLOCK)
@@ -573,8 +573,8 @@ object OneiosPlain {
                 return m("This runtime can't make the image yet", "Its oneios-tool is older than Make iOS image. Try again when OneiOS releases a newer runtime.")
             step == OneiosMakeImageSteps.RUNTIME ->
                 return m("Couldn't get the OneiOS runtime", "Check the connection to GitHub, then tap Make iOS image again.", Level.WARN)
-            step == OneiosMakeImageSteps.STATUS -> return m("Root didn't answer", "Allow root for OneOS, then tap Make iOS image again.")
-            "not the pinned one" in t || "reinstall oneos" in t -> return m("This copy of OneOS is damaged", "Reinstall OneOS, then open iOS 27 again.")
+            step == OneiosMakeImageSteps.STATUS -> return m("Root didn't answer", "Allow root for OneiOS, then tap Make iOS image again.")
+            "not the pinned one" in t || "reinstall oneos" in t || "reinstall oneios" in t -> return m("This copy of OneiOS is damaged", "Reinstall OneiOS, then open iOS 27 again.")
             step == OneiosMakeImageSteps.KBINPUT ->
                 return m("The pairing files didn't arrive", "Root didn't take a file of the build. Check again, then tap Make iOS image again.")
             step == OneiosMakeImageSteps.TOOL ->

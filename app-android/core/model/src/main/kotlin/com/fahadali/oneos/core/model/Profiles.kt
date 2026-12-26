@@ -313,7 +313,7 @@ object Profiles {
     private val EXPECT_NO_START = Finding(
         ID_NOTE_EXPECT_NO_START, Level.WARN, "Will most likely not start",
         "This phone has vendor API 33 (Android 13) and kernel 5.15; the other systems have only run on " +
-            "vendor API 202404 and newer. If the screen stays black, OneOS returns to One UI by itself; " +
+            "vendor API 202404 and newer. If the screen stays black, OneiOS returns to One UI by itself; " +
             "share the session logs afterwards.",
         R_EXPECT_NO_START,
     )
@@ -335,7 +335,7 @@ object Profiles {
     private val EXYNOS = Finding(
         ID_NOTE_EXYNOS, Level.WARN, "First runs on Exynos",
         "Exynos phones have had only a few test sessions so far. The screen, phone calls, Wi-Fi or sound may not work; " +
-            "if the screen stays black, OneOS returns to One UI by itself. Share the session logs afterwards.",
+            "if the screen stays black, OneiOS returns to One UI by itself. Share the session logs afterwards.",
         R_EXYNOS,
     )
 
@@ -353,8 +353,8 @@ object Profiles {
      */
     private val MEDIATEK = Finding(
         ID_NOTE_MEDIATEK, Level.WARN, "First runs on MediaTek",
-        "MediaTek phones have not run OneOS before. The screen, brightness, phone calls, Wi-Fi or sound may not work; " +
-            "if the screen stays black, OneOS returns to One UI by itself. Share the session logs afterwards.",
+        "MediaTek phones have not run OneiOS before. The screen, brightness, phone calls, Wi-Fi or sound may not work; " +
+            "if the screen stays black, OneiOS returns to One UI by itself. Share the session logs afterwards.",
         R_MEDIATEK,
     )
 
@@ -1430,8 +1430,8 @@ object Profiles {
     const val R_TABLET = "tablet"
     private val TABLET = Finding(
         ID_NOTE_TABLET, Level.WARN, "First runs on a Galaxy Tab",
-        "Galaxy Tabs are new to OneOS (testing): ColorOS 17 for tablets has not run on one yet. The screen, sound, " +
-            "S Pen or keyboard cover may not work; if the screen stays black, OneOS returns to One UI by itself. " +
+        "Galaxy Tabs are new to OneiOS (testing): ColorOS 17 for tablets has not run on one yet. The screen, sound, " +
+            "S Pen or keyboard cover may not work; if the screen stays black, OneiOS returns to One UI by itself. " +
             "Share the session logs afterwards.",
         R_TABLET,
     )

@@ -135,7 +135,7 @@ class OneiosPlainTest {
 
     @Test
     fun theAppsOwnAndRootsFailures() {
-        assertEquals("This copy of OneOS is damaged", of("the OneiOS root script in the app is not the pinned one").title)
+        assertEquals("This copy of OneiOS is damaged", of("the OneiOS root script in the app is not the pinned one").title)
         assertEquals("Allow root access", of("root did not answer in time").title)
         assertEquals("This step stopped responding", of("the step stopped reporting progress").title)
         assertEquals("Allow root access", of("su could not be started: No such file").title)
@@ -290,7 +290,7 @@ class OneiosPlainTest {
         assertTrue(stop.line, "removed" in stop.line)
         assertTrue("interrupted" in k("prelink", OneiosToolFlow.End.LOST, null, "the tool ended").title)
         assertEquals("The new kernel didn't pass its checks", k("prelink", OneiosToolFlow.End.REFUSED, "audit").title)
-        assertEquals("This copy of OneOS is damaged", k("kbinput", OneiosToolFlow.End.REFUSED, "mismatch", "the app's kb/pairs.json is not the pinned one: reinstall OneOS").title)
+        assertEquals("This copy of OneiOS is damaged", k("kbinput", OneiosToolFlow.End.REFUSED, "mismatch", "the app's kb/pairs.json is not the pinned one: reinstall OneOS").title)
         assertEquals("This runtime's tool is too old", k("im4p", OneiosToolFlow.End.REFUSED, "unknown").title)
         assertEquals("An iOS session is still open", k("kbcache", OneiosToolFlow.End.REFUSED, null, "an iOS session is running: return to One UI first").title)
         // Make iOS image's stops: every step, end and code in plain words within the limits, and none sends the user to a PC.
@@ -341,7 +341,7 @@ class OneiosPlainTest {
         assertEquals(OneiosFix.CHECK_AGAIN, silent.fix)
         assertTrue(silent.line, silent.line.startsWith("Open your root manager") && "KernelSU" in silent.line)
         val refused = of("Root was refused. Allow root for OneOS in your root manager (KernelSU, Magisk or APatch), then Check again (exit 1)")
-        assertEquals("Root isn't allowed for OneOS", refused.title)
+        assertEquals("Root isn't allowed for OneiOS", refused.title)
         assertEquals(OneiosPart.PHONE, refused.part)
     }
 

@@ -44,7 +44,7 @@ object OneiosSystem {
     fun name(imageVersion: String?): String = "${shortName(imageVersion)} (OneiOS)"
 
     const val BLURB = "Apple's iOS 27 on this phone's own kernel, run by OneiOS's xnuhost. " +
-        "You build the image yourself from Apple's firmware; OneOS never downloads it."
+        "You build the image yourself from Apple's firmware; OneiOS never downloads it."
 
     /** Root's stage for it: separate from the Android guests' ([Images.STAGE_NAME]'s folder). */
     const val STAGE = "/data/local/tmp/oneios"
@@ -540,8 +540,8 @@ object OneiosManifests {
         }
         val format = int("format") ?: error("$name has no format")
         if (format != OneiosSystem.FORMAT) {
-            error("$name is format $format; this version of OneOS reads format ${OneiosSystem.FORMAT}" +
-                if (format > OneiosSystem.FORMAT) " (update OneOS)" else "")
+            error("$name is format $format; this version of OneiOS reads format ${OneiosSystem.FORMAT}" +
+                if (format > OneiosSystem.FORMAT) " (update OneiOS)" else "")
         }
         val version = word("version", required = true)!!
         val want = if (kind == OneiosKind.RUNTIME) "oneios-runtime" else "oneios-image"
@@ -720,7 +720,7 @@ object OneiosManifests {
     fun pairProblem(runtime: OneiosManifest?, image: OneiosManifest?): String? = when {
         runtime == null -> "No OneiOS runtime is staged: xnuhost, the program that runs iOS, comes with it."
         runtime.sessionAbi != OneiosSystem.SESSION_ABI ->
-            "The runtime ${runtime.version} speaks session ABI ${runtime.sessionAbi}, this OneOS speaks ${OneiosSystem.SESSION_ABI}."
+            "The runtime ${runtime.version} speaks session ABI ${runtime.sessionAbi}, this OneiOS speaks ${OneiosSystem.SESSION_ABI}."
         runtime.placeholder -> "The runtime ${runtime.version} carries a placeholder instead of xnuhost: OneiOS has not built xnuhost yet."
         image == null -> "No iOS image set is staged: import the one you built with OneiOS's scripts."
         image.format !in runtime.imageFormats ->
