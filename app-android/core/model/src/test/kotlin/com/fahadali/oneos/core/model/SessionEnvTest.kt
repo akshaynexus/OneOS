@@ -14,7 +14,7 @@ class SessionEnvTest {
             """
             ONEOS_APP=1
             ONEOS_PROFILE=f8u
-            ONEOS_SPLASH_COMPONENT=com.fahadali.oneos/.ui.GapSplashActivity
+            ONEOS_SPLASH_COMPONENT=com.akshaynexus.oneios/com.fahadali.oneos.ui.GapSplashActivity
             ONEOS_WALLPAPER_PROBE=0
             ONEOS_RECORD=0
             ONEOS_LOGCAT=1
@@ -45,7 +45,7 @@ class SessionEnvTest {
             """
             ONEOS_APP=1
             ONEOS_PROFILE=s-ultra-8850
-            ONEOS_SPLASH_COMPONENT=com.fahadali.oneos/.ui.GapSplashActivity
+            ONEOS_SPLASH_COMPONENT=com.akshaynexus.oneios/com.fahadali.oneos.ui.GapSplashActivity
             ONEOS_WALLPAPER_PROBE=0
             ONEOS_RECORD=0
             ONEOS_LOGCAT=1

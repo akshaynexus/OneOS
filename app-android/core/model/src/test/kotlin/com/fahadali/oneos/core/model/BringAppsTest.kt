@@ -7,6 +7,15 @@ import org.junit.Test
 
 class BringAppsTest {
     @Test
+    fun managerPackagesAreNeverGuestApps() {
+        for (id in listOf("com.akshaynexus.oneios", "com.fahadali.oneos")) {
+            for (pkg in listOf(id, "$id.probe")) {
+                assertFalse(pkg, BringApps.eligible(pkg, system = false, launchable = true))
+            }
+        }
+    }
+
+    @Test
     fun realUserAppsAreEligible() {
         for (pkg in listOf("org.telegram.messenger", "nekox.messenger", "com.whatsapp", "com.google.android.youtube")) {
             assertTrue(pkg, BringApps.eligible(pkg, system = false, launchable = true))

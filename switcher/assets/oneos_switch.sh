@@ -298,7 +298,7 @@ done
 # The gap splash (below): the OneOS app's GapSplashActivity, started by root
 # (it is not exported). ONEOS_SPLASH_COMPONENT names another package/.Activity,
 # e.g. com.wewaffles.onelineage/.SplashActivity for the old switcher.
-SPLASH_COMPONENT="${ONEOS_SPLASH_COMPONENT:-com.fahadali.oneos/.ui.GapSplashActivity}"
+SPLASH_COMPONENT="${ONEOS_SPLASH_COMPONENT:-com.akshaynexus.oneios/com.fahadali.oneos.ui.GapSplashActivity}"
 case "$SPLASH_COMPONENT" in
     */*/*|/*|*/|*[!A-Za-z0-9._/]*) refuse "ONEOS_SPLASH_COMPONENT=$SPLASH_COMPONENT is not package/.Activity" ;;
     */*) ;;

@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The full edition (com.fahadali.oneos): the switching screens, merged
+    <!-- The full edition (com.akshaynexus.oneios): the switching screens, merged
          into src/main's manifest. The image is picked in the system file
          picker (ACTION_OPEN_DOCUMENT, a read grant for that one file). Every
          change on the phone is a verb of assets/root/oneos_root.sh, run as
@@ -24,6 +24,11 @@
 
     <!-- Bring Apps includes system packages with no launcher icon. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- Only the previous manager is eligible for a signed, same-user migration. -->
+    <queries>
+        <package android:name="com.fahadali.oneos" />
+    </queries>
 
     <application android:name=".ui.OneOsApplication">
         <service
@@ -192,7 +197,7 @@
 
         <!-- The still OneOS screen for the black gap of a switch. Not exported:
              oneos_switch.sh starts it as root (am start -n
-             com.fahadali.oneos/.ui.GapSplashActivity, ONEOS_SPLASH_COMPONENT)
+             com.akshaynexus.oneios/com.fahadali.oneos.ui.GapSplashActivity, ONEOS_SPLASH_COMPONENT)
              and waits for its "Status: ok" before it freezes One UI's
              surfaceflinger on it. -->
         <activity

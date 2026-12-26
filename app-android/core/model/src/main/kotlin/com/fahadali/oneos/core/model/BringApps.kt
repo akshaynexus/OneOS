@@ -51,6 +51,8 @@ object BringApps {
 
     /** OneOS's own packages and the known root managers: never offered, never brought. */
     val NEVER = setOf(
+        "com.akshaynexus.oneios",
+        "com.akshaynexus.oneios.probe",
         "com.fahadali.oneos",
         "com.fahadali.oneos.guest",
         "com.fahadali.oneos.probe",

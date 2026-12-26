@@ -134,8 +134,8 @@ SYSFS="$T/sys"
 ADB="$T/data/adb"
 
 # --- What this build stages (kept equal to the app's model by StageScriptTest) ---
-APP_PACKAGE=com.fahadali.oneos
-SPLASH_COMPONENT=com.fahadali.oneos/.ui.GapSplashActivity
+APP_PACKAGE=com.akshaynexus.oneios
+SPLASH_COMPONENT=com.akshaynexus.oneios/com.fahadali.oneos.ui.GapSplashActivity
 OLD_SWITCHER=com.wewaffles.onelineage
 IMAGE_SDK=37
 # Experimental tester builds only (0.5.35-oneui8test1): One UI 9.5 (oneui95-s948b, SDK 37) on a phone still on
@@ -2495,7 +2495,7 @@ do_selfupdate() {
     printf '%s\n' "$out" >> "$STAGE/selfupdate.log"
     rm -f "$upapk"
     case "$out" in *Success*) ;; *) refuse "pm: $(printf '%s\n' "$out" | tail -n 1)" ;; esac
-    am start -n "$APP_PACKAGE/.ui.MainActivity" >> "$STAGE/selfupdate.log" 2>&1
+    am start -n "$APP_PACKAGE/com.fahadali.oneos.ui.MainActivity" >> "$STAGE/selfupdate.log" 2>&1
     say "@@OK selfupdate $code"
 }
 

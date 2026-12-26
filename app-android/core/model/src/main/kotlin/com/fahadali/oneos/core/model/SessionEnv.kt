@@ -47,7 +47,7 @@ object SessionEnv {
     const val MAX_BYTES = 4096
 
     /** The app's gap splash; root starts it with `am start -n` (not exported). */
-    const val SPLASH_COMPONENT = "com.fahadali.oneos/.ui.GapSplashActivity"
+    const val SPLASH_COMPONENT = "com.akshaynexus.oneios/com.fahadali.oneos.ui.GapSplashActivity"
 
     /** 1: hide Play services, the Play Store and their helpers in the guest for this session (guest_prepare.sh). */
     const val HIDE_GMS = "ONEOS_GUEST_HIDE_GMS"

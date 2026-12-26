@@ -459,7 +459,7 @@ class StageScriptTest {
         // Before any prepare: no stage at all. The launcher installs the script like begin.
         refused(fr.run(RootScript.Verb.SELFUPDATE, n, sha, "58"), "not in the app's files")
         assertTrue(File(fr.stage, "bin/oneos_root.sh").isFile)
-        val src = File(fr.root, "data/user/0/com.fahadali.oneos/files/oneos-update/OneOS.apk").apply { parentFile.mkdirs(); writeBytes(apk) }
+        val src = File(fr.root, "data/user/0/com.akshaynexus.oneios/files/oneos-update/OneOS.apk").apply { parentFile.mkdirs(); writeBytes(apk) }
         refused(fr.run(RootScript.Verb.SELFUPDATE, (apk.size + 1).toString(), sha, "58"), "of ${apk.size + 1} bytes")
         refused(fr.run(RootScript.Verb.SELFUPDATE, n, "0".repeat(64), "58"), "SHA-256")
         assertFalse(File(fr.stage, "update/OneOS-58.apk").exists())

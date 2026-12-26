@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
-    <string name="app_name">OneOS Probe</string>
+    <string name="app_name">OneiOS Probe</string>
     <string name="before_link_summary">Что читают тесты, root и чем поделились</string>
     <string name="before_probe_reads_title">OneOS Probe только читает данные</string>
     <string name="before_probe_reads_summary">Приложение запускает тесты в режиме чтения с правами root и собирает результаты в ZIP-архив для команды OneOS. На телефоне ничего не меняется: root не записывает файлы и не меняет настройки или свойства системы; прошивка и переключение не выполняются.</string>
