@@ -10,7 +10,7 @@ import java.io.File
  * any system; `{system}` is the image table's name). This is the narrow
  * first part of plan step 7's test: the strings and Kotlin of the new Home,
  * the Switch confirm, Advanced, the screens Advanced opens (Repair or start fresh, Use
- * a downloaded file, Free up space, Last session, For the OneOS team, All
+ * a downloaded file, Free up space, Last session, For the OneiOS team, All
  * checks and Test run, and this edition's About and Before you start texts)
  * and the fix actions. Step 7 widens it to every string except the credits
  * and the legal line.
@@ -48,7 +48,7 @@ class StringsNeutralTest {
      * Advanced and every screen it opens (the redesign's card look): every
      * string and plural of strings_advanced.xml, the overrides of main's About,
      * Before you start and Phone details texts among them. The row titles are
-     * the screens' own titles, so Advanced and For the OneOS team name each
+     * the screens' own titles, so Advanced and For the OneiOS team name each
      * screen as it is titled.
      */
     @Test
@@ -64,7 +64,7 @@ class StringsNeutralTest {
         // The screens' titles: what Advanced's rows and the team's rows say.
         val titles = mapOf(
             "prepare_title" to "Repair or start fresh", "image_title" to "Use a downloaded file", "space_title" to "Free up space",
-            "team_title" to "For the OneOS team", "switch_title" to "All checks and Test run", "report_title" to "Phone details",
+            "team_title" to "For the OneiOS team", "switch_title" to "All checks and Test run", "report_title" to "Phone details",
             "prepare_title_team" to "Setup details", "image_title_team" to "File details and checks",
             // Not "Run tests" next to "Test run" on the OneOS team's screen.
             "tests_title" to "Phone tests",
@@ -102,7 +102,7 @@ class StringsNeutralTest {
         val files = listOf(
             "EditionHome.kt", "SwitchConfirm.kt", "FixActions.kt", "AdvancedActivity.kt",
             // Advanced's screens (the card look): Set up again, Use a downloaded file, Free up space,
-            // Last session, For the OneOS team, All checks and Test run, and their shared pieces.
+            // Last session, For the OneiOS team, All checks and Test run, and their shared pieces.
             "CardScreen.kt", "TeamActivity.kt", "PrepareActivity.kt", "ImageActivity.kt", "OldStagesActivity.kt",
             "LastSessionActivity.kt", "SwitchActivity.kt",
         ).map { File(ui, it) } +

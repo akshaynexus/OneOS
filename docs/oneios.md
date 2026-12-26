@@ -16,6 +16,12 @@ names. The full and probe application IDs are `com.akshaynexus.oneios` and
 `com.akshaynexus.oneios.probe`. The session splash and self-update paths target
 the full app by ID and fully qualified activity class.
 
+Install the first `OneiOS-<version>-debug.apk` manually. Android updates require the
+same application ID. Subsequent OneiOS updates select one full APK and its matching
+`.sha256` from the project release, then check the package, signing certificate and
+version before installation. The root command audit permits only the full manager's
+explicit launcher activity. Older APK names are still understood in release history.
+
 **iKernel (Native)** is the recommended default engine on supported iOS 27 phones (Galaxy S24 Ultra, S25/S25+/S25 Ultra,
 S26/S26 Ultra, S23 series, Z Fold5/6/7, Z Flip5/7, etc.) whenever a runtime with `bin/ikernel` and `bin/ikernel-gpuhost`
 is staged and the user has not explicitly picked another engine. With no `engine=` in any `xnuhost.conf`, the switch

@@ -94,7 +94,7 @@ class StageAuditTest {
         }
         bad("pm install -r --pkg \"\$APP_PACKAGE\" \"\$upapk\"", "pm install -r \"\$upapk\"")
         bad("pm install -r --pkg \"\$APP_PACKAGE\" \"\$upapk\"", "pm install -r --pkg \"\$APP_PACKAGE\" \"\$upsrc\"")
-        bad("am start -n \"\$APP_PACKAGE/.ui.MainActivity\"", "am start -n com.android.settings/.Settings")
+        bad("am start -n \"\$APP_PACKAGE/com.fahadali.oneos.ui.MainActivity\"", "am start -n com.android.settings/.Settings")
         bad("trap '' PIPE", "trap '' INT")
         bad("upsrc=\"\$DATA/user/0/\$APP_PACKAGE/files/oneos-update/OneOS.apk\"", "upsrc=\"\$DATA/user/0/com.android.chrome/x.apk\"")
         bad("    upd=\"\$STAGE/update\"\n", "    upd=\"\$STAGE/update\"\n    x=\"\$DATA/user/0\"\n")

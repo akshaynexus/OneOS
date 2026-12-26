@@ -26,6 +26,23 @@ class OneiosUpdatesTest {
     }
 
     @Test
+    fun prefersTheNewPackageAndRequiresOneUnambiguousApkAndItsChecksum() {
+        val name = "OneiOS-0.5.251-debug.apk"
+        val json = releaseJson(apk = name, body = "OneiOS APK versionCode **380**")
+        fun withAssets(other: String) = json.replace("]}", "," + other.substringAfter("\"assets\":["))
+        val mixed = withAssets(releaseJson())
+        val parsed = requireNotNull(OneiosAppReleases.parse(mixed))
+        assertEquals(name, parsed.assetName)
+        assertEquals("0.5.251", parsed.versionName)
+        assertEquals(380, parsed.versionCode)
+        assertEquals(parsed.url + ".sha256", parsed.sha256Url)
+        assertNull(OneiosAppReleases.parse(withAssets(releaseJson(apk = "OneiOS-0.5.252-debug.apk"))))
+        assertNull(OneiosAppReleases.parse(releaseJson(apk = name, includeSha = false)))
+        assertNull(OneiosAppReleases.parse(releaseJson(apk = "OneiOS-0.5.251-probe-debug.apk")))
+        assertNull(OneiosAppReleases.parse(releaseJson(apk = "OneiOS-0.5.251-debug.apk.bak")))
+    }
+
+    @Test
     fun parsesOneiosAppReleaseAndRejectsIncompleteOrForeignAssets() {
         val r = OneiosAppReleases.parse(releaseJson())
         assertNotNull(r)
