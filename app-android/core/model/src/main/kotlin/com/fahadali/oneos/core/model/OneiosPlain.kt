@@ -13,6 +13,7 @@ enum class OneiosFix {
     BACK_TO_ONE_UI,
     REMOVE,
     SESSION_LOGS,
+    GUNYAH_PREPARE,
 }
 
 /** Preflight order: this phone & root, runtime, image set, pre-switch phone state, or [OTHER] (root/app). */
@@ -53,6 +54,7 @@ object OneiosPlain {
         OneiosFix.BACK_TO_ONE_UI -> "Back to One UI"
         OneiosFix.REMOVE -> "Remove the iOS files"
         OneiosFix.SESSION_LOGS -> "Session logs"
+        OneiosFix.GUNYAH_PREPARE -> "Prepare Gunyah guest"
     }
 
     private val LIST_CHECK = Regex("^(runtime|image)(\\.sha256|\\.ids|/)")
@@ -164,7 +166,7 @@ object OneiosPlain {
             "has no gunyah session" in p || "gunyah runtime is incomplete" in p ->
                 m("Gunyah runtime is incomplete", "Get the latest full OneiOS runtime built with Gunyah, or select Hosted XNU or iKernel under Runtime engine.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
             "gunyah guest files are not staged" in p ->
-                m("Gunyah guest files are missing", "Prepare the Gunyah guest files first, or select Hosted XNU or iKernel under Runtime engine.", OneiosFix.RUNTIME_ENGINE, OneiosPart.IMAGE)
+                m("Gunyah guest isn't ready", "The runtime lacks the Gunyah guest setup kit. Get the latest OneiOS runtime, then check again.", OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME)
             "gunyah data disk is invalid" in p ->
                 m("Gunyah data disk is invalid", "The Gunyah data disk is empty or invalid. Restore a backup or prepare Gunyah again before switching.", OneiosFix.RUNTIME_ENGINE, OneiosPart.IMAGE)
             else -> null

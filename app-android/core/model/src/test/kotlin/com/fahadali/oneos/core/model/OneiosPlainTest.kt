@@ -429,6 +429,10 @@ class OneiosPlainTest {
         assertEquals("Gunyah needs its boot module", needsMod.title)
         assertPlain(needsMod)
 
+        val guestMissing = of("engine=gunyah: Gunyah guest files are not staged: missing or empty os.img.")
+        assertEquals("Gunyah guest isn't ready", guestMissing.title)
+        assertEquals(OneiosFix.GET_RUNTIME, guestMissing.fix)
+        assertEquals(OneiosPart.RUNTIME, guestMissing.part)
         for (p in listOf(
             "engine=gunyah (from the app): this phone has no /dev/gunyah",
             "engine=gunyah: This phone's locked Samsung SM8650 firmware refuses Gunyah VMs. Select Hosted XNU or iKernel.",

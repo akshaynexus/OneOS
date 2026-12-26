@@ -35,7 +35,7 @@ object OneiosFlow {
     /** The one thing to do now: the screen's main button. */
     enum class Next {
         WAIT, NOT_THIS_PHONE, CHECK_AGAIN, GET_RUNTIME, DOWNLOAD_RUNTIME, IMPORT_RUNTIME, IMPORT_IMAGE,
-        BACK_TO_ONE_UI, REMOVE, SESSION_LOGS, REPAIR_IKERNEL, RUNTIME_ENGINE, SWITCH;
+        BACK_TO_ONE_UI, REMOVE, SESSION_LOGS, REPAIR_IKERNEL, RUNTIME_ENGINE, GUNYAH_PREPARE, SWITCH;
 
         companion object {
             fun of(fix: OneiosFix): Next = when (fix) {
@@ -49,6 +49,7 @@ object OneiosFlow {
                 OneiosFix.SESSION_LOGS -> SESSION_LOGS
                 OneiosFix.REPAIR_IKERNEL -> REPAIR_IKERNEL
                 OneiosFix.RUNTIME_ENGINE -> RUNTIME_ENGINE
+                OneiosFix.GUNYAH_PREPARE -> GUNYAH_PREPARE
             }
         }
     }
@@ -147,6 +148,25 @@ object OneiosFlow {
             st == null || st.ready || st.checking -> null
             st?.staged == false -> OneiosPlain.refused("OneiOS is not set up on this phone yet")
             else -> OneiosPlain.refused(st?.notReady.orEmpty())
+        }?.let { msg ->
+            // The raw refusal names the missing guest files. With the setup kit in the runtime, the guest is
+            // prepared on the phone (before a switch when an image is installed, or after the Prepare card's
+            // confirmation when there is none); only a runtime without the kit needs updating.
+            if (st?.gunyahPrepareAvailable == true && msg.detail.contains("gunyah guest files are not staged", ignoreCase = true)) {
+                if (st.image != null) {
+                    OneiosMessage(
+                        "Gunyah guest isn't ready",
+                        "OneOS prepares the Gunyah guest before switching, while One UI stays on.",
+                        OneiosFix.NONE, OneiosPart.SWITCH, Level.INFO, msg.detail,
+                    )
+                } else {
+                    OneiosMessage(
+                        "Gunyah guest isn't ready",
+                        "Prepare the Gunyah guest first; it downloads iOS only when no image is installed.",
+                        OneiosFix.GUNYAH_PREPARE, OneiosPart.SWITCH, Level.INFO, msg.detail,
+                    )
+                }
+            } else msg
         }
         val runtimeCheck = check(st, st?.runtime != null, refusal, OneiosPart.RUNTIME)
         val imageCheck = check(st, st?.image != null, refusal, OneiosPart.IMAGE)

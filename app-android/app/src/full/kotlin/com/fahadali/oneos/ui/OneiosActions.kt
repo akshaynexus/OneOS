@@ -109,6 +109,7 @@ internal object OneiosActions {
         OneiosFlow.Next.BACK_TO_ONE_UI -> OneiosPlain.label(OneiosFix.BACK_TO_ONE_UI)
         OneiosFlow.Next.REMOVE -> OneiosPlain.label(OneiosFix.REMOVE)
         OneiosFlow.Next.SESSION_LOGS -> OneiosPlain.label(OneiosFix.SESSION_LOGS)
+        OneiosFlow.Next.GUNYAH_PREPARE -> OneiosPlain.label(OneiosFix.GUNYAH_PREPARE)
     }
 
     fun run(a: AppCompatActivity, next: OneiosFlow.Next, picker: OneiosPicker) {
@@ -128,6 +129,7 @@ internal object OneiosActions {
             OneiosFlow.Next.BACK_TO_ONE_UI -> OneiosJob.backToOneUi(a)
             OneiosFlow.Next.REMOVE -> confirmRemove(a)
             OneiosFlow.Next.SESSION_LOGS -> a.startActivity(OneiosLogsActivity.intent(a))
+            OneiosFlow.Next.GUNYAH_PREPARE -> askPrepareGunyah(a, OneiosJob.state.status)
             OneiosFlow.Next.SWITCH -> OneiosSwitchConfirm.show(a)
         }
     }
@@ -312,7 +314,18 @@ internal object OneiosActions {
                 withGunyahDisclaimer(a) {
                     OneiosGunyahPrefs.pickGunyah(a)
                     OneiosIkernelPrefs.setPendingLatest(a, false)
-                    OneiosJob.refresh(a)
+                    // With the setup kit staged, picking Gunyah prepares its guest at once instead of making the
+                    // user find and tap a separate Prepare row. Root checks the kit and the phone again itself.
+                    val st = OneiosJob.state.status
+                    // With an installed iOS image, preparing needs no download and one tap less; without one the
+                    // Prepare card keeps the confirmation before downloading iOS from Apple.
+                    if (st != null && st.image != null && st.gunyahPrepareAvailable && !st.gunyahReady &&
+                        !st.sessionOpen && !st.sessionReturning && OneiosJob.canStart()
+                    ) {
+                        OneiosJob.prepareGunyah(a)
+                    } else {
+                        OneiosJob.refresh(a)
+                    }
                 }
             }
         }

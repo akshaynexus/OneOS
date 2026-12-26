@@ -957,22 +957,29 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
             app.getString(R.string.oneios_macos_prepare_done)
         }
 
-    /** Download and stage the Gunyah guest in One UI. Switching remains a separate user action. */
+    /** Root's `gunyah-prepare`: builds and stages the Gunyah guest while One UI stays on. */
+    private fun prepareGunyahRoot(app: Context) {
+        var lastStep: String? = state.message
+        must(
+            root(
+                app, OneiosRoot.Verb.GUNYAH_PREPARE,
+                silenceMs = 30 * 60_000L, firstLineMs = ROOT_FIRST_LINE_MS,
+                onLine = { reply ->
+                    reply.steps.lastOrNull()?.takeIf { it != lastStep }?.let { label ->
+                        lastStep = label
+                        upgrade?.noteLine(label)
+                        say(label)
+                    }
+                },
+            ),
+        )
+    }
+
+    /** Download and stage the Gunyah guest in One UI. Picking Gunyah or switching also runs this automatically. */
     fun prepareGunyah(ctx: Context) =
         job(ctx, Phase.STAGING, OneiosFlow.Job.GUNYAH_PREPARE, ctx.getString(R.string.oneios_gunyah_prepare_check)) { app ->
             upgrade?.step(Stage.PREPARE, label = ctx.getString(R.string.oneios_gunyah_prepare_check))
-            must(
-                root(
-                    app, OneiosRoot.Verb.GUNYAH_PREPARE,
-                    silenceMs = 30 * 60_000L, firstLineMs = ROOT_FIRST_LINE_MS,
-                    onLine = { reply ->
-                        reply.steps.lastOrNull()?.takeIf { it != state.message }?.let { label ->
-                            upgrade?.noteLine(label)
-                            say(label)
-                        }
-                    },
-                ),
-            )
+            prepareGunyahRoot(app)
             app.getString(R.string.oneios_gunyah_prepare_done)
         }
 
@@ -1281,6 +1288,40 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
             }
             if (profile?.id == Profiles.ID_A35 || hostRow?.name == "galaxy-a35") {
                 OneiosSystem.a35ImageProblem(profile, hostRow, readStatus(app).image?.build)?.let { throw Failed(it) }
+            }
+            // Gunyah's guest files are prepared here, without another tap: a selected Gunyah engine with the setup
+            // kit in the runtime builds its guest (from the installed iOS image, or by downloading it) before the
+            // switch preflight runs. Long like a staging job, so keep the app in the foreground while it works.
+            if (engine == OneiosEngine.GUNYAH && state.status?.gunyahReady != true) {
+                // The status may predate a runtime staged a moment ago: read it again when it lacks the kit or image.
+                val gunyah = state.status?.takeIf { it.gunyahPrepareAvailable && it.image != null } ?: readStatus(app)
+                if (gunyah.gunyahPrepareAvailable != true || gunyah.image == null) {
+                    throw Failed(
+                        if (gunyah.gunyahPrepareAvailable == true) {
+                            "Gunyah guest files are not staged: no installed iOS image is ready for the on-phone setup. Use Prepare Gunyah guest first."
+                        } else {
+                            "Gunyah guest files are not staged: this runtime does not include the Gunyah guest setup kit. " +
+                                "Update the OneiOS runtime, then switch again."
+                        },
+                    )
+                }
+                update(
+                    state.copy(
+                        phase = Phase.STAGING,
+                        message = app.getString(R.string.oneios_gunyah_prepare_check),
+                        since = SystemClock.elapsedRealtime(),
+                    ),
+                )
+                OneiosService.start(app)
+                upgrade?.step(Stage.PREPARE, label = app.getString(R.string.oneios_gunyah_prepare_check))
+                prepareGunyahRoot(app)
+                update(
+                    state.copy(
+                        phase = Phase.SWITCHING,
+                        message = "Staging session scripts…",
+                        since = SystemClock.elapsedRealtime(),
+                    ),
+                )
             }
             // This build's session scripts and boot screen, before every switch: an app update reaches the stage
             // without a new import. A refusal here (no stage yet, an open session) is not the answer: root's
