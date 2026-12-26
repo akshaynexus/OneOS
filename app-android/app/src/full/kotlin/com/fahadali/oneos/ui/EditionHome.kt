@@ -53,6 +53,7 @@ import com.fahadali.oneos.session.AppUpdater
 import com.fahadali.oneos.session.LaunchJob
 import com.fahadali.oneos.session.LogJob
 import com.fahadali.oneos.session.OldStagesJob
+import com.fahadali.oneos.session.OneosMigration
 import com.fahadali.oneos.session.PrepareJob
 import com.fahadali.oneos.session.QuickSwitch
 import com.fahadali.oneos.session.Readiness
@@ -94,6 +95,7 @@ internal object EditionHome {
      * the system on Home's last check and the last launch's.
      */
     fun started(a: MainActivity) {
+        if (OneosMigration.deferUsage(a)) return
         UsageCheckIn.maybeSend(
             a,
             profile = { Profiles.resolve(Build.MODEL, Build.DEVICE, Build.SOC_MODEL).profile?.id },

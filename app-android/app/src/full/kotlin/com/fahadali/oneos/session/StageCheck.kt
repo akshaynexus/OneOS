@@ -97,6 +97,8 @@ object StageCheck : BackgroundJob<StageCheck.State>(State(), "oneos-check") {
         update(State(Phase.RUNNING, step = AppText.get(R.string.job_prepare_checking_root), result = keep))
         executor.execute {
             val r = runCatching { runBlocking(app, mode) { update(state.copy(step = it)) } }
+            // Home and its retries only. Never change preferences during Prepare or Switch's final checks.
+            if (mode == Mode.FULL && r.isSuccess) OneosMigration.afterRootGranted(app)
             val now = SystemClock.elapsedRealtime()
             r.fold(
                 onSuccess = { update(State(Phase.DONE, result = it, endedAt = now)) },

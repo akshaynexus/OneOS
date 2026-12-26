@@ -3,6 +3,7 @@ package com.fahadali.oneos.session
 import android.content.Context
 import com.fahadali.oneos.BuildConfig
 import com.fahadali.oneos.core.model.Hashes
+import com.fahadali.oneos.core.root.OneiosFlow
 import com.fahadali.oneos.core.root.OneiosRoot
 import com.fahadali.oneos.core.root.OneiosStatus
 import com.fahadali.oneos.core.root.OneiosToolSession
@@ -87,7 +88,15 @@ internal object OneiosRootRunner {
         } finally {
             trackShell?.invoke(null)
         }
-        return Answer(reply, lines ?: emptyList(), end, answered)
+        val answer = Answer(reply, lines ?: emptyList(), end, answered)
+        // A user can open iOS first or grant root there after refusing Home. Resolve choices before the idle UI.
+        if (verb == OneiosRoot.Verb.STATUS && answer.ok && OneiosJob.state.job == OneiosFlow.Job.CHECK) {
+            OneosMigration.afterRootGranted(app) {
+                val status = OneiosStatus.parse(reply.results)
+                !status.sessionOpen && !status.sessionReturning
+            }
+        }
+        return answer
     }
 
     /**
