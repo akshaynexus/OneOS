@@ -32,6 +32,9 @@ object OneiosCrashDetect {
         val redactedTail: List<String>,
         val modifiedEpochSec: Long?,
     ) {
+        /** Check all retained lines before the report text gets clipped. */
+        fun gpuRefusal() = OneiosGpuSupport.metalRefusal(headline, summary, redactedTail.joinToString("\n"))
+
         fun reportBrokenText(): String = buildString {
             appendLine("iOS session crashed and returned to Android: $headline")
             if (summary.isNotBlank()) appendLine(summary)

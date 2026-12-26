@@ -7,6 +7,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OneiosUpgradeTest {
+    @Test fun currentAndLegacyGpuRefusalsDoNotSendOrBlockUnrelatedQueuedFailures() {
+        val raw = "hardware Metal preflight failed: metal2vulkan-runtime refused it (Mali-G68: the device is below the runtime's floor: it lacks Vk"
+        val failure = upgrade().failure(raw, now, null, OneiosUpgrade.Context("Switch", errorSummary = raw))
+        assertTrue(OneiosUpgradeQueue.enqueue(emptyList(), failure, now, true).isEmpty())
+        val old = OneiosUpgradeQueue.Entry(failure.key, failure.cause, now, "old", Base64.getEncoder().encodeToString(failure.bundle()))
+        val timeout = OneiosUpgradeQueue.enqueue(emptyList(), upgrade().failure("timeout", now), now, true).single()
+        val restored = OneiosUpgradeQueue.decode(OneiosUpgradeQueue.encode(listOf(old, timeout)))
+        assertNull(OneiosUpgradeQueue.due(restored.take(1), now, true))
+        assertEquals(timeout, OneiosUpgradeQueue.due(restored, now, true))
+        val modelOnly = failure.copy(log = "OneOS 0.5.243\nDevice: SM-X115 (gta9) · Android 16\nOperation: Switch")
+        val oldDevice = old.copy(zip = Base64.getEncoder().encodeToString(modelOnly.bundle()))
+        assertNull(OneiosUpgradeQueue.due(listOf(oldDevice), now, true))
+        // A legacy GPU error can share the generic key with a later, unrelated failure.
+        val other = failure.copy(log = "OneOS 0.5.243\nDevice: SM-S928B (e3q)\nError: firmware load failed")
+        val queued = OneiosUpgradeQueue.enqueue(listOf(old), other, now, true)
+        assertEquals(1, queued.size)
+        assertNotNull(OneiosUpgradeQueue.due(queued, now, true))
+    }
+
     private val now = 10_000L
     private fun upgrade() = OneiosUpgrade(OneiosUpgrade.Kind.NATIVE, "0.5.183", "0.1.93", "24B156", "24C69", now)
     private val challenge = OneiosTrackerReport.Challenge("n", "signed", "expires", 8, upgradeFailure = true)

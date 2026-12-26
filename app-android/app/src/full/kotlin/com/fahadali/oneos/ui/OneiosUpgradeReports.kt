@@ -5,12 +5,15 @@ import android.os.Build
 import android.os.SystemClock
 import com.fahadali.oneos.BuildConfig
 import com.fahadali.oneos.core.model.OneiosConf
+import com.fahadali.oneos.core.model.OneiosGpuSupport
 import com.fahadali.oneos.core.model.OneiosReportDraft
+import com.fahadali.oneos.core.model.OneiosTrackerReport
 import com.fahadali.oneos.core.model.OneiosUpgrade
 import com.fahadali.oneos.core.model.OneiosUpgradeQueue
 import com.fahadali.oneos.core.root.OneiosFlow
 import com.fahadali.oneos.core.root.OneiosStatus
 import com.fahadali.oneos.session.OneiosConfJob
+import com.fahadali.oneos.session.OneiosGpu
 import com.fahadali.oneos.session.OneiosJob
 import java.util.Base64
 import java.util.concurrent.atomic.AtomicBoolean
@@ -198,7 +201,7 @@ internal object OneiosUpgradeReports {
                 )
                 log.failure(err, SystemClock.elapsedRealtime(), refreshed.version(kind), ctx, BuildConfig.ONEIOS_TRACKER_KEY)
             }
-            save(app, failure, allowed, kind == OneiosUpgrade.Kind.NATIVE)
+            save(app, failure, allowed && OneiosGpuSupport.metalRefusal(reason) == null, kind == OneiosUpgrade.Kind.NATIVE)
         }
     }
 
@@ -216,7 +219,7 @@ internal object OneiosUpgradeReports {
     ) {
         val app = ctx.applicationContext
         // OneiOS #549: no failure report for a GPU iOS cannot run on.
-        if (com.fahadali.oneos.session.OneiosGpu.unsupported(app) != null) return
+        if (OneiosGpu.unsupported(app) != null || OneiosGpuSupport.metalRefusal(reason) != null) return
         val now = SystemClock.elapsedRealtime()
         val log = OneiosUpgrade(kind, BuildConfig.VERSION_NAME, status?.runtime?.version, status.version(kind), null, now)
         if (kind == OneiosUpgrade.Kind.SWITCH) log.progress(OneiosUpgrade.Stage.LAUNCH, now)
@@ -269,7 +272,7 @@ internal object OneiosUpgradeReports {
         if (native) edit.remove(IN_PROGRESS).remove(CAN_REPORT)
         if (failure != null) {
             edit.putString(LAST, failure.log)
-            if (allowed && enabled(app) && OneiosReporting.trackerAvailable) {
+            if (allowed && enabled(app) && OneiosReporting.trackerAvailable && OneiosGpu.unsupported(app) == null) {
                 val items = OneiosUpgradeQueue.decode(p.getString(QUEUE, null))
                 val queued = OneiosUpgradeQueue.enqueue(items, failure, System.currentTimeMillis(), true)
                 edit.putString(QUEUE, OneiosUpgradeQueue.encode(queued))
@@ -282,20 +285,26 @@ internal object OneiosUpgradeReports {
         if (!enabled(app) || !OneiosReporting.trackerAvailable || !prefs(app).contains(QUEUE) || !sending.compareAndSet(false, true)) return
         Thread({
             try {
+                if (OneiosGpu.unsupported(app) != null) return@Thread
                 // Reserve the attempt before I/O, so a failed request or process death cannot spin.
                 // Same bytes + nonce on a later attempt; the tracker deduplicates accepted requests.
                 val item = take(app) ?: return@Thread
-                fun allowed() = enabled(app) && OneiosUpgradeQueue.decode(prefs(app).getString(QUEUE, null)).any { it.incident == item.incident }
+                fun allowed() = enabled(app) && OneiosGpu.unsupportedCached() == null &&
+                    OneiosUpgradeQueue.decode(prefs(app).getString(QUEUE, null)).any { it.incident == item.incident }
                 if (!allowed()) return@Thread
                 val challenge = OneiosReporting.fetchTrackerChallenge().getOrThrow()
                 if (!challenge.upgradeFailure || !allowed()) return@Thread
                 val bytes = Base64.getDecoder().decode(item.zip)
                 val metadata = OneiosUpgrade.metadata(challenge, item.cause, bytes, item.incident, ::allowed)
                 if (!allowed()) return@Thread
-                val sent = OneiosReporting.upload(bytes.size.toLong(), metadata) { stream ->
+                val sent = OneiosReporting.upload(app, bytes.size.toLong(), metadata) { stream ->
                     check(allowed())
                     stream.write(bytes)
-                }.getOrThrow()
+                }.getOrElse {
+                    // A permanent 422 is terminal for this incident only. Never file it via the fallback.
+                    if (it is OneiosTrackerReport.UnsupportedGpu) acknowledge(app, item)
+                    return@Thread
+                }
                 acknowledge(app, item)
                 OneiosReporting.rememberSubmitted(app, sent)
             } catch (_: Exception) {

@@ -14,6 +14,13 @@ object OneiosTrackerReport {
     const val RAW_PROFILE_HEADER = "X-OneiOS-Profile"
     const val MAX_SAVED_REPORTS = 12
 
+    /** The tracker already knows this incompatibility. Never retry it as a text or failure report. */
+    class UnsupportedGpu : IllegalStateException(OneiosGpuSupport.METAL_UNSUPPORTED.message)
+
+    private fun submissionError(status: Int, body: String, root: Map<*, *>?): Exception =
+        if (status == 422 && root?.get("code") == "unsupported_gpu") UnsupportedGpu()
+        else IllegalStateException(httpError(status, body))
+
     data class Challenge(
         val nonce: String,
         val sig: String,
@@ -187,6 +194,8 @@ object OneiosTrackerReport {
 
     fun jsonBody(payload: Payload): ByteArray {
         require(OneiosReportDraft.hasProblem(payload.broken)) { "Describe what’s broken." }
+        checkGpu(payload.deviceModel, payload.deviceSlug, payload.profileInfo, payload.settings)
+        if (OneiosGpuSupport.metalRefusal(payload.broken, payload.works, payload.changed) != null) throw UnsupportedGpu()
         val parts = mutableListOf<String>()
         fun addStr(key: String, value: String) {
             if (value.isNotEmpty()) parts.add("\"$key\":${jsonQuote(value)}")
@@ -271,7 +280,23 @@ object OneiosTrackerReport {
         )
     }
 
+    private fun checkGpu(deviceModel: String, slug: String?, profile: Map<String, Any?>?, settings: List<String> = emptyList()) {
+        fun setting(name: String) = settings.firstOrNull { it.startsWith("auto-$name=") }?.substringAfter('=')?.trim()
+        fun field(name: String) = profile?.get(name) as? String
+        if (listOfNotNull(deviceModel, slug, field("model"), field("codename"), field("device"), setting("model"),
+                setting("codename")).any(OneiosGpuSupport::knownReportDevice)) throw UnsupportedGpu()
+        val mali = listOfNotNull(field("gpu_probe"), setting("gpu-probe"), setting("gpu-renderer"))
+            .any { MALI.containsMatchIn(it) }
+        if (mali && listOfNotNull(field("vulkan_version"), setting("vulkan")).any {
+                VULKAN_SETTING.matches(it) && OneiosGpuSupport.vulkanTooOld(it.substringBefore(',')) == true
+            }) throw UnsupportedGpu()
+    }
+
+    private val MALI = Regex("""(?i)\bmali\b""")
+    private val VULKAN_SETTING = Regex("""1\.\d+(?:\.\d+)?(?:,level=\d+)?""")
+
     fun deviceProfileJsonBody(payload: DeviceProfilePayload): ByteArray {
+        checkGpu(payload.deviceModel, payload.deviceSlug, payload.profileInfo)
         require(payload.attestationJson.isNotBlank()) { "Private profile submissions require PoW attestation." }
         val parts = mutableListOf<String>()
         fun addStr(key: String, value: String) {
@@ -300,7 +325,7 @@ object OneiosTrackerReport {
     fun parseDeviceProfileResponse(statusCode: Int, body: String): Result<DeviceProfileSent> {
         val root = runCatching { JsonRead.parse(body) as? Map<*, *> }.getOrNull()
         if (statusCode != 200 && statusCode != 201) {
-            return Result.failure(IllegalStateException(httpError(statusCode, body)))
+            return Result.failure(submissionError(statusCode, body, root))
         }
         val profile = root?.get("profile") as? Map<*, *>
             ?: return Result.failure(IllegalStateException("Tracker response did not include profile details."))
@@ -331,7 +356,7 @@ object OneiosTrackerReport {
     fun parseSubmitResponse(trackerUrl: String, statusCode: Int, body: String): Result<Submitted> {
         val root = runCatching { JsonRead.parse(body) as? Map<*, *> }.getOrNull()
         if (statusCode != 201 && statusCode != 202) {
-            return Result.failure(IllegalStateException(httpError(statusCode, body)))
+            return Result.failure(submissionError(statusCode, body, root))
         }
         val report = root?.get("report") as? Map<*, *>
             ?: return Result.failure(IllegalStateException("Tracker response did not include report details."))

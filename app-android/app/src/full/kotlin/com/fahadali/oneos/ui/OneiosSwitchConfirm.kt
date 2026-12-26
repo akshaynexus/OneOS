@@ -39,6 +39,7 @@ internal object OneiosSwitchConfirm {
     fun show(a: AppCompatActivity, afterUpdate: Boolean = false) {
         val s = OneiosJob.state
         if (s.busy) return OneiosErrors.busy(a, R.string.oneios_running_switch)
+        if (OneiosReporting.refuseForGpu(a)) return
         if (!s.flow.ready && !(s.offered != null && OneiosGunyahPrefs.readyToCheck(a, s.status))) {
             // Root's last check no longer passes (the page shows why): check again instead of asking.
             OneiosJob.refresh(a)

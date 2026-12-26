@@ -8,6 +8,54 @@ import org.junit.Test
 
 class OneiosTrackerReportTest {
     @Test
+    fun onlyTheStructuredUnsupportedGpuRejectionIsTerminal() {
+        val denied = """{"code":"unsupported_gpu","error":"Unsupported","hint":"See #549"}"""
+        for ((code, body) in listOf(
+            422 to denied, 500 to denied, 422 to """{"code":"bad_bundle","hint":"unsupported_gpu"}""",
+            422 to """{"error":"unsupported_gpu"}""", 422 to "unsupported_gpu",
+        )) {
+            val terminal = code == 422 && body == denied
+            val report = OneiosTrackerReport.parseSubmitResponse("https://tracker.invalid", code, body)
+            val profile = OneiosTrackerReport.parseDeviceProfileResponse(code, body)
+            assertEquals(terminal, report.exceptionOrNull() is OneiosTrackerReport.UnsupportedGpu)
+            assertEquals(terminal, profile.exceptionOrNull() is OneiosTrackerReport.UnsupportedGpu)
+        }
+    }
+
+    @Test
+    fun explicitGpuRefusalsCannotBecomeTextOrZipReports() {
+        val report = OneiosTrackerReport.Payload("", "ONEIOS_GPU_UNSUPPORTED: failed", "", "1", "2", "unlisted")
+        assertTrue(runCatching { OneiosTrackerReport.jsonBody(report) }.exceptionOrNull() is OneiosTrackerReport.UnsupportedGpu)
+        assertTrue(runCatching { OneiosTrackerReport.rawMetadataHeader(report) }.exceptionOrNull() is OneiosTrackerReport.UnsupportedGpu)
+        assertTrue(OneiosTrackerReport.jsonBody(report.copy(broken = "hardware Metal preflight failed: timeout")).isNotEmpty())
+        assertTrue(runCatching {
+            OneiosTrackerReport.jsonBody(report.copy(broken = "Cannot start", changed = "ONEIOS_GPU_UNSUPPORTED"))
+        }.exceptionOrNull() is OneiosTrackerReport.UnsupportedGpu)
+    }
+
+    @Test
+    fun reportAndProfileSerializationCheckStructuredDeviceFieldsOnly() {
+        val report = OneiosTrackerReport.Payload("", "Used an SM-A346E before, now Wi-Fi fails", "", "1", "2", "SM-S928B (e3q)")
+        assertTrue(OneiosTrackerReport.jsonBody(report).isNotEmpty())
+        val known = report.copy(deviceModel = "Samsung SM-A346E/DS · Android 16 (36)")
+        assertTrue(runCatching { OneiosTrackerReport.jsonBody(known) }.exceptionOrNull() is OneiosTrackerReport.UnsupportedGpu)
+        for (legacy in listOf(
+            report.copy(deviceSlug = "gta9"),
+            report.copy(settings = listOf("auto-codename=a34x")),
+            report.copy(settings = listOf("auto-gpu-probe=mali-proprietary", "auto-vulkan=1.1.0,level=1")),
+            report.copy(profileInfo = mapOf("gpu_probe" to "drm-mali", "vulkan_version" to "1.2.0")),
+        )) assertTrue(runCatching { OneiosTrackerReport.rawMetadataHeader(legacy) }.exceptionOrNull() is OneiosTrackerReport.UnsupportedGpu)
+        for (version in listOf("level=1", "1.3.0", "1.10.0", "1.2?")) {
+            val settings = listOf("auto-gpu-renderer=Mali-G68", "auto-vulkan=$version")
+            assertTrue(OneiosTrackerReport.jsonBody(report.copy(settings = settings)).isNotEmpty())
+        }
+        val profile = OneiosTrackerReport.DeviceProfilePayload(OneiosTrackerReport.ProfileKind.SESSION_PROFILE, "1", "2",
+            "unknown", attestationJson = "test", profileInfo = mapOf("codename" to "gts9fewifi"))
+        assertTrue(runCatching { OneiosTrackerReport.rawProfileHeader(profile) }.exceptionOrNull() is OneiosTrackerReport.UnsupportedGpu)
+        assertTrue(OneiosTrackerReport.rawProfileHeader(profile.copy(profileInfo = mapOf("soc" to "s5e8835"))).isNotEmpty())
+    }
+
+    @Test
     fun aRawZipKeepsReportMetadataOutOfTheUploadBody() {
         val payload = OneiosTrackerReport.Payload("école", "wifi", "", "1.0", "0.1.82", "SM-S928B")
         val header = OneiosTrackerReport.rawMetadataHeader(payload)

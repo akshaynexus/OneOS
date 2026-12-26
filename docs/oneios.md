@@ -46,21 +46,30 @@ the contract between the two repositories.
 | **Experimental** | Galaxy A55 (SM-A556, a55x, s5e8845, profile a55) | iOS 16.5 (20F66, prelinked with 24A446 XNU) | Hosted only. Requires a OneiOS runtime with the galaxy-a55 row from [OneiOS #209](https://github.com/akshaynexus/OneiOS/pull/209). Contributor-reported boot and brightness on SM-A556E; this combined build has not been tested on hardware. |
 | **Automatic, untested** | Unlisted ARM64 devices with a model and codename | iOS 27 | Requires iKernel, DRM takeover, hardware Metal and explicit untested-device and takeover acknowledgements. |
 | **Unavailable** | Missing identity, incompatible ABI, disabled or conflicting device profiles | — | No automatic offer. |
-| **GPU not supported** | Galaxy A15 (`SM-A155*`, `a15`, MT6789), Moto G06 (`lagos`, MT6769), Galaxy A16 (`SM-A165*`, `a16`, MT6789), Galaxy A33 (`SM-A336*`, `a33x`, Exynos 1280), and any other Mali GPU reporting Vulkan below 1.3 | — | Refused before anything is staged or switched; no tracker reports for it. Tracked in [OneiOS #549](https://github.com/akshaynexus/OneiOS/issues/549). |
+| **GPU not supported** | Galaxy A15 (`SM-A155`, `a15`), A16 (`SM-A165`, `a16`), A17 (`SM-A175`, `a17`), A26 (`SM-A266`, `a26x`), A33 (`SM-A336`, `a33x`), A34 (`SM-A346`, `a34x`), Tab S9 FE Wi-Fi (`SM-X510`, `gts9fewifi`), Tab A9 (`SM-X115`, `gta9`), Moto G06 (`lagos`) and Mali GPUs reporting Vulkan below 1.3 | — | OneOS stops setup and switching. Follow [OneiOS #549](https://github.com/akshaynexus/OneiOS/issues/549). |
 
-**GPU not supported (OneiOS #549).** iKernel draws through hardware Metal (metal2vulkan), which needs a Vulkan
-1.3-class GPU with the features and workgroup limits Metal's shaders use. `OneiosGpuSupport` (core/model, unit tested)
-decides from facts read without root (model, codename, `ro.soc.model`, `ro.hardware.egl`, Android's
-`FEATURE_VULKAN_HARDWARE_VERSION`): the four phones of #549 are refused by model prefix or codename whatever the probe
-says, since the A15 (#507) and the G06 (#505) report Vulkan 1.3 and the iKernel GPU host still refuses them
-(`rt-refused-no-device`); the A16 (#514) lacks the required features and limits; the A33 (#504) reports Vulkan 1.1.
-Any other Mali GPU (EGL `mali`, or a Mali-only chip) whose Vulkan version is below 1.3 is refused by the same rule. A
-Mali GPU with Vulkan 1.3 or an unknown version is not refused, and Adreno and Xclipse GPUs are not judged by it. On a
-refused phone the iOS page shows a **GPU not supported** card with the reason and the main button is off; every
-setup job (download, import, Make iOS image, kernel update, switch) is refused before it starts, and so is the
-automatic update. Report a problem, Report a device test, crash reports (manual and automatic), failure reports and
-profile requests show the explanation instead of sending, with **View logs** and a link to #549. Checking, returning
-to One UI, removing and viewing logs still work.
+**GPU not supported.** iKernel needs hardware Metal. Before setup, OneOS checks the model family (including
+regional codes such as `SM-A346E` and `A346E`), exact codename and Android's Vulkan version without root. A driver
+can advertise Vulkan 1.3 and still lack required features. On the [Galaxy A34](https://github.com/akshaynexus/OneiOS/issues/614)
+the runtime reported missing `shaderOutputLayer` and 512 compute workgroup invocations where it needs 1024.
+Sharing a GPU family or chip with one of these devices is insufficient to block another device.
+
+On other models, OneOS also recognizes `ONEIOS_GPU_UNSUPPORTED` from the runtime during status and switch checks.
+Older runtimes must show a specific hardware Metal capability failure, including the clipped
+[Tab A9 refusal](https://github.com/akshaynexus/OneiOS/issues/613). A timeout, missing GPU host, module warning or
+driver error alone remains reportable. **Check again** refreshes the runtime verdict. Checking, viewing logs,
+returning to One UI, restoring the previous kernel and removing files remain available.
+
+The refusal card links to **View logs** and #549. It replaces setup and report prompts for an unsupported GPU.
+OneOS checks manual reports, device tests, private profiles, crashes and automatic failure reports before upload,
+including failures queued by older app versions. HTTP 422 with `code: "unsupported_gpu"` ends that submission
+without another attempt or a fallback issue. A saved failure or pasted diagnostic does not change the phone's
+GPU verdict. Local log exports, issue history and separately opted-in performance telemetry remain available.
+
+Host JVM tests cover the device matches, both clipped refusals, report serialization, retries and return to
+One UI. Run the focused checks from `app-android/` with
+`./gradlew :core:model:test --tests '*OneiosGpuSupportTest' --tests '*OneiosTrackerReportTest' --tests '*OneiosUpgradeTest' :core:root:testDebugUnitTest --tests '*OneiosFlowTest' :app:testFullDebugUnitTest --tests '*OneiosReportingAppTest'`.
+No phone was booted and no report was submitted during validation.
 
 The **automatic profile** applies only to the iOS card. It never adds an Android ROM choice or
 modifies the user's saved engine. The app checks eligibility again before launch. Both
@@ -454,7 +463,7 @@ reuses OneOS's One UI layouts and components:
   filtered failure log into a report, even without a tracker key. **Report failed setup, upgrades, and crashes
   automatically** is off by default, independent of performance telemetry and manual log sharing. Choose once at a
   native update, from a crash banner, or in **Log sharing settings**. Turning it off clears queued uploads.
-  Cancelled tasks do not file reports. A later status check recovers an interrupted native upgrade if its original
+  Cancelled tasks and confirmed unsupported GPUs do not file reports. A later status check recovers an interrupted native upgrade if its original
   build is still active, and checks whether the last returned iOS session ended in a crash/panic/failsafe
   (deduplicated by session key so a crash is never reported or prompted twice).
   With consent, failed setup, Gunyah setup, Make iOS image, iKernel repair, runtime/image/kernel/add-on updates,

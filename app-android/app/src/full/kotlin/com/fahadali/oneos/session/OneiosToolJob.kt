@@ -229,6 +229,8 @@ object OneiosToolJob : BackgroundJob<OneiosToolJob.State>(State(), "oneos-oneios
             statusProblem?.let { return problem(it) }
             // Update the kernel: what it needs before the tool starts (an image set of the pinned build, a runtime with a kernel).
             val status = OneiosStatus.parse(statusLines)
+            OneiosGpu.checked(status)
+            if (flow.mode == "work") OneiosGpu.unsupported(app)?.let { return problem(it.message) }
             upgrade?.installed(status)
             if (flow == Flow.KERNEL) update(state.copy(stepDetail = "Checking kernel pairing files…"))
             val kernel = if (flow == Flow.KERNEL) kernelUpdate(app, status) ?: return else null
@@ -531,7 +533,7 @@ object OneiosToolJob : BackgroundJob<OneiosToolJob.State>(State(), "oneos-oneios
                     // The iOS screens: the new image set, and what is next (the switch).
                     val status = io.status()
                     OneiosJob.statusRead(app, status)
-                    status.getOrNull()?.takeUnless { stop }?.let { installed ->
+                    status.getOrNull()?.takeUnless { stop || OneiosGpu.unsupportedCached() != null }?.let { installed ->
                         runCatching {
                             OneiosNativeKit.ensure(installed) { verb, args ->
                                 if (stop) throw java.io.IOException("stopped")

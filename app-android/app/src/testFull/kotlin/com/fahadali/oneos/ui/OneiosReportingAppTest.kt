@@ -11,8 +11,10 @@ import com.fahadali.oneos.core.model.OneiosReportDraft
 import com.fahadali.oneos.core.model.OneiosUpgrade
 import com.fahadali.oneos.core.model.OneiosUpgradeQueue
 import com.fahadali.oneos.core.root.OneiosFlow
+import com.fahadali.oneos.core.root.OneiosStatus
 import com.fahadali.oneos.session.AppUpdateBusyCheck
 import com.fahadali.oneos.session.OldStagesJob
+import com.fahadali.oneos.session.OneiosGpu
 import com.fahadali.oneos.session.OneiosJob
 import com.fahadali.oneos.session.OneiosToolJob
 import org.junit.Assert.assertEquals
@@ -27,6 +29,48 @@ import org.junit.Test
  * operation classification, deduplication, prefilled error-report drafts, and crash/issue workflows.
  */
 class OneiosReportingAppTest {
+    @Test
+    fun currentPreflightAndSwitchBlockReportsUntilRecheckedWithoutBlockingReturn() {
+        val refusal = "hardware Metal preflight failed: Could not open module param file | " +
+            "metal2vulkan-runtime refused it (Mali-G57 MC2: the device is below the runtime's fl"
+        val checked = OneiosStatus.parse(listOf("stage present", "session none never", "ready 0 $refusal"))
+        val failure = OneiosFailure("Checking this phone", "iKernel check failed", "", refusal)
+        val driver = failure.copy(detail = "hardware Metal preflight failed: failed to load driver")
+        val ready = checked.copy(ready = true, notReady = null)
+        try {
+            OneiosGpu.checked(ready)
+            assertFalse(OneiosErrors.reportable(failure))
+            assertTrue(OneiosErrors.reportable(driver))
+            OneiosGpu.checked(checked)
+            assertEquals(549, OneiosGpu.unsupportedCached()?.trackingIssue)
+            assertFalse(OneiosErrors.reportable(driver))
+            val input = OneiosFlow.Input(checked, offered = true)
+            val flow = OneiosFlow.of(input)
+            assertEquals("GPU not supported", flow.problem?.title)
+            assertEquals(OneiosFlow.Next.SESSION_LOGS, flow.next)
+            assertEquals(OneiosFlow.Next.BACK_TO_ONE_UI, OneiosFlow.of(input.copy(status = checked.copy(sessionOpen = true))).next)
+            OneiosGpu.checked(ready)
+            assertTrue(OneiosErrors.reportable(driver))
+            OneiosGpu.switchFailed("PREFLIGHT REFUSED: ONEIOS_GPU_UNSUPPORTED: missing shaderOutputLayer")
+            assertNotNull(OneiosGpu.unsupportedCached())
+            OneiosGpu.checked(ready.copy(checking = true))
+            assertNotNull(OneiosGpu.unsupportedCached())
+            OneiosGpu.checked(checked.copy(notReady = driver.detail))
+            assertTrue(OneiosErrors.reportable(driver))
+        } finally {
+            OneiosGpu.checked(ready)
+        }
+    }
+
+    @Test
+    fun crashChecksIncludeEvidenceClippedOutOfTheDraft() {
+        val crash = OneiosCrashDetect.DetectedCrash("key", OneiosCrashDetect.CrashKind.SETUP, "setup failed",
+            "failure", List(15) { "x".repeat(170) } + "ONEIOS_GPU_UNSUPPORTED", null)
+        assertFalse("ONEIOS_GPU_UNSUPPORTED" in crash.reportBrokenText())
+        assertNotNull(crash.gpuRefusal())
+        assertNull(crash.copy(redactedTail = listOf("Mali-G68 driver failed")).gpuRefusal())
+    }
+
     @Test
     fun automaticFailureReportingCoversSetupGunyahIkernelSwitchAndUpgradesWithoutBlockingSwitchOnAppUpdate() {
         assertEquals(OneiosUpgrade.Kind.GUNYAH, OneiosUpgradeReports.kind(OneiosFlow.Job.GUNYAH_PREPARE))
