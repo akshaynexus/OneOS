@@ -1,5 +1,6 @@
 package com.fahadali.oneos.ui
 
+import androidx.annotation.StringRes
 import com.fahadali.oneos.R
 import com.fahadali.oneos.core.model.ImageRef
 import com.fahadali.oneos.core.model.OneiosSystem
@@ -7,7 +8,10 @@ import com.fahadali.oneos.core.root.OnemacosSteps
 import com.fahadali.oneos.session.AndroidRomPolicy
 
 /** Platforms with their own setup screens are independent of the optional Android image catalogue. */
-internal enum class Platform { IOS, MACOS }
+internal enum class Platform(@StringRes val tabLabel: Int) {
+    IOS(R.string.app_name),
+    MACOS(R.string.onemacos_name),
+}
 
 internal data class CatalogEntry(
     val name: String,

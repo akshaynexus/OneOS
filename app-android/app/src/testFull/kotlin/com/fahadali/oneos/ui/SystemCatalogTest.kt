@@ -1,5 +1,6 @@
 package com.fahadali.oneos.ui
 
+import com.fahadali.oneos.R
 import com.fahadali.oneos.core.model.Images
 import com.fahadali.oneos.core.model.OneiosSystem.Offer
 import com.fahadali.oneos.core.model.SystemFamily
@@ -41,6 +42,14 @@ class SystemCatalogTest {
             assertEquals(listOf(Platform.IOS, Platform.MACOS), cards.map { it.platform })
             assertTrue(cards.all { it.supported })
             assertEquals(1, SystemCatalog.selected(cards, "MACOS"))
+        }
+    }
+
+    @Test fun platformTabsFollowTheCardsEvenWhenMacSetupIsUnavailable() {
+        for (supported in listOf(false, true)) {
+            val cards = defaults(macos = supported)
+            assertEquals(listOf(R.string.app_name, R.string.onemacos_name), cards.map { it.platform?.tabLabel })
+            assertEquals(listOf("IOS", "MACOS"), cards.map { it.key })
         }
     }
 

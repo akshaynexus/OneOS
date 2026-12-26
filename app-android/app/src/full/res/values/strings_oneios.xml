@@ -503,6 +503,7 @@
 
     <!-- macOS 27 (OneMacOS): its own page with the iOS 27 page's look and macOS steps (docs/oneios.md, "OneMacOS"). -->
     <string name="onemacos_title">macOS 27 (OneMacOS)</string>
+    <string name="onemacos_name" translatable="false">OneMacOS</string>
     <string name="onemacos_short">macOS 27</string>
     <string name="onemacos_not_this_phone">OneMacOS runs only on the Galaxy S24 Ultra for now.</string>
     <string name="onemacos_conf_failed">xnuhost.conf was not changed</string>

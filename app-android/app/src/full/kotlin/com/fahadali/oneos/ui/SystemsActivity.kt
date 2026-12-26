@@ -47,6 +47,7 @@ import com.fahadali.oneos.session.Readiness
 import com.fahadali.oneos.session.PrepareJob
 import com.fahadali.oneos.session.SessionPrefs
 import com.fahadali.oneos.session.StageCheck
+import com.google.android.material.tabs.TabLayout
 import java.util.concurrent.Executors
 import dev.oneuiproject.oneui.R as OuiIcons
 
@@ -327,10 +328,16 @@ class SystemsFragment : Fragment() {
                     swiping = true
                     swipeStart = snapHelper?.findSnapView(layout)?.let(layout::getPosition) ?: androidx.recyclerview.widget.RecyclerView.NO_POSITION
                 }
-                if (state == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE && swiping) rv.post {
-                    if (rv.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE || !swiping) return@post
+                if (state == androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE && (swiping || !androidRoms)) rv.post {
+                    if (!rv.isAttachedToWindow || rv.scrollState != androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE) return@post
                     val selected = snapHelper?.findSnapView(layout)?.let(layout::getPosition)
-                    if (selected != null) rememberCard(rv.context, selected)
+                    // Keyboard and accessibility scrolling also move the pager without a touch drag.
+                    if (!androidRoms && selected != null && selected >= 0) {
+                        val tabs = view.findViewById<TabLayout>(R.id.systems_platforms)
+                        if (tabs.selectedTabPosition != selected) tabs.getTabAt(selected)?.select()
+                    }
+                    if (!swiping) return@post
+                    if (androidRoms && selected != null) rememberCard(rv.context, selected)
                     if (selected != null && selected != swipeStart) {
                         val samsungTick = if (androidx.reflect.DeviceInfo.isOneUI())
                             androidx.reflect.view.SeslHapticFeedbackConstantsReflector.semGetVibrationIndex(41) else -1
@@ -645,6 +652,8 @@ class SystemsFragment : Fragment() {
             androidCards(p?.images().orEmpty(), setUpId, rememberedImage, st?.oldImages?.values.orEmpty())
         }
         val selected = CarouselSelection.selected(ctx, entries)
+        val tabs = root.findViewById<TabLayout>(R.id.systems_platforms)
+        tabs.visibility = if (!androidRoms && entries.size > 1) View.VISIBLE else View.GONE
         if (selected == null) {
             initialDraw?.let { carousel.viewTreeObserver.removeOnPreDrawListener(it) }
             initialDraw = null
@@ -658,6 +667,7 @@ class SystemsFragment : Fragment() {
         if (currentEntries.map { it.key } != entries.map { it.key }) {
             chooser?.collapse(animated = false)
             revealed = false
+            if (!androidRoms) bindPlatformTabs(tabs, carousel, entries, selected)
         }
         currentEntries = entries
         if (drum) {
@@ -693,6 +703,33 @@ class SystemsFragment : Fragment() {
         }
         if (state != null) carousel.layoutManager?.onRestoreInstanceState(state)
         if (!revealed) centreInitially(carousel, if (androidRoms) Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % entries.size) + selected else selected)
+    }
+
+    /** The finite pager can show just one card at a time. Keep both names in view. */
+    private fun bindPlatformTabs(
+        tabs: TabLayout,
+        carousel: androidx.recyclerview.widget.RecyclerView,
+        entries: List<CatalogEntry>,
+        selected: Int,
+    ) {
+        tabs.clearOnTabSelectedListeners()
+        tabs.removeAllTabs()
+        entries.forEachIndexed { index, entry ->
+            val label = requireNotNull(entry.platform).tabLabel
+            tabs.addTab(tabs.newTab().setText(label).setContentDescription(entry.name), index == selected)
+        }
+        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                val manager = carousel.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return
+                rememberCard(carousel.context, tab.position)
+                if (snapHelper?.findSnapView(manager)?.let(manager::getPosition) == tab.position) return
+                carousel.stopScroll()
+                manager.scrollToPositionWithOffset(tab.position, 0)
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
     }
 
     private fun androidCards(
