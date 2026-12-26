@@ -2,7 +2,6 @@ package com.fahadali.oneos.session
 
 import android.content.Context
 import com.fahadali.oneos.R
-import com.fahadali.oneos.core.model.OneiosEngine
 import com.fahadali.oneos.core.root.OneiosRoot
 import com.fahadali.oneos.core.root.OneiosStorage
 
@@ -25,9 +24,9 @@ internal object OneiosStorageJob : BackgroundJob<OneiosStorageJob.State>(State()
 
     private fun run(ctx: Context, operation: String) {
         if (state.busy) return
-        val status = OneiosJob.state.status
-        if (status?.engine != OneiosEngine.IKERNEL || status.sessionOpen || status.sessionReturning ||
-            !OneiosJob.canStart() || OneiosConfJob.state.busy) {
+        val status = OneiosUsageJob.state.status ?: OneiosJob.state.status
+        if (!OneiosStorage.supported(status, OneiosGunyahPrefs.engine(ctx, status)) ||
+            !OneiosJob.canStart() || OneiosConfJob.state.writing) {
             update(State(problem = ctx.getString(R.string.oneios_storage_busy)))
             return
         }
@@ -44,6 +43,7 @@ internal object OneiosStorageJob : BackgroundJob<OneiosStorageJob.State>(State()
                     answer != null && !answer.ok -> State(problem = answer.problem)
                     report == null -> State(problem = app.getString(R.string.oneios_storage_update))
                     report.live -> State(problem = app.getString(R.string.oneios_storage_stopped))
+                    !report.confirms(operation) -> State(problem = app.getString(R.string.oneios_storage_unconfirmed))
                     else -> State(report = report, saved = saving)
                 }
             } catch (e: Exception) {

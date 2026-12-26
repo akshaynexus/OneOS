@@ -2542,7 +2542,7 @@ class OneiosScriptTest {
         }
     }
 
-    /** A setup whose app is gone is ended by the next one, and a reset deletes all but the record of the last start. */
+    /** The image, native guest and downloads are physically separate, even when the same file has two names. */
     @Test
     fun storageShowsEachPartOnceAndCleansOnlyOldFiles() = each { f ->
         fun put(path: String, kib: Int) = File(f.stage, path).apply { parentFile.mkdirs() }.writeBytes(ByteArray(kib * 1024) { 1 })
@@ -2557,7 +2557,13 @@ class OneiosScriptTest {
         put("ikernel-root/Applications/a", 300)
         put("disks/disk0s1", 60)
         put(".v54-24C69/firmware/141-82188-100.dmg.aea", 90)
+        put(".v54-24C69/firmware/profile.toml", 200)
         put("image.new/disk.img", 200)
+        put(".v54-firmware-24C69/system.dmg.part", 100)
+        put("runtime.old-123/bin/xnuhost", 100)
+        put("image.old-123/disk.img", 100)
+        put("image.old-user/keep", 8)
+        put("data/ikernel-scratch/state", 8)
         put("kernel.prev/kernel.kc", 80)
         val guest = File(f.root, "data/local/tmp/oneos-ios").apply { mkdirs() }
         java.nio.file.Files.createLink(File(guest, "disk.img").toPath(), File(f.stage, "image/disk.img").toPath())
@@ -2569,14 +2575,14 @@ class OneiosScriptTest {
             val got = (usage.parts[part] ?: 0L) / 1024
             assertTrue("$part: $got KiB, not about $kib\n${shown.text}", got in kib..kib + 40)
         }
-        near(OneiosUsage.Part.IMAGE, 484)
+        near(OneiosUsage.Part.IMAGE, 400)
         near(OneiosUsage.Part.RUNTIME, 100)
         near(OneiosUsage.Part.HOSTED_DATA, 150)
         near(OneiosUsage.Part.IKERNEL, 360)
         near(OneiosUsage.Part.OLD_IOS, 90)
-        // Only small stage metadata + root script remain in OTHER.
-        near(OneiosUsage.Part.OTHER, File(f.stage, "bin/oneios_root.sh").length() / 1024)
-        near(OneiosUsage.Part.DOWNLOADS, 250)
+        assertTrue(usage.parts.getValue(OneiosUsage.Part.OTHER) > File(f.stage, "bin/oneios_root.sh").length())
+        near(OneiosUsage.Part.DOWNLOADS, 300)
+        near(OneiosUsage.Part.OLD_BUILDS, 250)
         near(OneiosUsage.Part.KERNEL_BACKUP, 80)
         near(OneiosUsage.Part.GUNYAH, 0)
         assertTrue(usage.freeBytes > 0)
@@ -2591,6 +2597,12 @@ class OneiosScriptTest {
         assertOk(f.verb(OneiosRoot.Verb.STORAGE, listOf("clean", "downloads")))
         assertFalse(File(f.stage, "sapd-kit").exists())
         assertFalse(File(f.stage, "image.new").exists())
+        assertFalse(File(f.stage, ".v54-firmware-24C69").exists())
+        assertTrue(File(f.stage, "image.old-123").exists())
+        assertOk(f.verb(OneiosRoot.Verb.STORAGE, listOf("clean", "old-builds")))
+        assertFalse(File(f.stage, "image.old-123").exists())
+        assertFalse(File(f.stage, "runtime.old-123").exists())
+        assertTrue(File(f.stage, "image.old-user/keep").exists())
         assertFalse(File(f.stage, "kb-24B156").exists())
         assertTrue(File(f.stage, "kb-24C69/kernelcache.macho").exists())
         assertTrue(File(f.stage, "kernel.prev/kernel.kc").exists())
@@ -2601,16 +2613,166 @@ class OneiosScriptTest {
         assertFalse(File(f.stage, "disks").exists())
         // With ikernel-root gone, remove-old-ios also cleans leftover .v54-* firmware archives.
         assertOk(f.verb(OneiosRoot.Verb.REMOVE_OLD_IOS))
-        assertFalse(File(f.stage, ".v54-24C69").exists())
+        assertFalse(File(f.stage, ".v54-24C69/firmware/141-82188-100.dmg.aea").exists())
+        assertTrue(File(f.stage, ".v54-24C69/firmware/profile.toml").exists())
         // On engine=ikernel: ikernel is protected, hosted-data can be deleted.
         File(f.stage, "config").mkdirs()
         File(f.stage, "config/xnuhost.conf").writeText("engine=ikernel\n")
         put("ikernel-root/Applications/b", 40)
         assertRefused(f.verb(OneiosRoot.Verb.STORAGE, listOf("clean", "ikernel")), "iKernel is selected")
         assertOk(f.verb(OneiosRoot.Verb.STORAGE, listOf("clean", "hosted-data")))
-        assertFalse(File(f.stage, "data").exists())
+        assertFalse(File(f.stage, "data/data.img").exists())
+        assertTrue(File(f.stage, "data/ikernel-scratch/state").exists())
         for (kept in listOf("image/disk.img", "runtime/bin/xnuhost", "ikernel-root/Applications/b")) assertTrue(kept, File(f.stage, kept).exists())
         assertTrue(File(guest, "disk.img").exists())
+    }
+
+    @Test
+    fun storageOnlyDropsTheReviewedHostedImageForAnIndependentNativeRoot() = each { f ->
+        val tool = """
+            [ "$1 $2 $4 $6" = "phone ikernel --local --check" ] || exit 91
+            case "$3" in
+                update-v54) echo "WARNING: linker: fixture" >&2; echo "iKernel: installed 24C69" ;;
+                prepare-v54)
+                    case "${'$'}MODE" in
+                        broken) exit 1 ;;
+                        missing) echo "iKernel root needs preparation before takeover (download required)" ;;
+                        extra) echo "unexpected result" >&2; echo "iKernel root ready" ;;
+                        refresh) echo "iKernel root needs preparation before takeover (refresh iOS storage)" ;;
+                        *) echo "iKernel root ready" ;;
+                    esac ;;
+                *) exit 91 ;;
+            esac
+        """.trimIndent()
+        runtimeWith(f, mapOf("ikernel" to "exit 0", "ikernel-gpuhost" to "exit 0", "oneios-tool" to tool))
+        assertOk(f.image())
+        fun put(path: String, contents: String) = File(f.stage, path).apply { parentFile!!.mkdirs(); writeText(contents) }
+        val marker = "ONEIOS_IKERNEL_WITHOUT_IMAGE=1\n"
+        val switch = put("oneios_switch.sh", marker)
+        val config = put("config/xnuhost.conf", "engine=ikernel\n")
+        put("ikernel-root/.system-volume", "1")
+        put("ikernel-root/private/var/.data-volume", "1")
+        put("ikernel-root/private/var/photo", "keep")
+        val disk = put("disks/disk0s1", "0".repeat(32) + "NXSB")
+        put("data/data.img", "keep")
+        put("data/ikernel-scratch/profile", "keep")
+        put("sapd-kit/sapd-ios", "keep")
+        put("kernel.prev/kernel.kc", "keep")
+        put("make/inputs/extra", "keep")
+        val payload = File(f.stage, "image/os.img").apply { writeBytes(ByteArray(1024 * 1024) { 1 }) }
+        val cache = File(f.stage, "make/inputs/system")
+        Files.createLink(cache.toPath(), payload.toPath())
+        val storage = OneiosRoot.Verb.STORAGE
+        fun show(vararg selected: String): OneiosUsage {
+            val report = f.verb(storage, listOf("show") + selected)
+            assertOk(report)
+            return checkNotNull(OneiosUsage.parse(report.reply.results)) { report.text }
+        }
+        val usage = show()
+        val review = show("image")
+        assertTrue(usage.parts.getValue(OneiosUsage.Part.IMAGE) >= payload.length())
+        assertTrue(review.parts.getValue(OneiosUsage.Part.IMAGE) < payload.length())
+        assertEquals(usage.total, review.total)
+        val key = requireNotNull(review.hostedImageKey)
+        fun remove(mode: String = "", token: String = key) =
+            f.verb(storage, listOf("clean", "hosted-image-$token"), env = mapOf("MODE" to mode))
+        assertRefused(remove(token = "a".repeat(64)), "changed")
+        config.writeText("engine=xnu\n")
+        assertRefused(remove(), "changed")
+        config.writeText("engine=ikernel\nikernel-os=macos\n")
+        assertRefused(remove(), "changed")
+        config.writeText("engine=ikernel\nikernel-root=/data/custom-root\n")
+        assertRefused(remove(), "changed")
+        config.writeText("engine=ikernel\nikernel-scratch=/data/image/work\n")
+        assertRefused(remove(), "changed")
+        config.writeText("engine=ikernel\n")
+        switch.writeText("old switch\n")
+        assertNull(show().hostedImageKey)
+        assertRefused(remove(), "changed")
+        switch.writeText(marker)
+        assertRefused(remove("missing"), "Prepare and verify")
+        assertRefused(remove("extra"), "Prepare and verify")
+        assertRefused(remove("broken"), "needs repair")
+        val restore = File(f.stage, "kernel.cur-123").apply { mkdir() }
+        assertRefused(remove(), "restore")
+        assertTrue(restore.delete())
+        val markerFile = put(".v54-exchange", "pending")
+        assertRefused(remove(), "incomplete")
+        assertTrue(markerFile.delete())
+        put("control/boot", "boot-1")
+        val state = put("control/state", "returning")
+        assertRefused(remove(), "session")
+        state.writeText("returned")
+        val mount = File(f.root, "proc/self/mountinfo")
+        val original = mount.readText()
+        mount.appendText("2 0 8:2 / /data/local/tmp/oneios/image rw - ext4 /dev/root rw\n")
+        assertRefused(remove(), "mounted")
+        mount.writeText(original)
+        disk.writeText("not a disk")
+        assertNull(show().hostedImageKey)
+        assertRefused(remove(), "changed")
+        disk.writeText("0".repeat(32) + "NXSB")
+        val legacy = put("image/overlay/userland/xnuhost.conf", "engine=ikernel\nscale=3\n")
+        assertNull(show().hostedImageKey)
+        assertRefused(remove(), "changed")
+        assertTrue(legacy.delete())
+        assertTrue(payload.exists())
+        val oldKey = requireNotNull(show().hostedImageKey)
+        File(f.stage, "image.ids").appendText("\n")
+        assertRefused(remove(token = oldKey), "changed")
+        assertOk(remove("refresh", requireNotNull(show("image").hostedImageKey)))
+        for (name in listOf("image", "image.ids", "image.sha256", "image.conf")) assertFalse(File(f.stage, name).exists())
+        for (name in listOf(
+            "data/data.img", "data/ikernel-scratch/profile", "ikernel-root/private/var/photo", "sapd-kit/sapd-ios",
+            "kernel.prev/kernel.kc", "make/inputs/extra",
+        )) assertEquals("keep", File(f.stage, name).readText())
+        assertTrue(disk.exists() && config.exists() && cache.length() == 1024 * 1024L)
+        assertNull(show().hostedImageKey)
+    }
+
+    @Test
+    fun storageAccountsForSparseFilesAndRefusesAnActiveBuild() = each { f ->
+        assumeTrue(File("/proc/self/cmdline").isFile)
+        runtimeWith(f, mapOf("oneios-tool" to "echo started\nread -r done"))
+        val data = File(f.stage, "data/data.img").apply { parentFile!!.mkdirs() }
+        java.io.RandomAccessFile(data, "rw").use { it.setLength(4L shl 30); it.write(1) }
+        val show = f.verb(OneiosRoot.Verb.STORAGE, listOf("show"))
+        assertOk(show)
+        val bytes = OneiosUsage.parse(show.reply.results)!!.parts.getValue(OneiosUsage.Part.HOSTED_DATA)
+        assertTrue("sparse data uses $bytes bytes", bytes in 1L..1_048_576L)
+        val input = File(f.stage, "make/inputs/partial").apply { parentFile!!.mkdirs(); writeText("keep") }
+        val process = ProcessBuilder(File(f.stage, "runtime/bin/oneios-tool").path, "serve").start()
+        try {
+            assertEquals("started", process.inputStream.bufferedReader().readLine())
+            assertRefused(f.verb(OneiosRoot.Verb.STORAGE, listOf("clean", "downloads")), "build")
+            assertEquals("keep", input.readText())
+        } finally {
+            process.outputStream.close()
+            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly()
+        }
+    }
+
+    @Test
+    fun storageNeverFollowsLinksOrTreatsUnexpectedNamesAsAnArgumentList() = each { f ->
+        assertOk(f.runtime())
+        val outside = File(f.root, "outside").apply { mkdirs() }
+        val data = File(outside, "data.img").apply { writeText("keep") }
+        Files.createSymbolicLink(File(f.stage, "data").toPath(), outside.toPath())
+        val unsafe = File(f.stage, "image.old-personal-123").apply { mkdir() }
+        val spaced = File(f.stage, "runtime.old-123 *").apply { mkdir() }
+        val safe = File(f.stage, "image.old-123").apply { mkdir() }
+        val custom = File(f.stage, "make/custom-root").apply { mkdirs() }
+        File(f.stage, "config").mkdirs()
+        File(f.stage, "config/xnuhost.conf").writeText("engine=ikernel\nikernel-root=/data/make/custom-root\n")
+        assertOk(f.verb(OneiosRoot.Verb.STORAGE, listOf("clean", "old-builds", "hosted-data", "downloads")))
+        assertEquals("keep", data.readText())
+        assertTrue(unsafe.exists())
+        assertTrue(spaced.exists())
+        assertTrue(custom.exists())
+        assertFalse(safe.exists())
+        val orphan = File(f.stage, ".v54-24C69/root/private/var/photo").apply { parentFile!!.mkdirs(); writeText("keep") }
+        assertRefused(f.verb(OneiosRoot.Verb.REMOVE_OLD_IOS), "Restore or verify")
+        assertEquals("keep", orphan.readText())
     }
 
     @Test

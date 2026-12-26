@@ -1,6 +1,7 @@
 package com.fahadali.oneos.core.root
 
 import com.fahadali.oneos.core.model.JsonRead
+import com.fahadali.oneos.core.model.OneiosEngine
 
 /** One measurement from the staged tool. All sizes are bytes except the whole-GiB editor bounds. */
 data class OneiosStorage private constructor(
@@ -16,6 +17,13 @@ data class OneiosStorage private constructor(
     val minGiB: Long get() = (used.coerceAtLeast(1) - 1) / GIB + 1
     val maxGiB: Long get() = maximum / GIB
 
+    /** A successful tool exit must also acknowledge the value that was requested. */
+    fun confirms(operation: String): Boolean = when (operation) {
+        "show" -> true
+        "auto" -> limit == 0L
+        else -> limit > 0L && operation == (limit / GIB).toString()
+    }
+
     /** The launcher gets a canonical integer, never the contents of the text field. */
     fun change(automatic: Boolean, input: String): String? {
         if (live) return null
@@ -26,6 +34,10 @@ data class OneiosStorage private constructor(
 
     companion object {
         const val GIB = 1L shl 30
+
+        fun supported(status: OneiosStatus?, engine: OneiosEngine): Boolean =
+            status != null && status.staged && !status.sessionOpen && !status.checking &&
+                status.nativeRootActive && engine == OneiosEngine.IKERNEL && status.ikernelReady
 
         fun parse(results: List<String>): OneiosStorage? {
             val line = results.singleOrNull()?.takeIf { it.startsWith("storage ") } ?: return null
@@ -46,7 +58,8 @@ data class OneiosStorage private constructor(
                 obj["live"] as? Boolean ?: return null,
             )
             return report.takeIf {
-                it.capacity - it.used == it.available && it.capacity <= it.maximum && it.limit % GIB == 0L
+                it.capacity - it.used == it.available && it.capacity <= it.maximum && it.limit % GIB == 0L &&
+                    it.maximum - it.used == (it.hostAvailable - it.reserve).coerceAtLeast(0)
             }
         }
     }

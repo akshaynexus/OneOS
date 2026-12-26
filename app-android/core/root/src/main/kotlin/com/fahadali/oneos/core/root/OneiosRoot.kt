@@ -225,11 +225,13 @@ object OneiosRoot {
                 }
             }
             Verb.STORAGE -> when (args.firstOrNull()) {
-                "show" -> need(1)
+                "show" -> args.drop(1).forEach { id ->
+                    if (OneiosUsage.CLEANABLE.none { it.id == id }) p += "storage show: invalid selection"
+                }
                 "clean" -> {
                     if (args.size < 2) p += "storage clean takes what to delete"
                     args.drop(1).forEach { id ->
-                        if (OneiosUsage.PLAIN.none { it.id == id }) p += "storage clean: '${id.take(40)}' cannot be deleted here"
+                        if (!OneiosUsage.validDelete(id)) p += "storage clean: '${id.take(40)}' cannot be deleted here"
                     }
                 }
                 else -> p += "storage takes show or clean"

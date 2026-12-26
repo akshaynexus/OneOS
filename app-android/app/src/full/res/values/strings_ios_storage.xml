@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oneios_usage_no_stage">No iOS installation was found on this phone.</string>
+    <string name="oneios_usage_physical">Sizes show space on disk. Shared files count once. Review checks how much space your selection will free.</string>
+    <string name="oneios_usage_image_protected">The hosted image is protected. Removing it requires an updated runtime, a verified native iOS installation and no settings stored inside the image.</string>
+    <string name="oneios_usage_review">Review</string>
+    <string name="oneios_usage_changed">The installation or active task changed. Check iOS storage again before deleting files.</string>
+    <string name="oneios_usage_kept">Settings, logs and other retained files</string>
+    <string name="oneios_usage_reserved">Native update files</string>
+    <string name="oneios_usage_remove_hosted">Removes the Hosted XNU system. iKernel keeps its apps and data. To start Hosted XNU or repair from this image, you will need to make or import it again. Hosted apps and data are a separate choice.</string>
+    <string name="oneios_usage_remove_native">Deletes native iOS and all its apps and data. To use iKernel again you will need to prepare a new installation.</string>
+    <string name="oneios_usage_cache_detail">Clears unfinished imports and cached downloads. A stopped download will start over.</string>
+    <string name="oneios_usage_old_builds">Old iOS builds and kernel caches</string>
+    <string name="oneios_usage_old_builds_detail">Removes replaced image and runtime folders and cached kernel files for inactive builds.</string>
+    <string name="oneios_storage_capacity">Native iOS capacity</string>
+    <string name="oneios_storage_unconfirmed">The runtime did not confirm the new storage limit. Check again.</string>
+</resources>

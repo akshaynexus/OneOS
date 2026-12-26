@@ -26,7 +26,7 @@ class OneiosStorageDialog : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val builder = AlertDialog.Builder(requireContext())
         val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_oneios_storage, null)
-        val dialog = builder.setTitle(R.string.oneios_storage_title).setView(view)
+        val dialog = builder.setTitle(R.string.oneios_storage_capacity).setView(view)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.oneios_conf_save, null).create()
         if (savedInstanceState == null || OneiosStorageJob.state == OneiosStorageJob.State()) {
@@ -78,8 +78,8 @@ class OneiosStorageDialog : DialogFragment() {
             val mode = dialog.findViewById<RadioGroup>(R.id.storage_mode)!!
             val field = dialog.findViewById<EditText>(R.id.storage_gib)!!
             // Android restores the selected option and unsaved input on rotation.
-            if (mode.checkedRadioButtonId == View.NO_ID || state.saved) {
-                mode.check(if (report.limit == 0L) R.id.storage_auto else R.id.storage_custom)
+            if (mode.checkedRadioButtonId == View.NO_ID || state.saved || report.minGiB > report.maxGiB) {
+                mode.check(if (report.limit == 0L || report.minGiB > report.maxGiB) R.id.storage_auto else R.id.storage_custom)
                 field.setText(if (report.limit == 0L) "" else (report.limit / OneiosStorage.GIB).toString())
             }
             bound = report

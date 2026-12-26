@@ -1010,8 +1010,13 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
      * The storage page's picked old files ([OneiosUsage]). The old iOS copy and the Gunyah guest go through their own
      * verbs, which check iOS 27.3 and end a setup that still runs. Root refuses all of them during a session.
      */
-    fun cleanStorage(ctx: Context, parts: List<OneiosUsage.Part>) =
+    fun cleanStorage(ctx: Context, selection: OneiosUsage.Selection) =
         job(ctx, Phase.STAGING, OneiosFlow.Job.CLEAN_STORAGE, ctx.getString(R.string.oneios_usage_running)) { app ->
+            val status = readStatus(app)
+            if (!selection.validFor(status, OneiosGunyahPrefs.engine(app, status)) || othersBusy()) {
+                throw Failed(app.getString(R.string.oneios_usage_changed))
+            }
+            val parts = selection.parts
             fun run(verb: OneiosRoot.Verb, args: List<String> = emptyList()) = must(
                 root(
                     app, verb, args, silenceMs = 30 * 60_000L, firstLineMs = ROOT_FIRST_LINE_MS,
@@ -1022,8 +1027,11 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
             val before = free()
             // Remove the replaced native copy first while ikernel-root is still present for old-v54 verification.
             if (OneiosUsage.Part.OLD_IOS in parts) run(OneiosRoot.Verb.REMOVE_OLD_IOS)
-            val plain = parts.filter { it in OneiosUsage.PLAIN }.map { it.id }
+            val plain = selection.cleanArgs()
             if (plain.isNotEmpty()) run(OneiosRoot.Verb.STORAGE, listOf("clean") + plain)
+            if (OneiosUsage.Part.IMAGE in parts) {
+                app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(OneiosKind.IMAGE.word).apply()
+            }
             if (OneiosUsage.Part.GUNYAH in parts) run(OneiosRoot.Verb.GUNYAH_RESET)
             app.getString(R.string.oneios_usage_done, Units.bytes((free() - before).coerceAtLeast(0)))
         }
