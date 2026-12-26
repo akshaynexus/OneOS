@@ -11,7 +11,8 @@
 #
 #   status [ikernel-metal]      read only: what is staged, Gunyah readiness, the session, whether
 #                               a switch would start (oneios_switch.sh --check, quick: by the
-#                               files' ids, nothing hashed; the switch hashes)
+#                               files' ids, the switch hashes). Reports the selected engine, explicit
+#                               configuration and installed native build independently of the hosted image.
 #   begin <runtime|image>       start staging one of them into <kind>.new
 #   receive <runtime|image> <path> <bytes> <sha256> <mode>
 #                               stdin: exactly <bytes> bytes of <path>
@@ -88,7 +89,7 @@
 #     Restore supported cache files with the verified runtime tool, then verify; never start a session.
 #   update-ikernel
 #     Download, migrate and verify native iOS 27.3. Switching is a separate user action.
-#     With no native iOS yet, it first makes the 24B156 one from the staged image.
+#     Only initial preparation needs the staged image. Installed roots use the verified native build.
 #   remove-old-ios
 #     Delete the iOS copy the 27.3 update replaced, once 27.3 is installed and whole (or unused .v54-* leftovers when
 #     no native iKernel root is installed). Works on any selected engine while iOS is stopped.
@@ -120,8 +121,8 @@
 #                               requires the automatic profile and hardware
 #                               graphics confirmation; gunyah = the Gunyah
 #                               runtime of OneiOS (by Cris), hosted, exports
-#                               ONEIOS_ENGINE=gunyah; hosted/xnu or omitted:
-#                               xnuhost.conf decides)
+#                               ONEIOS_ENGINE=gunyah; explicit xnu selects
+#                               Hosted XNU. With no engine, xnuhost.conf decides)
 #   return                      Back to One UI: runs oneios_return.sh, detached,
 #                               in init's mount namespace. With no open session
 #                               that script does nothing
@@ -342,15 +343,16 @@ macos_active_root_ready() {
     fi
     return 1
 }
-# Effective runtime engine from image defaults and mutable config/xnuhost.conf (last wins; default xnu).
-conf_engine_read() {
+# An explicit engine survives app reinstalls and takes precedence over the runtime default.
+configured_engine() {
     set --
     for cf in "$STAGE/image/xnuhost.conf" "$STAGE/image/overlay/userland/xnuhost.conf" "$STAGE/config/xnuhost.conf"; do
         [ -f "$cf" ] && [ ! -L "$cf" ] && mine "$cf" && set -- "$@" "$cf"
     done
-    ce=
-    [ $# -eq 0 ] || ce=$(conf_engine_from "$@")
-    case "$ce" in
+    [ $# -eq 0 ] || conf_engine_from "$@"
+}
+effective_engine() {
+    case "$1" in
         ikernel) echo ikernel ;;
         "")
             # No engine= anywhere: oneios_switch.sh picks iKernel on every phone whose staged runtime has
@@ -363,14 +365,7 @@ conf_engine_read() {
         *) echo xnu ;;
     esac
 }
-image_engine_is_ikernel() {
-    set --
-    for cf in "$STAGE/image/xnuhost.conf" "$STAGE/image/overlay/userland/xnuhost.conf"; do
-        [ -f "$cf" ] && [ ! -L "$cf" ] && mine "$cf" && set -- "$@" "$cf"
-    done
-    [ $# -gt 0 ] || return 1
-    [ "$(conf_engine_from "$@")" = ikernel ]
-}
+conf_engine_read() { effective_engine "$(configured_engine)"; }
 # Fast check (no hashing): a staged runtime executable exists, is plain, root-owned, executable, and listed in runtime.sha256.
 runtime_bin_present() { # <relpath>
     [ -d "$STAGE/runtime" ] && mine "$STAGE/runtime" && [ -f "$STAGE/runtime.sha256" ] && mine "$STAGE/runtime.sha256" || return 1
@@ -602,9 +597,11 @@ do_status() {
     ik_gpu=0
     runtime_bin_present bin/ikernel && ik_has=1
     runtime_bin_present bin/ikernel-gpuhost && ik_gpu=1
-    ik_engine=$(conf_engine_read)
+    ik_configured=$(configured_engine)
+    ik_engine=$(effective_engine "$ik_configured")
     [ "${1:-}" != ikernel-metal ] || ik_engine=ikernel
     say "@@RESULT engine $ik_engine $ik_has $ik_gpu"
+    [ -z "$ik_configured" ] || say "@@RESULT engine-explicit 1"
     if macos_root_ready; then say "@@RESULT macos-root ready"; else say "@@RESULT macos-root missing"; fi
     ik_guest=$(guest_os_read)
     say "@@RESULT guest-os $ik_guest"
@@ -659,8 +656,10 @@ do_status() {
         host_info_probe ""
         say "@@RESULT ready 0 macOS root is not prepared yet: prepare macOS root or select iOS"
     elif [ -f "$STAGE/oneios_switch.sh" ] && mine "$STAGE/oneios_switch.sh"; then
-        if [ "$ik_engine" = ikernel ] && [ "$ik_guest" = macos ]; then
-            export ONEIOS_ENGINE=ikernel ONEIOS_SESSION_MODE=takeover ONEIOS_GUEST_OS=macos
+        # Pass exactly the same native choice to quick preflight and the actual switch.
+        if [ "$ik_engine" = ikernel ]; then
+            export ONEIOS_ENGINE=ikernel ONEIOS_SESSION_MODE=takeover
+            [ "$ik_guest" != macos ] || export ONEIOS_GUEST_OS=macos
         fi
         if [ -n "$T" ]; then
             exec 3>&1
@@ -2166,18 +2165,16 @@ do_update_ikernel() {
     stage_ok
     session_open && refuse "an iOS session is running: return to One UI first"
     require_unmounted_stage
-    say "@@STEP Checking the staged runtime and image…"
-    [ "$(conf_engine_read)" = ikernel ] || refuse "Select iKernel before updating native iOS."
+    say "@@STEP Checking the staged runtime and native iOS…"
+    [ "$(conf_engine_read)" = ikernel ] && [ "$(guest_os_read)" = ios ] || refuse "Select iKernel before updating native iOS."
     mine "$STAGE/runtime/bin" && runtime_bin_present bin/oneios-tool ||
         refuse "Update the OneiOS runtime first."
     tool_check
     ikernel_bins_ok
-    image_check
-    ib=$(conf "$STAGE/image.conf" build 2>/dev/null)
-    mine "$STAGE/image" && mine "$STAGE/image.conf" && { [ "$ib" = 24B156 ] || [ "$ib" = 24C69 ]; } ||
-        refuse "The iOS 27.3 update needs an iPhone18,2 24B156 or 24C69 image."
-
-    if [ ! -e "$STAGE/ikernel-root" ]; then
+    if [ ! -e "$STAGE/ikernel-root" ] && [ ! -L "$STAGE/ikernel-root" ]; then
+        image_check
+        mine "$STAGE/image" && mine "$STAGE/image.conf" && [ "$(conf "$STAGE/image.conf" build)" = 24B156 ] ||
+            refuse "The iOS 27.3 update needs an iPhone18,2 24B156 image for initial preparation."
         say "@@STEP Preparing iKernel from your iOS image…"
         report=$("$TOOL_BIN" phone ikernel prepare-v54 --local "$STAGE" </dev/null 2>&1) || {
             reason=$(ikernel_reason "$report")
@@ -2185,6 +2182,13 @@ do_update_ikernel() {
             exit "$EXIT_REFUSED"
         }
     fi
+
+    # A pre-existing root is independent of image/. Require the verified tool to identify the
+    # installed firmware again before migration, even if status just checked it.
+    mine "$STAGE/ikernel-root" && [ -f "$STAGE/ikernel-root/.system-volume" ] &&
+        installed=$("$TOOL_BIN" phone ikernel update-v54 --local "$STAGE" --check </dev/null 2>/dev/null) &&
+        [ "$installed" = "iKernel: installed 24B156" ] ||
+        refuse "The iOS 27.3 update needs a verified native 24B156 installation."
 
     # Keep the tool's exit status through the progress pipe. Never relay raw
     # tool output as a protocol line, even on download or validation failure.
@@ -2209,7 +2213,7 @@ do_remove_old_ios() {
     [ $# -eq 0 ] || usage "remove-old-ios"
     stage_ok
     session_open && refuse "Return to One UI before deleting the old iOS copy."
-    require_unmounted_stage
+    storage_idle
     if [ ! -e "$STAGE/ikernel-root" ] && [ ! -L "$STAGE/ikernel-root" ]; then
         old_list=$(old_ios_paths)
         if [ -z "$old_list" ]; then
@@ -2217,11 +2221,28 @@ do_remove_old_ios() {
             say "@@OK remove-old-ios"
             return 0
         fi
-        say "@@STEP Deleting leftover old iOS files…"
-        old_kib=$(du -sk $old_list 2>/dev/null | awk '{ s += $1 } END { printf "%.0f", s + 0 }')
-        for p in $old_list; do
-            rm -rf "$p" || die "could not delete ${p##*/}"
+        # Without a verified active installation we cannot identify an old Data tree.
+        # Only a leftover transfer directory may be removed in this case.
+        for slot in $old_list; do
+            for sub in root disks .removing-root .removing-disks .prepare; do
+                [ ! -e "$slot/$sub" ] && [ ! -L "$slot/$sub" ] ||
+                    refuse "Restore or verify the native iOS installation before deleting its old copy."
+            done
         done
+        say "@@STEP Deleting leftover old iOS files…"
+        set --
+        for p in $old_list; do
+            [ -d "$p/firmware" ] && mine "$p/firmware" || refuse "Could not verify old firmware files."
+            for fw in "$p/firmware"/*; do
+                [ -f "$fw" ] && [ ! -L "$fw" ] && [ "${fw##*/}" != profile.toml ] || continue
+                set -- "$@" "$fw"
+            done
+        done
+        [ $# -gt 0 ] || refuse "No removable firmware downloads were found."
+        sizes=$(du -sk "$@" 2>/dev/null) || refuse "Could not measure the old downloads."
+        old_kib=$(printf '%s\n' "$sizes" | awk '{ s += $1 } END { printf "%.0f", s + 0 }')
+        for fw in "$@"; do rm -f "$fw" || die "could not delete an old iOS transfer"; done
+        for p in $old_list; do rmdir "$p/firmware" "$p" 2>/dev/null || :; done
         old_bytes=$(awk -v k="$old_kib" 'BEGIN { printf "%.0f", k * 1024 }')
         say "@@RESULT native-old-freed $old_bytes"
         say "@@OK remove-old-ios"
@@ -2657,6 +2678,8 @@ do_switch() {
     if [ "$ENG_ARG" = gunyah ]; then
         ENGINE=gunyah
         SMODE=""
+    elif [ "$ENG_ARG" = xnu ]; then
+        ENGINE=xnu
     elif [ "$ENG_ARG" = ikernel-metal ] || [ "$ENG_ARG" = ikernel ] || { [ -z "$ENG_ARG" ] && [ "$(conf_engine_read)" = ikernel ]; }; then
         ENGINE=ikernel
         SMODE=takeover
@@ -2666,7 +2689,7 @@ do_switch() {
             GUEST_OS=macos
         fi
     fi
-    # (Exported only for takeover / ikernel: a hosted XNU switch runs with exactly the environment it always had.)
+    # With no explicit engine argument a configured hosted switch keeps its original environment.
     [ -z "$SMODE" ] || { ONEIOS_SESSION_MODE=$SMODE; export ONEIOS_SESSION_MODE; }
     [ -z "$ENGINE" ] || { ONEIOS_ENGINE=$ENGINE; export ONEIOS_ENGINE; }
     [ -z "$GUEST_OS" ] || { ONEIOS_GUEST_OS=$GUEST_OS; export ONEIOS_GUEST_OS; }

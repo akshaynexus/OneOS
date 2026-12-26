@@ -1,11 +1,13 @@
 package com.fahadali.oneos.core.root
 
+import com.fahadali.oneos.core.model.OneiosEngine
 import com.fahadali.oneos.core.model.OneiosFix
 import com.fahadali.oneos.core.model.OneiosMessage
 import com.fahadali.oneos.core.model.OneiosPart
 import com.fahadali.oneos.core.model.OneiosTool
 import com.fahadali.oneos.core.model.OneiosToolFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -237,6 +239,48 @@ class OneiosStepsTest {
         assertEquals(OneiosSteps.Auto.NONE, auto(status("stage none"), latest = "0.1.33", due = true))
         // A current kernel and the newest runtime: nothing.
         assertEquals(OneiosSteps.Auto.NONE, auto(ready, latest = "0.1.31"))
+    }
+
+    @Test
+    fun onlySelectedHostedImageOffersOrQueuesKernelWork() {
+        val installed = stale.copy(
+            image = OneiosStatus.Image("1", "27.2.1", "24B156", 12345),
+            engine = OneiosEngine.IKERNEL, ikernelAvailable = true, ikernelGpuHostAvailable = true, nativeBuild = "24C69",
+        )
+        val built = OneiosSteps.Tool(last = OneiosSteps.ToolFlow.KERNEL, builtKc = "b".repeat(64))
+        assertTrue(installed.hostedOlderThanNative)
+        assertFalse(installed.canUpdateHosted)
+        assertFalse(installed.canUpdateNative)
+        assertEquals(OneiosFlow.Check.NOT_CHECKED, OneiosFlow.of(OneiosFlow.Input(installed, true)).image)
+        for (native in listOf(installed, installed.copy(image = null, imageKernel = null))) {
+            val page = steps(native, tool = built)
+            assertEquals(listOf(OneiosSteps.Id.RUNTIME), page.steps.map { it.id })
+            assertEquals(0, page.todo)
+            assertNull(page.next)
+            assertNull(page.updates("0.1.31", 1, null).line)
+            assertEquals(listOf("runtime 0.1.33"), page.updates("0.1.33", 1, null).parts)
+            assertEquals(OneiosSteps.Auto.NONE, auto(native))
+            assertEquals(OneiosSteps.Auto.NONE, auto(native, tool = built))
+            assertEquals(OneiosSteps.Auto.UPDATE_RUNTIME, auto(native, latest = "0.1.33", tool = built))
+            assertEquals(OneiosSteps.Auto.CHECK_RUNTIME, auto(native, due = true))
+        }
+        val hosted = installed.copy(engine = OneiosEngine.XNU)
+        assertTrue(hosted.canUpdateHosted)
+        assertFalse(hosted.copy(sessionOpen = true).canUpdateHosted)
+        assertFalse(hosted.copy(checking = true).canUpdateHosted)
+        assertEquals(bid, steps(hosted).updates(null, 1, null).kernel)
+        assertEquals(OneiosSteps.Auto.UPDATE_KERNEL, auto(hosted))
+        assertEquals(OneiosSteps.Auto.ACTIVATE, auto(hosted, tool = built))
+        assertEquals(OneiosSteps.Id.IMAGE, steps(hosted.copy(image = null)).next)
+        assertNull(steps(hosted.copy(image = null)).updates("0.1.33", 1, null).kernel)
+        val fresh = installed.copy(image = null, nativeBuild = null)
+        assertEquals(OneiosSteps.Id.IMAGE, steps(fresh).next)
+        for (other in listOf(installed.copy(nativeBuild = "unprepared"), installed.copy(guestOs = "macos"),
+            installed.copy(engine = OneiosEngine.GUNYAH))) {
+            assertFalse(other.canUpdateHosted)
+            assertNull(steps(other).updates("0.1.33", 1, null).kernel)
+            assertEquals(OneiosSteps.Auto.NONE, auto(other, tool = built))
+        }
     }
 
     @Test

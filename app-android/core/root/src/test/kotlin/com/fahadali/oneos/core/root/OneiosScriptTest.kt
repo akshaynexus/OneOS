@@ -1951,11 +1951,10 @@ class OneiosScriptTest {
         File(f.stage, "config").mkdirs()
         File(f.stage, "config/xnuhost.conf").writeText("engine=xnu\n")
         assertRefused(f.verb(verb), "Select iKernel")
-        File(f.stage, "ikernel-root").mkdirs()
-        File(f.stage, "ikernel-root/.system-volume").writeText("old")
-        File(f.stage, "config").mkdirs()
         File(f.stage, "config/xnuhost.conf").writeText("engine=ikernel\n")
         assertRefused(f.verb(verb), "24B156")
+        File(f.stage, "ikernel-root").mkdirs()
+        File(f.stage, "ikernel-root/.system-volume").writeText("old")
         val image = File(f.stage, "image.conf")
         image.writeText(image.readText().replace("24A446", "24B156"))
         fun status(mode: String = "") = f.verb(OneiosRoot.Verb.STATUS, env = mapOf("MODE" to mode)).status
@@ -1968,6 +1967,7 @@ class OneiosScriptTest {
         assertEquals("data", user.readText())
         assertEquals("app", app.readText())
         assertNull(status("bad").nativeBuild)
+        assertRefused(f.verb(verb, env = mapOf("MODE" to "bad")), "verified native")
         assertTrue(status().canUpdateNative)
         assertTrue(status().needsNativeRuntime)
         val kit = File(f.stage, "runtime/lib/guest/ikernel/24B156/Applications/OneiOS.app").apply { mkdirs() }
@@ -2002,6 +2002,9 @@ class OneiosScriptTest {
             assertNull(failed.reply.ok)
             assertTrue(failed.reply.results.isEmpty())
         }
+        // Removing only the inactive hosted image leaves native migration and switch preflight available.
+        listOf("image", "image.conf", "image.sha256", "image.ids").forEach { File(f.stage, it).deleteRecursively() }
+        assertNull(status().image)
         assertTrue(status().canUpdateNative)
         val done = f.verb(verb)
         assertOk(done)
@@ -2013,6 +2016,16 @@ class OneiosScriptTest {
         assertEquals("app", app.readText())
         assertTrue(status().nativeUpdated)
         assertEquals("returned\n", state.readText())
+        assertRefused(f.verb(verb), "verified native")
+        f.scripts()
+        val nativeCheck = """
+            #!/bin/sh
+            [ "${'$'}ONEIOS_ENGINE:${'$'}ONEIOS_SESSION_MODE" = ikernel:takeover ] || { echo 'PREFLIGHT REFUSED: wrong engine'; exit 2; }
+            echo "PREFLIGHT OK"
+        """.trimIndent().plus("\n").toByteArray()
+        assertOk(f.verb(OneiosRoot.Verb.SCRIPT, listOf("oneios_switch.sh", nativeCheck.size.toString(), Hashes.sha256(nativeCheck)), nativeCheck))
+        assertTrue(status().ready)
+        assertRefused(f.verb(OneiosRoot.Verb.SWITCH, listOf("100", "1")), "nothing was started")
         File(f.stage, "runtime/bin/oneios-tool").appendText("# tamper\n")
         assertNull(status().nativeBuild)
         assertRefused(f.verb(verb), "not the file that was staged")
@@ -2211,6 +2224,7 @@ class OneiosScriptTest {
         confListed(f)
         val stIk = f.verb(OneiosRoot.Verb.STATUS).status
         assertEquals(OneiosEngine.IKERNEL, stIk.engine)
+        assertTrue(stIk.engineExplicit)
         assertTrue(stIk.ikernelAvailable)
         assertTrue(stIk.ready)
 
@@ -2222,12 +2236,16 @@ class OneiosScriptTest {
             echo "PREFLIGHT OK"
         """.trimIndent().plus("\n").toByteArray()
         assertOk(f.verb(OneiosRoot.Verb.SCRIPT, listOf("oneios_switch.sh", envProbe.size.toString(), Hashes.sha256(envProbe)), envProbe))
+        assertTrue(f.verb(OneiosRoot.Verb.STATUS).status.ready)
+        assertEquals("mode=takeover\nengine=ikernel\n", File(f.stage, "switch.env").readText())
         // Even with 2 args, config/xnuhost.conf engine=ikernel forces takeover and ONEIOS_ENGINE=ikernel.
         assertRefused(f.verb(OneiosRoot.Verb.SWITCH, listOf("100", "1")), "nothing was started")
         assertEquals("mode=takeover\nengine=ikernel\n", File(f.stage, "switch.env").readText())
         // Explicit 4-arg switch works the same way.
         assertRefused(f.verb(OneiosRoot.Verb.SWITCH, listOf("100", "1", "takeover", "ikernel")), "nothing was started")
         assertEquals("mode=takeover\nengine=ikernel\n", File(f.stage, "switch.env").readText())
+        assertRefused(f.verb(OneiosRoot.Verb.SWITCH, listOf("100", "1", "hosted", "xnu")), "nothing was started")
+        assertEquals("mode=\nengine=xnu\n", File(f.stage, "switch.env").readText())
 
         val automatic = listOf("100", "1", "takeover", "ikernel-metal")
         val statusArgs = listOf("ikernel-metal")
@@ -2245,6 +2263,7 @@ class OneiosScriptTest {
         assertEquals(OneiosEngine.IKERNEL, f.verb(OneiosRoot.Verb.STATUS).status.engine)
         val trial = f.verb(OneiosRoot.Verb.STATUS, statusArgs).status
         assertEquals(OneiosEngine.IKERNEL, trial.engine)
+        assertFalse(trial.engineExplicit)
         assertTrue(trial.ready)
         assertEquals(before, live.readText())
 

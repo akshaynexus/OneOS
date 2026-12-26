@@ -159,8 +159,12 @@ object OneiosConfJob : BackgroundJob<OneiosConfJob.State>(State(), "oneos-oneios
         val pending = if (op == "load") State(saves = state.saves) else state
         update(pending.copy(loading = !write, writing = write, problem = null, draft = null))
         executor.execute {
-            call(app, op, stdin)
+            val ok = call(app, op, stdin)
             update(state.copy(loading = false, writing = false))
+            // A raw edit or restore can select a different engine just like the picker.
+            if (ok && write && OneiosConf.engineSetIn(pending.show) != OneiosConf.engineSetIn(state.show)) {
+                OneiosJob.refresh(app)
+            }
         }
     }
 

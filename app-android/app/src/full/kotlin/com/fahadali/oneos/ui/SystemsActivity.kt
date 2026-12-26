@@ -390,7 +390,7 @@ class SystemsFragment : Fragment() {
         subs += com.fahadali.oneos.session.UpdateCheck.observe { updateLine() }
         // The fetched devices.json can offer this phone between two checks (OneiosDevices): redraw the iOS card.
         subs += OneiosDevices.observe { redraw() }
-        subs += com.fahadali.oneos.session.OneiosJob.observe { updateLine() }
+        subs += com.fahadali.oneos.session.OneiosJob.observeBy({ listOf(it.status, it.copying, it.job) }) { redraw() }
         subs += com.fahadali.oneos.session.OneiosToolJob.observe { updateLine() }
         subs += PrepareJob.observe { redraw() }
         subs += OldStagesJob.observe { redraw(); activity?.let { SystemManage.showResult(it) } }
@@ -505,22 +505,7 @@ class SystemsFragment : Fragment() {
         val banner = root.findViewById<View>(R.id.systems_update_banner)
         val u = com.fahadali.oneos.session.AppUpdater.state
         val next = u.update?.takeIf { it.newerThan(com.fahadali.oneos.BuildConfig.VERSION_CODE) }
-        val iosStatus = com.fahadali.oneos.session.OneiosJob.state.status
-        val iosInput = OneiosStepRow.input(ctx)
-        val iosSteps = com.fahadali.oneos.core.root.OneiosSteps.of(iosInput)
-        val kernelState = iosSteps.step(com.fahadali.oneos.core.root.OneiosSteps.Id.KERNEL).state
-        val kernelDue = if (iosStatus?.image != null && iosStatus.runtime != null &&
-            (kernelState == com.fahadali.oneos.core.root.OneiosSteps.State.TODO || kernelState == com.fahadali.oneos.core.root.OneiosSteps.State.FAILED)
-        ) {
-            iosInput.expectedKernel ?: com.fahadali.oneos.core.model.OneiosUpdates.KERNEL_NEXT
-        } else null
-        val avail = com.fahadali.oneos.core.model.OneiosUpdates.of(
-            iosStatus?.runtime?.version,
-            com.fahadali.oneos.session.UpdateCheck.latestRuntime(ctx),
-            kernelDue,
-            com.fahadali.oneos.BuildConfig.VERSION_CODE,
-            com.fahadali.oneos.session.UpdateCheck.app,
-        )
+        val avail = OneiosStepRow.updates(ctx)
         val appActive = u.busy || u.phase == com.fahadali.oneos.session.AppUpdater.Phase.FAILED || u.phase == com.fahadali.oneos.session.AppUpdater.Phase.CONFIRM
         if (avail.needsPage && !appActive && banner != null) {
             root.findViewById<TextView>(R.id.systems_update_title).text = getString(R.string.oneios_update_available_title)
@@ -605,8 +590,10 @@ class SystemsFragment : Fragment() {
         val jobsBusy = prep.busy || LaunchJob.state.busy || LogJob.state.busy || OldStagesJob.state.busy || com.fahadali.oneos.session.RemoveJob.state.busy
         // PrepareJob reports every few MB: redraw only when something on the cards changes.
         val offer = oneiosOffer()
+        val ios = com.fahadali.oneos.session.OneiosJob.state
         val key = listOf(
             p?.id, profileRead, offer, check.busy, check.result?.at, prep.phase, prep.image?.id,
+            ios.status, ios.copying, ios.job,
             picked?.uri, picked?.sha256, jobsBusy, resources.configuration.screenWidthDp,
         )
         if (key == lastKey && root.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.systems_carousel).adapter != null) return
@@ -812,7 +799,7 @@ class SystemsFragment : Fragment() {
             val notSetUp = if (entry.macos) {
                 ios.status?.let { it.runtime == null || !it.macosRootReady } != false
             } else {
-                ios.status?.let { it.runtime == null || it.image == null } == true
+                ios.status?.let { it.runtime == null || !it.hasIosInstallation } == true
             }
             val running = ios.copying || (entry.macos && ios.job == com.fahadali.oneos.core.root.OneiosFlow.Job.PREPARE_MACOS)
             val label = when {

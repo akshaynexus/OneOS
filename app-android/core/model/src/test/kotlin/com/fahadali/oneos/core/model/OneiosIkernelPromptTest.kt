@@ -56,6 +56,12 @@ class OneiosIkernelPromptTest {
 
     @Test
     fun autoSelectsDefaultIkernelOnSupportedPhonesWithoutOverridingExplicitChoice() {
+        // The app can be reinstalled without the old preferences while the user's engine=xnu stays on disk.
+        assertNull(OneiosIkernelPrompt.audienceToOffer(baseInput().copy(engineExplicit = true)))
+        assertFalse(OneiosIkernelPrompt.shouldAutoSelectDefaultIkernel(
+            ikernelRecommended = true, savedChoice = null, gunyahSelected = false, currentEngine = OneiosEngine.XNU,
+            hasStagedRuntime = true, ikernelAvailable = true, canWrite = true, sessionOpen = false, engineExplicit = true,
+        ))
         // Fresh user on an iOS 27 phone with compatible runtime staged -> auto-selects iKernel by default.
         assertTrue(
             OneiosIkernelPrompt.shouldAutoSelectDefaultIkernel(

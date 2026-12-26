@@ -50,6 +50,7 @@ internal object OneiosIkernelPromptDialog {
                     st?.sessionOpen == true || st?.sessionReturning == true,
                 statusLoaded = st != null,
                 ikernelRecommended = ikernelRecommended,
+                engineExplicit = st?.engineExplicit == true,
             ),
         ) ?: return null
 
@@ -140,7 +141,10 @@ internal object OneiosIkernelPromptDialog {
         if (OneiosJob.gpuUnsupported != null) return
         val st = OneiosJob.state.status ?: return
         val gunyahSelected = OneiosGunyahPrefs.choice(a) == true
-        if (gunyahSelected) return
+        if (gunyahSelected || st.checking) return
+        if (OneiosIkernelPrefs.pendingIkernel(a) && (st.engineExplicit || st.engine == OneiosEngine.IKERNEL)) {
+            OneiosIkernelPrefs.clearPending(a)
+        }
         val ikernelRecommended = OneiosSystem.ikernelRecommendedOn(
             OneiosJob.resolvedProfile(),
             st.image?.build,
@@ -158,6 +162,7 @@ internal object OneiosIkernelPromptDialog {
             ikernelRecommended = ikernelRecommended,
             savedChoice = OneiosIkernelPrefs.savedChoice(a),
             gunyahSelected = gunyahSelected,
+            engineExplicit = st.engineExplicit,
             currentEngine = st.engine,
             hasStagedRuntime = st.runtime != null,
             ikernelAvailable = st.ikernelReady,

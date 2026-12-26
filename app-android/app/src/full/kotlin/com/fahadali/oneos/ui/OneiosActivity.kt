@@ -12,7 +12,6 @@ import android.widget.Button
 import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.NestedScrollView
-import com.fahadali.oneos.BuildConfig
 import com.fahadali.oneos.R
 import com.fahadali.oneos.core.model.Level
 import com.fahadali.oneos.core.model.OneiosEngine
@@ -131,7 +130,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
     private fun offerPrompts() {
         if (!started || isFinishing || isDestroyed) return
         if (telemetryPrompt?.isShowing == true || ikernelPrompt?.isShowing == true || whatsNewPrompt?.isShowing == true) return
-        if (OneiosJob.takeNativeBootPrompt()) {
+        if (OneiosGunyahPrefs.engine(this, OneiosJob.state.status) == OneiosEngine.IKERNEL && OneiosJob.takeNativeBootPrompt()) {
             OneiosSwitchConfirm.show(this, afterUpdate = true)
             return
         }
@@ -176,20 +175,14 @@ class OneiosActivity : EdgeToEdgeActivity() {
         if (isDestroyed) return
         val logsState = OneiosLogsJob.state
         OneiosLogsActivity.showShareResult(this, logsState)
-        val s = OneiosJob.state
         if (started) OneiosIkernelPromptDialog.applyPendingIfReady(this)
         if (hasWindowFocus()) offerPrompts()
         val t = OneiosToolJob.state
-        val input = OneiosStepRow.input(this)
+        val s = OneiosStepRow.state(this)
+        val input = OneiosStepRow.input(this, s)
         val steps = OneiosSteps.of(input)
-        val st = s.status
-        val kernelState = steps.step(OneiosSteps.Id.KERNEL).state
-        val kernelDue = if (st?.image != null && st.runtime != null && (kernelState == OneiosSteps.State.TODO || kernelState == OneiosSteps.State.FAILED)) {
-            input.expectedKernel ?: OneiosUpdates.KERNEL_NEXT
-        } else null
-        val setupAllowed = OneiosJob.gpuUnsupported == null
-        val avail = OneiosUpdates.of(st?.runtime?.version, UpdateCheck.latestRuntime(this).takeIf { setupAllowed },
-            kernelDue.takeIf { setupAllowed }, BuildConfig.VERSION_CODE, UpdateCheck.app)
+        val st = input.status
+        val avail = OneiosStepRow.updates(this, steps)
         // A long copy or a tool flow keeps the screen on, as Setting up does.
         if (s.copying || t.busy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         toolbar.setTitle(OneiosSystem.shortName(st?.bootVersion))
@@ -267,7 +260,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
         } else if (toolBusy) {
             ticker.postDelayed(tick, 1000)
         }
-        if (gpu == null && idle && !toolBusy && st?.hostedOlderThanNative == true && !AppUpdater.state.busy && !OneiosConfJob.state.busy) {
+        if (gpu == null && idle && !toolBusy && st?.canUpdateHosted == true && !AppUpdater.state.busy && !OneiosConfJob.state.busy) {
             val hosted = st.image
             if (hosted != null) {
                 PrebootCards.row(
@@ -336,7 +329,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
                     OneiosActions.askEngine(this)
                 })
             }
-            val activeEngine = OneiosGunyahPrefs.engine(this, st)
+            val activeEngine = st.engine
             PrebootCards.row(
                 state,
                 getString(R.string.oneios_engine_title),
@@ -368,7 +361,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
                     getString(R.string.oneios_gunyah_reset_line), chevron = true, enabled = engineCanChange,
                 ) { OneiosActions.confirmResetGunyah(this) }
             }
-            if (st.image != null) {
+            if (st.hasIosInstallation) {
                 PrebootCards.row(
                     state,
                     getString(R.string.oneios_hardware_options),
@@ -378,7 +371,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
             }
         }
         if (st?.nativeVersion != null) {
-            val nativeLine = if (st.nativeBuild == "24C69") {
+            val nativeLine = if (st.nativeUpdated) {
                 getString(R.string.oneios_native_current) + "\n" + getString(R.string.oneios_updated_setup)
             } else {
                 getString(R.string.oneios_native_installed, st.nativeVersion, st.nativeBuild)
@@ -391,13 +384,11 @@ class OneiosActivity : EdgeToEdgeActivity() {
                 enabled = idle && !toolBusy && !st.sessionOpen && !st.sessionReturning && !OneiosConfJob.state.busy,
             ) { OneiosActions.confirmRemoveOldIos(this) }
         }
-        val imageLabel = if (st?.nativeVersion != null && st.image?.build != st.nativeBuild) {
-            R.string.oneios_hosted_image
-        } else {
-            R.string.oneios_page_image
+        if (st?.needsImage != false || st.image != null) {
+            val imageLabel = if (st?.nativeVersion != null) R.string.oneios_hosted_image else R.string.oneios_page_image
+            PrebootCards.row(state, getString(imageLabel), flow.imageLine ?: getString(R.string.oneios_page_none))
         }
-        PrebootCards.row(state, getString(imageLabel), flow.imageLine ?: getString(R.string.oneios_page_none))
-        if (st?.runtime != null && st.image != null) {
+        if (st?.runtime != null && st.hostedKernelActive) {
             val image = st.imageKernel?.buildId ?: getString(R.string.oneios_kernel_kc_unknown)
             val runtime = expectedKernel ?: st.runtimeKernel?.buildId ?: getString(R.string.oneios_kernel_kc_none)
             val line = listOfNotNull(
@@ -464,7 +455,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
     }
 
     private fun action(id: OneiosSteps.Id, state: OneiosSteps.State): (() -> Unit)? {
-        val st = OneiosJob.state.status
+        val st = OneiosJob.state.status?.let { OneiosGunyahPrefs.forUpdates(this, it) }
         return when (id) {
             OneiosSteps.Id.RUNTIME -> { { OneiosActions.askRuntime(this, picker) } }
             OneiosSteps.Id.IMAGE ->
@@ -475,7 +466,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
                 // kernel stays until root's finish kernel put it in (OneiosToolJob.kernelActivated).
                 val built = OneiosToolJob.state.builtKc?.takeIf { it.matches(Regex("^[0-9a-f]{64}$")) }
                 when {
-                    st?.image == null -> null
+                    st?.hostedKernelActive != true -> null
                     built != null -> if (OneiosJob.canStart()) { { OneiosJob.activateKernel(this, built) } } else null
                     !OneiosToolJob.canStart() -> null
                     state == OneiosSteps.State.DONE -> { { again(id, R.string.oneios_step_again_kernel) { OneiosToolActivity.start(this, OneiosToolJob.Flow.KERNEL) } } }
@@ -618,20 +609,20 @@ class OneiosActivity : EdgeToEdgeActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         val s = OneiosJob.state
-        val st = s.status
+        val st = s.status?.let { OneiosGunyahPrefs.forUpdates(this, it) }
         val idle = !s.busy && !OneiosToolJob.state.busy
         fun item(id: Int, title: Int, enabled: Boolean = true) = menu.add(Menu.NONE, id, Menu.NONE, title).apply {
             setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             isEnabled = enabled
         }
-        if (st?.image != null || st?.macosRootReady == true || st?.guestOs == OneiosStatus.GUEST_OS_MACOS) item(M_SWITCHES, R.string.oneios_switches)
+        if (st?.hasIosInstallation == true || st?.macosRootReady == true || st?.guestOs == OneiosStatus.GUEST_OS_MACOS) item(M_SWITCHES, R.string.oneios_switches)
         item(M_CHECK, R.string.oneios_menu_check_again, enabled = idle)
         item(M_CHECKS, R.string.oneios_checks)
         item(M_LOGS, R.string.oneios_logs)
         if (st?.image != null && st.runtime != null) item(M_COREFP, R.string.oneios_corefp, enabled = idle)
         if (st?.image != null && st.runtime != null) item(M_PATCHES, R.string.oneios_patches_menu)
-        if (st?.imageKernel?.hasFallback == true) item(M_KERNEL_RESTORE, R.string.oneios_kernel_restore, enabled = idle)
-        if (st?.image != null && st.runtime != null) item(M_KERNELCACHE, R.string.oneios_kernel_kernelcache, enabled = idle)
+        if (st?.hostedKernelActive == true && st.imageKernel?.hasFallback == true) item(M_KERNEL_RESTORE, R.string.oneios_kernel_restore, enabled = idle)
+        if (st?.hostedKernelActive == true && st.runtime != null) item(M_KERNELCACHE, R.string.oneios_kernel_kernelcache, enabled = idle)
         if (st?.staged == true) item(M_REMOVE, R.string.oneios_remove, enabled = idle && !st.sessionOpen)
         return true
     }

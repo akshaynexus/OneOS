@@ -69,7 +69,7 @@ class OneiosToolActivity : EdgeToEdgeActivity() {
         // Make iOS image's runtime download is OneiosJob's: its file and bytes (four times a second at most).
         val runtime = OneiosJob.observeBy({ j ->
             // Also whether root's job can start: Activate is offered only then.
-            listOf(j.busy, j.failure, if (OneiosToolJob.state.makePhase == OneiosMakeImage.Phase.RUNTIME) listOf(j.message, j.file, j.progressLine) else null)
+            listOf(j.busy, j.failure, j.status, if (OneiosToolJob.state.makePhase == OneiosMakeImage.Phase.RUNTIME) listOf(j.message, j.file, j.progressLine) else null)
         }) { render() }
         unsubscribe = { tool(); runtime() }
     }
@@ -207,13 +207,17 @@ class OneiosToolActivity : EdgeToEdgeActivity() {
         s.toolVersion?.let { CardRows.text(PrebootCards.section(list), getString(R.string.oneios_tool_version) + ": " + it, inList = true) }
         bindPrimary(s)
         // The menu (Pause, Resume, Forget, Run again) changes with these only, not with each progress event.
-        val menuKey = listOf(s.busy, s.canPause, s.pausedByUser, s.stopping, s.starting, OneiosToolJob.interrupted(this), s.builtKc, s.view.end)
+        val menuKey = listOf(s.busy, s.canPause, s.pausedByUser, s.stopping, s.starting, OneiosToolJob.interrupted(this), s.builtKc, s.view.end, kernelInactive(s))
         if (menuKey != this.menuKey) {
             this.menuKey = menuKey
             invalidateOptionsMenu()
         }
         scroll.post { scroll.scrollTo(0, at) }
     }
+
+    /** A retained or interrupted kernel build stays available when the user returns to Hosted XNU. */
+    private fun kernelInactive(s: OneiosToolJob.State): Boolean =
+        (OneiosToolJob.interrupted(this) ?: s.last) == OneiosToolJob.Flow.KERNEL && OneiosStepRow.state(this).status?.hostedKernelActive != true
 
     /** One button: Cancel while it runs; then the flow's next thing (Activate, Continue), Resume, or Run again. */
     private fun bindPrimary(s: OneiosToolJob.State) {
@@ -230,6 +234,7 @@ class OneiosToolActivity : EdgeToEdgeActivity() {
         val kcSha = s.builtKc?.takeIf { it.matches(Regex("^[0-9a-f]{64}$")) }
         when {
             s.busy -> set(getString(if (s.stopping) R.string.oneios_tool_stopping else R.string.oneios_step_cancel), enabled = !s.stopping) { cancel(s) }
+            kernelInactive(s) -> set(getString(R.string.oneios_continue)) { startActivity(OneiosActivity.intent(this).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)) }
             interrupted != null -> set(getString(R.string.oneios_tool_interrupted, title(interrupted)), enabled = OneiosToolJob.canStart()) {
                 // The app was ended while this flow ran: started again, the tool goes on from what it kept.
                 OneiosToolJob.run(this, interrupted)
@@ -275,7 +280,7 @@ class OneiosToolActivity : EdgeToEdgeActivity() {
             if (s.pausedByUser) item(M_RESUME, getString(R.string.oneios_tool_resume)) else item(M_PAUSE, getString(R.string.oneios_tool_pause), enabled = !s.starting)
         }
         if (!s.busy && interrupted != null) item(M_FORGET, getString(R.string.oneios_tool_forget))
-        if (!s.busy && (interrupted != null || s.builtKc != null || s.view.end == OneiosToolFlow.End.OK)) {
+        if (!s.busy && !kernelInactive(s) && (interrupted != null || s.builtKc != null || s.view.end == OneiosToolFlow.End.OK)) {
             item(M_AGAIN, getString(R.string.oneios_tool_run_again), enabled = OneiosToolJob.canStart())
         }
         return true

@@ -239,12 +239,23 @@ object OneiosUpdates {
      * kernel.kc is not it (null: current, or not known); [appCode]: this OneOS's versionCode; [app]: the newest
      * release's OneOS APK.
      */
-    fun of(stagedRuntime: String?, latestRuntime: String?, kernelDue: String?, appCode: Int, app: AppUpdate?): Available {
+    fun of(
+        stagedRuntime: String?,
+        latestRuntime: String?,
+        kernelDue: String?,
+        appCode: Int,
+        app: AppUpdate?,
+        hostedKernelActive: Boolean,
+    ): Available {
         val runtime = latestRuntime?.takeIf {
             stagedRuntime != null && it != stagedRuntime && OneiosManifests.versionAtLeast(it, stagedRuntime)
         }
-        // A newer runtime may bring another kernel: Update the kernel runs after it when its kernel.kc differs.
-        val kernel = if (runtime != null) KERNEL_NEXT else kernelDue
+        // A new runtime can require a kernel rebuild only for the selected Hosted XNU image.
+        val kernel = when {
+            !hostedKernelActive -> null
+            runtime != null -> KERNEL_NEXT
+            else -> kernelDue
+        }
         return Available(runtime, kernel, app?.takeIf { it.versionCode > appCode }?.versionName)
     }
 

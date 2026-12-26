@@ -253,6 +253,40 @@ class OneiosFlowTest {
     }
 
     @Test
+    fun verifiedNativeRootIsIndependentOfTheHostedImageAndStillNeedsPreflight() {
+        val native = status("stage present", runtime, "image none", "engine ikernel 1 1", "native 24C69",
+            "session none returned", "outcome inplace", "ready 1")
+        assertTrue(native.hasIosInstallation)
+        assertTrue(native.canSubmitDeviceTest)
+        assertEquals("27.3", native.bootVersion)
+        assertTrue(flow(native).ready)
+        assertEquals(OneiosFlow.Check.NOT_STAGED, flow(native).image)
+        assertEquals(OneiosFlow.Next.SWITCH, flow(native).next)
+        assertFalse(native.canUpdateNative)
+        assertTrue(native.copy(nativeBuild = "24B156").canUpdateNative)
+        assertFalse(native.copy(nativeBuild = "unprepared").canUpdateNative)
+        assertFalse(native.copy(nativeBuild = "24B156", guestOs = "macos").canUpdateNative)
+        assertFalse(native.copy(guestOs = "macos").nativeUpdated)
+        val refused = native.copy(ready = false, notReady = "battery at 12% and not charging")
+        assertFalse(flow(refused).ready)
+        assertEquals(OneiosFlow.Next.CHECK_AGAIN, flow(refused).next)
+        assertEquals(OneiosFlow.Next.GET_RUNTIME, flow(native.copy(runtime = null)).next)
+        val legacy = native.copy(ready = false, notReady = "no iOS image set is staged: import the one you built")
+        assertFalse(flow(legacy).ready)
+        assertEquals(OneiosFlow.Next.GET_RUNTIME, flow(legacy).next)
+        assertEquals(legacy.notReady, flow(legacy).problem?.detail)
+        assertEquals(OneiosFlow.Next.IMPORT_IMAGE, flow(legacy.copy(nativeBuild = null)).next)
+        assertFalse(flow(native.copy(ready = false, checking = true)).ready)
+        for (unknown in listOf(null, "unprepared", "runtime")) {
+            assertFalse(flow(native.copy(nativeBuild = unknown)).ready)
+        }
+        val hosted = native.copy(engine = com.fahadali.oneos.core.model.OneiosEngine.XNU)
+        assertEquals(OneiosFlow.Next.IMPORT_IMAGE, flow(hosted).next)
+        assertEquals("27.3", hosted.nativeVersion)
+        assertNull(hosted.bootVersion)
+    }
+
+    @Test
     fun nativeUpdateCanRefreshOldRuntimeAndNeverReplacesTheHostedImage() {
         val update = OneiosNativeUpdate()
         val old = status("stage present", runtime, "image 1 27.2.1 24B156 12345", "engine ikernel 1 1", "native runtime", "ready 1")

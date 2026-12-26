@@ -730,6 +730,13 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
      */
     // --- Kernel updates (docs/oneios.md, "Kernel updates") ------------------------------
 
+    /** Recheck the active target on the worker in case it changed since the UI queued the operation. */
+    internal fun hostedKernelBuild(ctx: Context, st: OneiosStatus): String? =
+        OneiosGunyahPrefs.forUpdates(ctx, st).takeIf { it.hostedKernelActive }?.image?.build?.let(OneiosImageChoice::kernelBuildOf)
+
+    private fun requireHostedBuild(ctx: Context, st: OneiosStatus): String =
+        hostedKernelBuild(ctx, st) ?: throw Failed("Select Hosted XNU with an iOS image before updating its kernel.")
+
     /**
      * The staged runtime's prelink pairing inputs for [kernelBuild] (`runtime/lib/kb/<BUILD>/kb.json`, reported by
      * root's `status` `rtkb` lines). A runtime older than `lib/kb/` says so ([noKbFor]).
@@ -759,6 +766,8 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
     }
 
     private fun checkKernelNow(app: Context): String {
+        val staged = readStatus(app)
+        val build = requireHostedBuild(app, staged)
         val release = runtimeRelease(null)
         val shaAnswer = http(release.sha256Url)
         if (shaAnswer.first != 200) throw Failed("${release.assetName}.sha256 could not be downloaded (${shaAnswer.first})")
@@ -775,9 +784,6 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
                     ?: throw Failed("${release.assetName} holds no runtime.json")
                 OneiosManifests.parse(OneiosKind.RUNTIME, found.text).getOrElse { throw Failed(it.message ?: "runtime.json is not valid") }
             }
-            val staged = readStatus(app)
-            // The staged set's kernel build: 24A446 as before (and with no set), 24B156 for an iOS 27.2.1 set.
-            val build = OneiosImageChoice.kernelBuildOf(staged.image?.build ?: OneiosImageChoice.IOS_27.build)
             val latest = manifest.kernelFor(build)
             val have = stagedKernel(app, staged, build)?.buildId
             if (latest == null && build != OneiosImageChoice.IOS_27.build) {
@@ -800,7 +806,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
     fun importKernelcache(ctx: Context, uri: Uri) =
         job(ctx, Phase.STAGING, OneiosFlow.Job.STAGE_KB, "Reading the kernelcache…") { app ->
             val st = readStatus(app)
-            val build = OneiosImageChoice.kernelBuildOf(st.image?.build ?: OneiosImageChoice.IOS_27.build)
+            val build = requireHostedBuild(app, st)
             val kb = kbInputs(st, build)
             importKernelcache(app, kb, uri)
             "Apple's kernelcache is staged: it pairs only with the ${kb.build} prelink inputs."
@@ -852,7 +858,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
     fun activateKernel(ctx: Context, kcSha256: String) =
         job(ctx, Phase.STAGING, OneiosFlow.Job.FINISH_KERNEL, "Activating the phone-built kernel…", onOk = { OneiosToolJob.kernelActivated(kcSha256) }) { app ->
             val st = readStatus(app)
-            val build = OneiosImageChoice.kernelBuildOf(st.image?.build ?: OneiosImageChoice.IOS_27.build)
+            val build = requireHostedBuild(app, st)
             val kb = kbInputs(st, build)
             val kernel = stagedKernel(app, st, build)
             OneiosManifests.kernelProblem(st.image?.build, kb, st.kbOf(build).kernelcacheSha256, kernel != null)?.let { throw Failed(it) }
@@ -872,7 +878,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
     fun updateIkernel(ctx: Context) =
         job(ctx, Phase.STAGING, OneiosFlow.Job.UPDATE_IKERNEL, "Checking the current iOS installation…") { app ->
             val result = nativeUpdate.install(
-                initial = readStatus(app).also { upgrade?.installed(it) },
+                initial = OneiosGunyahPrefs.forUpdates(app, readStatus(app)).also { upgrade?.installed(it) },
                 updateRuntime = { installed ->
                     upgrade?.step(Stage.RUNTIME)
                     say("Checking for a newer OneiOS runtime…")
@@ -882,7 +888,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
                         update(state.copy(done = 0, total = 0, file = null))
                     }
                     say("Checking the updated runtime…")
-                    readStatus(app).also { upgrade?.installed(it) }
+                    OneiosGunyahPrefs.forUpdates(app, readStatus(app)).also { upgrade?.installed(it) }
                 },
                 updateNative = {
                     upgrade?.step(Stage.CHECK)
@@ -1025,6 +1031,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
     /** Back to the kept kernel set after a kernel update, with its own receipt. */
     fun restoreKernel(ctx: Context) =
         job(ctx, Phase.STAGING, OneiosFlow.Job.RESTORE_KERNEL, "Restoring the kept kernel set…") { app ->
+            requireHostedBuild(app, readStatus(app))
             must(root(app, OneiosRoot.Verb.RESTORE, listOf("kernel")))
             "The kept kernel set is the image's again."
         }
@@ -1164,8 +1171,13 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
             update(state.copy(addonIssue = listOfNotNull(state.addonIssue, text).joinToString("\n")))
             return text
         }
+        // The picker receipt can outlive the image. Check what is still installed before touching its add-ons.
+        val installed = runCatching { OneiosGunyahPrefs.forUpdates(app, readStatus(app)) }.getOrElse {
+            return issue("Add-on check: ${OneiosFailure.cause(it)}")
+        }
+        if (installed.image == null) return null
         fun nativeKit(): String? = runCatching {
-            OneiosNativeKit.ensure(readStatus(app)) { verb, args ->
+            OneiosNativeKit.ensure(installed) { verb, args ->
                 val lines = must(root(app, verb, args)).reply.results
                 if (verb == OneiosRoot.Verb.PATCHES) patchesRead = OneiosPatches.parse(lines)
                 lines
@@ -1173,7 +1185,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
         }.getOrElse { issue("Native services: ${OneiosFailure.cause(it)}") }
         // Make iOS image and app reinstalls do not create a picker receipt. Limit
         // recovery on those installs to the native kit. Root still verifies the set.
-        if (record(app, OneiosKind.IMAGE) == null) return nativeKit()
+        if (installed.nativeRootActive || record(app, OneiosKind.IMAGE) == null) return nativeKit()
         var report = runCatching { readPatches(app) }.getOrElse {
             return issue("Add-on check: ${OneiosFailure.cause(it)}")
         }

@@ -35,6 +35,7 @@ object OneiosIkernelPrompt {
         val statusLoaded: Boolean,
         /** True on iOS 27 phones where iKernel is the recommended default (false on iOS 16.5-only phones). */
         val ikernelRecommended: Boolean = true,
+        val engineExplicit: Boolean = false,
     )
 
     /**
@@ -51,7 +52,7 @@ object OneiosIkernelPrompt {
      */
     fun audienceToOffer(input: Input): Audience? {
         if (!input.offered || !input.ikernelRecommended) return null
-        if (input.currentEngine == OneiosEngine.IKERNEL) return null
+        if (input.engineExplicit || input.currentEngine != OneiosEngine.XNU) return null
         if (input.hasStagedRuntime && input.ikernelAvailable) return null
         if (input.savedChoice != null) return null
         if (input.sessionBusy || !input.statusLoaded) return null
@@ -71,10 +72,12 @@ object OneiosIkernelPrompt {
         ikernelAvailable: Boolean,
         canWrite: Boolean,
         sessionOpen: Boolean,
+        engineExplicit: Boolean = false,
     ): Boolean = ikernelRecommended &&
+        !engineExplicit &&
         savedChoice == null &&
         !gunyahSelected &&
-        currentEngine != OneiosEngine.IKERNEL &&
+        currentEngine == OneiosEngine.XNU &&
         hasStagedRuntime &&
         ikernelAvailable &&
         canWrite &&

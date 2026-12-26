@@ -368,7 +368,10 @@ object OneiosToolJob : BackgroundJob<OneiosToolJob.State>(State(), "oneos-oneios
      * the runtime's `kernels[]` 24B156 path and the 27.2.1 profile's kernelcache, into the stage's `kb-24B156/`.
      */
     private fun kernelUpdate(app: Context, st: OneiosStatus): OneiosKernelUpdate? {
-        val build = OneiosImageChoice.kernelBuildOf(st.image?.build ?: OneiosImageChoice.IOS_27.build)
+        val build = OneiosJob.hostedKernelBuild(app, st) ?: run {
+            problem("Select Hosted XNU with an iOS image before updating its kernel.")
+            return null
+        }
         val kb = try {
             OneiosJob.kbInputs(st, build)
         } catch (e: Exception) {

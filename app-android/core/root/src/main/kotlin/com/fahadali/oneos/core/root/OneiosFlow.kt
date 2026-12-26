@@ -140,16 +140,29 @@ object OneiosFlow {
 
     fun of(i: Input): View {
         val st = i.status
-        val failure = i.failure?.takeIf { it.isNotBlank() }?.let { OneiosPlain.refused(it, i.last?.kind) }
+        fun preflight(raw: String): OneiosMessage {
+            val message = OneiosPlain.refused(raw)
+            // Legacy switch scripts insist on an image even after the tool has verified a native installation.
+            if (st?.nativeRootActive == true && st.image == null && message.fix == OneiosFix.IMPORT_IMAGE) {
+                return OneiosMessage("Update the runtime", "Get the latest runtime to switch to iKernel without a Hosted XNU image.",
+                    OneiosFix.GET_RUNTIME, OneiosPart.RUNTIME, detail = raw)
+            }
+            return message
+        }
+        val failure = i.failure?.takeIf { it.isNotBlank() }?.let {
+            if (i.last == Job.SWITCH) preflight(it) else OneiosPlain.refused(it, i.last?.kind)
+        }
         // No stage at all: the launcher answers `stage none` and no `ready` line; that is the first step, not a fault.
         val refusal = when {
             // Root has said what is staged; its preflight still runs (OneiosStatus.partial): no answer yet.
             st == null || st.ready || st.checking -> null
             st?.staged == false -> OneiosPlain.refused("OneiOS is not set up on this phone yet")
-            else -> OneiosPlain.refused(st?.notReady.orEmpty())
+            else -> preflight(st.notReady.orEmpty())
         }
         val runtimeCheck = check(st, st?.runtime != null, refusal, OneiosPart.RUNTIME)
-        val imageCheck = check(st, st?.image != null, refusal, OneiosPart.IMAGE)
+        // A successful native preflight says nothing about the inactive Hosted XNU files.
+        val imageCheck = if (st?.needsImage == false && st.image != null) Check.NOT_CHECKED
+            else check(st, st?.image != null, refusal, OneiosPart.IMAGE)
         val runtimeRecord = i.runtimeRecord?.takeIf { r -> st?.runtime?.let { r.kind == OneiosKind.RUNTIME && r.matches(it.version) } == true }
         val imageRecord = i.imageRecord?.takeIf { r -> st?.image?.let { r.kind == OneiosKind.IMAGE && r.matches(it.version, it.build) } == true }
         fun failedBy(vararg jobs: Job) = failure?.takeIf { i.last in jobs }
@@ -175,11 +188,12 @@ object OneiosFlow {
             else -> Row(step, Mark.PENDING, null)
         }
         val runtimeLine = st?.runtime?.let { runtimeLine(it, runtimeCheck, runtimeRecord) }
-        val imageLine = st?.image?.let { imageLine(it, imageCheck, imageRecord) }
+        val imageLine = st?.image?.let { imageLine(it, imageCheck.takeIf { st.needsImage }, imageRecord) }
         val runtime = packageRow(Step.RUNTIME, st?.runtime != null, runtimeCheck, arrayOf(Job.DOWNLOAD_RUNTIME, Job.IMPORT_RUNTIME), runtimeLine, true)
-        val macosReadyWithoutImage = st?.macosGuestActive == true && st.macosRootReady && st.image == null
-        val image = if (macosReadyWithoutImage && i.running != Job.IMPORT_IMAGE && failedBy(Job.IMPORT_IMAGE) == null) {
-            Row(Step.IMAGE, Mark.DONE, "macOS (experimental · iKernel) · root ready")
+        val image = if (st?.needsImage == false && i.running != Job.IMPORT_IMAGE && failedBy(Job.IMPORT_IMAGE) == null) {
+            val guest = if (st.macosGuestActive) "macOS (experimental · iKernel) · root ready"
+                else "iOS ${st.nativeVersion} (${st.nativeBuild}) · iKernel"
+            Row(Step.IMAGE, Mark.DONE, guest)
         } else {
             packageRow(
                 Step.IMAGE, st?.image != null, imageCheck, arrayOf(Job.IMPORT_IMAGE), imageLine,
@@ -267,10 +281,10 @@ object OneiosFlow {
     ).joinToString(" · ")
 
     /** "iOS 27.0.1 (24A446) · 17.9 GB · every file as staged". */
-    fun imageLine(m: OneiosStatus.Image, check: Check, record: OneiosStaged?): String = listOfNotNull(
+    fun imageLine(m: OneiosStatus.Image, check: Check?, record: OneiosStaged?): String = listOfNotNull(
         "iOS ${m.version}" + m.build.takeIf { it.isNotBlank() && it != "unknown" }?.let { " ($it)" }.orEmpty(),
         (m.bytes ?: record?.bytes)?.let(Units::bytes),
-        checkWords(check, OneiosKind.IMAGE),
+        check?.let { checkWords(it, OneiosKind.IMAGE) },
     ).joinToString(" · ")
 
     /**

@@ -528,10 +528,12 @@ data class OneiosStatus(
     val gunyahFiles: Boolean = false,
     /** The staged runtime's `host-info:` summary (from preflight or `xnuhost --host-info`), when available. */
     val hostInfo: String? = null,
+    /** An explicit engine= in the staged configuration, independent of the app's preferences. */
+    val engineExplicit: Boolean = false,
 ) {
-    /** True only when a runtime and image are staged and at least one session has booted and returned. */
+    /** A returned session and a staged installation, including an independently verified native iOS root. */
     val canSubmitDeviceTest: Boolean
-        get() = staged && runtime != null && image != null && lastReturn != null
+        get() = staged && runtime != null && hasIosInstallation && lastReturn != null
     /**
      * One UI is already back and `oneios_return.sh` is only finishing Gate C's post-unlock stability check
      * (`control/state` is `returning`): not a live iOS session, so the UI waits/rechecks instead of showing
@@ -544,12 +546,28 @@ data class OneiosStatus(
 
     /** True when iKernel is selected and configured to boot the experimental macOS guest OS. */
     val macosGuestActive: Boolean get() = engine == OneiosEngine.IKERNEL && guestOs == GUEST_OS_MACOS
+    val nativeIosActive: Boolean get() = engine == OneiosEngine.IKERNEL && guestOs == GUEST_OS_IOS
+
+    /** Only a recognized installed build can replace the image as the source of native iOS. */
+    val nativeRootActive: Boolean get() = nativeIosActive && nativeVersion != null
+    val hasIosInstallation: Boolean get() = image != null || nativeRootActive
+    val needsImage: Boolean get() = !nativeRootActive && !(macosGuestActive && macosRootReady)
+
+    /** XNU's kernel.kc belongs to its image, even if iKernel used that image for initial setup. */
+    val hostedKernelActive: Boolean get() = engine == OneiosEngine.XNU && image != null
+    val canUpdateHosted: Boolean
+        get() = hostedKernelActive && !checking && !sessionOpen && hostedOlderThanNative &&
+            image?.build in setOf("24A446", "24B156")
+
     val canUpdateNative: Boolean
-        get() = engine == OneiosEngine.IKERNEL && ikernelReady && runtime != null &&
-            image?.build in setOf("24B156", "24C69") &&
-            !sessionOpen && !checking && nativeBuild in setOf("24B156", "unprepared", "runtime")
+        get() = nativeIosActive && ikernelReady && runtime != null && !sessionOpen && !checking &&
+            when (nativeBuild) {
+                "24B156", "runtime" -> true
+                "unprepared" -> image?.build == "24B156"
+                else -> false
+            }
     val needsNativeRuntime: Boolean get() = nativeBuild == "runtime" || (nativeBuild in setOf("24B156", "unprepared") && nativeCompanionMissing)
-    val nativeUpdated: Boolean get() = engine == OneiosEngine.IKERNEL && nativeBuild == "24C69"
+    val nativeUpdated: Boolean get() = nativeIosActive && nativeBuild == "24C69"
 
     /** Installed native iKernel iOS version, regardless of the currently selected engine; null if none. */
     val nativeVersion: String?
@@ -567,8 +585,7 @@ data class OneiosStatus(
     val nativeOlderThanHosted: Boolean
         get() = image?.build == "24C69" && nativeBuild == "24B156"
 
-    val bootVersion: String?
-        get() = if (engine == OneiosEngine.IKERNEL && nativeVersion != null) nativeVersion else image?.version
+    val bootVersion: String? get() = if (nativeRootActive) nativeVersion else image?.version
 
     data class Runtime(val version: String, val sessionAbi: String, val xnuhost: String, val imageFormats: String, val placeholder: Boolean = false)
 
@@ -599,6 +616,7 @@ data class OneiosStatus(
                 nativeBuild = native?.takeIf { it in setOf("24B156", "24C69", "unprepared", "runtime") },
                 nativeCompanionMissing = "native-companion missing" in results,
                 nativeOldCopy = "native-old 1" in results,
+                engineExplicit = "engine-explicit 1" in results,
             )
             for (line in results) {
                 val w = line.trim().split(' ')

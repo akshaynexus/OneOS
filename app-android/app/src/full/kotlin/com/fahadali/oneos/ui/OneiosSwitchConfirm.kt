@@ -84,6 +84,7 @@ internal object OneiosSwitchConfirm {
                 isMacos -> a.getString(R.string.oneios_guest_os_switch_note)
                 engine == OneiosEngine.GUNYAH -> a.getString(R.string.oneios_gunyah_prepare_done)
                 updated -> a.getString(R.string.oneios_native_current)
+                s.status?.nativeRootActive == true -> a.getString(R.string.oneios_native_installed, s.status?.nativeVersion, s.status?.nativeBuild)
                 else -> s.flow.imageLine?.let { a.getString(R.string.oneios_switch_note_image, it) }
             },
         )

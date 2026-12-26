@@ -1,10 +1,13 @@
 package com.fahadali.oneos.core.root
 
+import com.fahadali.oneos.core.model.AppUpdate
+import com.fahadali.oneos.core.model.OneiosEngine
 import com.fahadali.oneos.core.model.OneiosKind
 import com.fahadali.oneos.core.model.OneiosMessage
 import com.fahadali.oneos.core.model.OneiosPlain
 import com.fahadali.oneos.core.model.OneiosTool
 import com.fahadali.oneos.core.model.OneiosToolFlow
+import com.fahadali.oneos.core.model.OneiosUpdates
 
 /**
  * The one checklist of iOS 27's page (docs/oneios.md, "UI (2026-11-25)"): Get the runtime, Make iOS image, Update the
@@ -53,10 +56,20 @@ object OneiosSteps {
         val log: Log? = null,
     )
 
-    data class View(val steps: List<Step>, val next: Id?) {
+    data class View(val steps: List<Step>, val next: Id?, private val input: Input) {
         fun step(id: Id): Step = steps.first { it.id == id }
         val running: Step? get() = steps.firstOrNull { it.state == State.RUNNING }
         val todo: Int get() = steps.count { it.state == State.TODO || it.state == State.FAILED }
+
+        /** The Systems badge and the iOS page must offer the same actions as the checklist. */
+        fun updates(latestRuntime: String?, appCode: Int, app: AppUpdate?, setupAllowed: Boolean = true): OneiosUpdates.Available {
+            val st = input.status
+            val hosted = setupAllowed && st?.hostedKernelActive == true && st.runtime != null
+            val kernelDue = if (hosted && steps.any { it.id == Id.KERNEL && it.state in setOf(State.TODO, State.FAILED) }) {
+                input.expectedKernel ?: OneiosUpdates.KERNEL_NEXT
+            } else null
+            return OneiosUpdates.of(st?.runtime?.version, latestRuntime.takeIf { setupAllowed }, kernelDue, appCode, app, hosted)
+        }
     }
 
     /** The app's root job ([OneiosFlow.Job]) as it runs or ran: its words, its bytes, its failure. */
@@ -167,8 +180,12 @@ object OneiosSteps {
         // Back to One UI, the session logs and the switch are no steps (the owner, 2026-11-25): the page's primary
         // button is Switch to iOS 27 when root's last check passed, Back to One UI with a session open (OneiosFlow's
         // next), and the logs are the overflow's and the Last session row's.
-        val steps = listOf(runtime, image, kernel)
-        return View(steps, next(i, steps))
+        val steps = buildList {
+            add(runtime)
+            if (st?.needsImage != false || image.state == State.RUNNING) add(image)
+            if (st == null || st.engine == OneiosEngine.XNU || kernel.state == State.RUNNING) add(kernel)
+        }
+        return View(steps, next(i, steps), i)
     }
 
     /** The primary button's step; null while something runs, or when the flow's own next is it (Switch, Back, a fix). */
@@ -179,7 +196,7 @@ object OneiosSteps {
             i.status == null || i.flow.mark(OneiosFlow.Step.PHONE) == OneiosFlow.Mark.FAILED -> null
             // Not staged, or not usable; a failed later run with a usable package staged does not hold the switch back.
             i.status.runtime == null || i.status.runtime.placeholder || i.flow.runtime == OneiosFlow.Check.FAILED -> Id.RUNTIME
-            (i.status.image == null && !(i.status.macosGuestActive && i.status.macosRootReady)) || i.flow.image == OneiosFlow.Check.FAILED -> Id.IMAGE
+            i.status.needsImage && (i.status.image == null || i.flow.image == OneiosFlow.Check.FAILED) -> Id.IMAGE
             else -> null
         }
     }
@@ -220,15 +237,15 @@ object OneiosSteps {
     fun auto(a: AutoInput): Auto {
         val i = a.steps
         val st = i.status ?: return Auto.NONE
-        if (!a.idle || st.sessionOpen || i.flow.mark(OneiosFlow.Step.PHONE) == OneiosFlow.Mark.FAILED) return Auto.NONE
+        if (!a.idle || st.checking || st.sessionOpen || i.flow.mark(OneiosFlow.Step.PHONE) == OneiosFlow.Mark.FAILED) return Auto.NONE
         val runtime = st.runtime ?: return Auto.NONE
         fun fresh(x: Auto) = autoKey(x, i, a.latest) !in a.tried
         val imageKernel = st.imageKernel?.buildId?.takeIf { it.isNotBlank() && it != "unknown" }
         return when {
-            i.tool.builtKc != null && st.image != null && fresh(Auto.ACTIVATE) -> Auto.ACTIVATE
+            i.tool.builtKc != null && st.hostedKernelActive && fresh(Auto.ACTIVATE) -> Auto.ACTIVATE
             a.latest != null && a.latest != runtime.version &&
                 com.fahadali.oneos.core.model.OneiosManifests.versionAtLeast(a.latest, runtime.version) && fresh(Auto.UPDATE_RUNTIME) -> Auto.UPDATE_RUNTIME
-            st.image != null && i.flow.image != OneiosFlow.Check.FAILED && st.runtimeKernel != null && i.expectedKernel != null &&
+            st.hostedKernelActive && i.flow.image != OneiosFlow.Check.FAILED && st.runtimeKernel != null && i.expectedKernel != null &&
                 imageKernel != i.expectedKernel && i.tool.builtKc == null && fresh(Auto.UPDATE_KERNEL) -> Auto.UPDATE_KERNEL
             a.checkDue -> Auto.CHECK_RUNTIME
             else -> Auto.NONE
