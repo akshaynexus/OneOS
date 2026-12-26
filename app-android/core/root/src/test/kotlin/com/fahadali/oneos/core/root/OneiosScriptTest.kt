@@ -3612,12 +3612,17 @@ class OneiosScriptTest {
         assertOk(shown)
         val usage = OneiosUsage.parse(shown.reply.results)!!
         assertTrue("remove-macos tracked in storage show", usage.parts.containsKey(OneiosUsage.Part.MACOS))
+        val macosConfig = confFile.readText()
+        assertRefused(f.verb(OneiosRoot.Verb.STORAGE, listOf("clean", "remove-macos")), "Select the iOS guest")
+        assertTrue(f.verb(OneiosRoot.Verb.STATUS).status.macosRootReady)
+        confFile.writeText("engine=ikernel\nikernel-os=ios\n")
         assertOk(f.verb(OneiosRoot.Verb.STORAGE, listOf("clean", "remove-macos")))
         assertFalse(File(f.stage, "ikernel-macos-root").exists())
         assertFalse(File(f.stage, "ikernel-macos-scratch").exists())
         assertEquals("iOS ikernel-root must remain untouched", "ios-27-data\n", iosSentinel.readText())
 
-        // With macOS root removed and ikernel-os=macos still set, status & switch refuse cleanly.
+        // Selecting macOS again after removing its inactive root must not boot iOS instead.
+        confFile.writeText(macosConfig)
         val missingRoot = f.verb(OneiosRoot.Verb.STATUS).status
         assertFalse(missingRoot.macosRootReady)
         assertEquals(OneiosStatus.GUEST_OS_MACOS, missingRoot.guestOs)

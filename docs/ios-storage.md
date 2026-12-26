@@ -40,6 +40,9 @@ Root verifies the image identity, the installed runtime tools, the default nativ
 and its APFS disk before detaching `image/`, `image.conf`, `image.ids` and `image.sha256`.
 If deletion stops after detaching the image, use **Old iOS builds and kernel caches** to finish.
 
+Select iOS before removing a macOS installation. Both the storage picker and root reject
+removing macOS while it is selected. If you select it again later, prepare macOS again first.
+
 Cleanup is unavailable during a session, a build or a restore. Root also refuses a mounted
 stage or unfinished native exchange. A missing native installation does not make an
 orphaned Data tree safe to delete. Keep it for recovery.
