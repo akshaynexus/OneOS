@@ -1,14 +1,14 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
     <string name="app_name">OneiOS</string>
-    <string name="before_link_summary">Риски, резервное копирование и блокировка экрана</string>
+    <string name="before_link_summary">Риски, резервные копии и возврат в One UI</string>
     <string name="before_experimental_title">OneiOS — экспериментальный проект</string>
     <string name="before_backup_title">Сначала создайте резервную копию</string>
     <string name="before_backup_summary">Создайте резервную копию учётных записей и данных с помощью Samsung Cloud, Google или Smart Switch.</string>
-    <string name="before_lock_title">Отключите блокировку экрана</string>
+    <string name="before_lock_title">Возврат в One UI</string>
     <string name="before_apps_title">Приложения, которые вы запускаете внутри другой системы</string>
-    <string name="before_tested_title">Протестировано на одном телефоне</string>
-    <string name="before_ack">Я создал резервную копию и отключил блокировку экрана</string>
+    <string name="before_tested_title">Совместимость устройства</string>
+    <string name="before_ack">Я создал резервную копию данных и знаю, как вернуться в One UI</string>
     <string name="home_subtitle">Другая система наряду с OneUI</string>
     <string name="home_about_title">О OneiOS</string>
     <string name="home_checking">Проверка вашего телефона…</string>

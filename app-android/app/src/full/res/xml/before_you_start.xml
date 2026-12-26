@@ -14,7 +14,7 @@
         android:title="@string/before_backup_title" />
 
     <Preference
-        android:icon="@drawable/ic_oui_lock_outline"
+        android:icon="@drawable/ic_oui_info_outline"
         android:selectable="false"
         android:summary="@string/before_lock_summary"
         android:title="@string/before_lock_title" />

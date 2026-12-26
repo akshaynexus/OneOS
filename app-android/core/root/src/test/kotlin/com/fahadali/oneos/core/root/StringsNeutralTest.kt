@@ -18,6 +18,19 @@ import java.io.File
 class StringsNeutralTest {
     private val src = Shipped.appSources
 
+    @Test
+    fun firstLaunchDoesNotApplyTheOptionalAndroidGuestLockRule() {
+        val activity = File(src, "full/kotlin/com/fahadali/oneos/ui/OnboardingActivity.kt").readText()
+        assertTrue("ACTION_SECURITY_SETTINGS" !in activity)
+        assertTrue("R.string.onboarding_existing_summary" in activity)
+        for (locale in listOf("values", "values-ru")) {
+            val welcome = strings(File(src, "full/res/$locale/strings_onboarding.xml"))
+            assertTrue("OneOS" in welcome.getValue("onboarding_existing_summary"))
+            assertTrue("One UI" in welcome.getValue("onboarding_data"))
+            assertTrue("onboarding_lock_on" !in welcome)
+        }
+    }
+
     private val names = Regex("""ColorOS|OPPO|Lineage|Pixel|Find N6|Find X9|lineage_stage""")
 
     /** The keys of the new screens (full edition). */

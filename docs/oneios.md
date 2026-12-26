@@ -4,6 +4,8 @@
 
 The [platform selection](ios-platforms.md) starts with iOS and macOS on supported phones.
 Turn on **Settings → Platforms → Enable Android ROMs** to show the Android guest catalogue.
+The welcome screens explain how to keep OneOS for import and how to return to One UI.
+The optional Android guest flow still performs its own screen-lock checks.
 
 The launcher, storage controls, root prompts, device warnings and update prompts call the host app **OneiOS**. The separate guest app and upstream credits still use OneOS.
 

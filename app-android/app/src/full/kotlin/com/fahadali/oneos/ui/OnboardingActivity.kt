@@ -10,7 +10,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import com.fahadali.oneos.R
-import com.fahadali.oneos.core.device.FactProbe
 import com.fahadali.oneos.core.model.RootKind
 import com.fahadali.oneos.core.model.RootRules
 import com.fahadali.oneos.core.root.RootProbe
@@ -99,15 +98,7 @@ class OnboardingActivity : EdgeToEdgeActivity() {
                 OuiIcons.drawable.ic_oui_security) {
                 startActivity(Intent(this, DeviceReportActivity::class.java))
             }
-            val lockStatus = when (FactProbe.screenLockSet(this)) {
-                true -> R.string.onboarding_lock_on
-                false -> R.string.onboarding_lock_off
-                null -> R.string.environment_unknown
-            }
-            row(R.string.onboarding_lock, getString(R.string.onboarding_lock_summary), OuiIcons.drawable.ic_oui_page_lock,
-                getString(lockStatus)) {
-                startActivity(Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
-            }
+            row(R.string.onboarding_existing, getString(R.string.onboarding_existing_summary), OuiIcons.drawable.ic_oui_folder_open)
         } else {
             row(R.string.onboarding_experimental, getString(R.string.onboarding_experimental_summary), OuiIcons.drawable.ic_oui_info_outline)
             row(R.string.onboarding_backup, getString(R.string.onboarding_backup_summary), OuiIcons.drawable.ic_oui_folder_open)

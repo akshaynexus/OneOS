@@ -7,15 +7,13 @@
     <string name="onboarding_no_root">Root-доступ не обнаружен. Вы можете просмотреть доступные системы.</string>
     <string name="onboarding_nearby">Устройства поблизости</string>
     <string name="onboarding_nearby_summary">Не требуется для локального переключения</string>
-    <string name="onboarding_lock">Блокировка экрана</string>
-    <string name="onboarding_lock_summary">Для переключения нужно отключить блокировку экрана (PIN-код, графический ключ, пароль, отпечаток пальца и распознавание лица). Это защищает данные OneUI в случае сбоя.</string>
-    <string name="onboarding_lock_on">Включена · отключите перед переключением</string>
-    <string name="onboarding_lock_off">Выключена · всё готово</string>
     <string name="onboarding_root_found">Обнаружено: %1$s · OneiOS запросит доступ при настройке</string>
     <string name="onboarding_experimental">OneiOS — экспериментальный проект</string>
-    <string name="onboarding_experimental_summary">Приложение переключает устройство с OneUI на другую систему без прошивки. Возможны сбои.</string>
+    <string name="onboarding_experimental_summary">Запускайте iOS или macOS на поддерживаемых устройствах без перепрошивки. Некоторые функции могут не работать.</string>
     <string name="onboarding_backup">Создайте резервную копию данных</string>
     <string name="onboarding_backup_summary">Сначала сохраните аккаунты и важные данные.</string>
-    <string name="onboarding_data">Данные и приложения</string>
-    <string name="onboarding_data_summary">Приложения в другой системе получают те же привилегии root, что и в OneUI. Данные не общие, но приложения, взаимодействующие с системой, получают полный доступ. Соблюдайте осторожность.</string>
+    <string name="onboarding_data">Возврат в One UI</string>
+    <string name="onboarding_data_summary">Удерживайте обе кнопки громкости одновременно 3 секунды. Предоставляйте root-доступ только проверенным приложениям.</string>
+    <string name="onboarding_existing">Уже используете OneOS?</string>
+    <string name="onboarding_existing_summary">Закройте OneOS, но пока не удаляйте его. После настройки можно перенести параметры. Установленные системы останутся на месте.</string>
 </resources>

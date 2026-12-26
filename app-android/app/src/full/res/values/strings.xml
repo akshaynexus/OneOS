@@ -4,14 +4,14 @@
     <string name="app_name">OneiOS</string>
 
     <!-- Before you start (first launch until acknowledged; again from Home and About) -->
-    <string name="before_link_summary">What can break, backups and the screen lock</string>
+    <string name="before_link_summary">Risks, backups and returning to One UI</string>
     <string name="before_experimental_title">OneiOS is experimental</string>
     <string name="before_backup_title">Back up first</string>
     <string name="before_backup_summary">Back up your accounts and data first: Samsung Cloud, Google, Smart Switch.</string>
-    <string name="before_lock_title">Remove the screen lock</string>
+    <string name="before_lock_title">Return to One UI</string>
     <string name="before_apps_title">Apps you run inside the other system</string>
-    <string name="before_tested_title">Tested on one phone</string>
-    <string name="before_ack">I have backed up and removed my screen lock</string>
+    <string name="before_tested_title">Device compatibility</string>
+    <string name="before_ack">I backed up my data and know how to return to One UI</string>
 
     <!-- Home (the redesign: one status, one button). No system is named here:
          %1$s is the image table's name (StringsNeutralTest). -->
