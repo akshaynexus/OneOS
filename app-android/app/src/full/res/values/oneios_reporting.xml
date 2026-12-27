@@ -10,7 +10,8 @@
     <string name="oneios_device_test_display">The display showed a usable picture</string>
     <string name="oneios_device_test_touch">Touch input worked</string>
     <string name="oneios_device_test_return">I returned safely to Android</string>
-    <string name="oneios_device_test_gpu">Graphics during iOS use. Choose Unknown if you only ran a GPU self-test.</string>
+    <string name="oneios_device_test_gpu">Graphics during iOS use. Choose Unknown if you only have a GPU self-test or a profile default such as gpu=2d.</string>
+    <string name="oneios_device_test_vulkan_frame">The latest session queued a frame directly from Vulkan. For that session, choose GPU acceleration. The gpu=2d profile default applies only to hosted XNU.</string>
     <string name="oneios_device_test_unknown">Unknown or untested</string>
     <string name="oneios_device_test_accelerated">Session logs confirmed GPU acceleration</string>
     <string name="oneios_device_test_software">Session logs confirmed software rendering only</string>

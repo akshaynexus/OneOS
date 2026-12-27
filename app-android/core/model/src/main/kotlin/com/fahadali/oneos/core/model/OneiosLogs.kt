@@ -235,6 +235,7 @@ object OneiosLogs {
         /** False while only the end of the log has been read: earlier stages, panics and deaths may be missing. */
         val complete: Boolean,
         val returned: ReturnNote? = null,
+        val vulkanFrame: Boolean = false,
     )
 
     private val PANIC = Regex("""^panic\(cpu \d+ caller 0x[0-9a-f]+\): (.*)$""")
@@ -292,6 +293,7 @@ object OneiosLogs {
             errors = num(raw["errors"]) ?: 0,
             signalLines = num(raw["signal_lines"]) ?: 0,
             complete = (raw["complete"] as? Boolean) ?: true,
+            vulkanFrame = raw["vulkan_frame"] == true,
             returned = returned,
         )
     }
@@ -405,6 +407,7 @@ object OneiosLogs {
         add("Kernel panic: " + (s.panic?.take(400) ?: "none") + if (s.panics > 1) " (${s.panics} panic lines)" else "")
         add("Processes that died: " + if (s.deaths.isEmpty()) "none reported" else s.deaths.joinToString(", ") { it.text })
         add("Ended: ${s.end.text}")
+        if (s.vulkanFrame) add("Graphics: direct Vulkan frame queued")
         if (s.restarts > 0) add("Guest restarts in place: ${s.restarts}")
         add("${s.lines} lines, ${s.errors} xnuhost errors (E), ${s.signalLines} lines from signal context (!!)")
         if (!s.complete) add("Only the end of the log has been read: earlier stages, panics and deaths may be missing.")

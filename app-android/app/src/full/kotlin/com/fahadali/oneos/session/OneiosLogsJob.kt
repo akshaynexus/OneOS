@@ -311,6 +311,15 @@ object OneiosLogsJob : BackgroundJob<OneiosLogsJob.State>(State(), "oneos-oneios
         null to OneiosFailure.cause(e)
     }
 
+    fun checkLatestVulkanFrame(onConfirmed: () -> Unit) {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        executor.execute {
+            if (runCatching { toolLogSummary(OneiosLogs.SESSION, null)?.vulkanFrame }.getOrNull() == true) {
+                main.post { onConfirmed() }
+            }
+        }
+    }
+
     /** Read only: which logs are in the stage, their sizes, times and last lines. */
     fun refresh(ctx: Context) {
         if (state.listing || state.exporting != null) return

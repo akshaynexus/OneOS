@@ -15,6 +15,13 @@ import org.junit.Test
  * shortened; and `return.log` is what `oneios_return.sh` and the watcher write.
  */
 class OneiosLogsTest {
+    @Test fun onlyExplicitScanoutEvidenceConfirmsAVulkanFrame() {
+        val old = mapOf("end" to mapOf("text" to "exit", "short" to "exit"))
+        assertFalse(OneiosLogs.parseSummaryJson(old)!!.vulkanFrame)
+        val summary = OneiosLogs.parseSummaryJson(old + ("vulkan_frame" to true))!!
+        assertTrue(OneiosLogs.summaryLines(summary).any { "direct Vulkan frame" in it })
+    }
+
     @Test fun sharingRequiresACompleteBoundedManifestWithoutUnredactedMembers() {
         val clean = "session.log: redacted\n".toByteArray()
         val shortReads = object : java.io.ByteArrayInputStream(clean) {

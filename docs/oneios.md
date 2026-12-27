@@ -510,6 +510,8 @@ reuses OneOS's One UI layouts and components:
   facts for debugging. Confirm all four basic checks from a single session (iOS Home Screen, usable display, touch,
   and safe return to Android). Leave graphics at **Unknown or untested** unless the session logs confirm hardware
   acceleration or software rendering (GPU acceleration requires the Home Screen check).
+  The form highlights a direct Vulkan frame in the latest session when the staged tool confirms one.
+  A profile default such as `gpu=2d` describes hosted XNU and cannot establish iKernel rendering.
   Choose **Edit draft** to review the `[Device support]` request, SoC, board, hardware, Android display mode,
   detected automatic profile (`auto-*` fields from `xnuhost --host-info`), and results. Add any custom settings you
   needed. **Preview report** includes the model, codename, Android and current installation versions, and an

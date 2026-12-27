@@ -483,7 +483,8 @@ object OneiosReporting {
                 content.addView(this)
             }
         }
-        content.addView(TextView(a).apply { setText(R.string.oneios_device_test_gpu) })
+        val graphics = TextView(a).apply { setText(R.string.oneios_device_test_gpu) }
+        content.addView(graphics)
         val group = RadioGroup(a)
         val options = GpuResult.entries.associateWith { result ->
             RadioButton(a).apply {
@@ -517,6 +518,9 @@ object OneiosReporting {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
         val next = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        OneiosLogsJob.checkLatestVulkanFrame {
+            if (dialog.isShowing) graphics.setText(R.string.oneios_device_test_vulkan_frame)
+        }
         val accelRadio = options.getValue(GpuResult.ACCELERATED)
         val unknownRadio = options.getValue(GpuResult.UNKNOWN)
         fun updateChecks() {
