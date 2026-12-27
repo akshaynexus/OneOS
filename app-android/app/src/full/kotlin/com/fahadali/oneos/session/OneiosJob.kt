@@ -187,6 +187,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
             val what = t.kernelPhase?.words ?: t.makePhase?.words ?: t.stepDetail
             if (what != null) "oneios-tool ($what)" else "An oneios-tool flow"
         }
+        OneiosConfJob.state.installing -> "Setting up jailbreak and Sileo"
         OneiosConfJob.state.writing -> "Saving xnuhost.conf (Switches)"
         !readOnly && OneiosStorageJob.state.busy && OneiosStorageJob.state.saving -> "Updating iOS storage limit"
         else -> null

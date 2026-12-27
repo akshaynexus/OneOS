@@ -1,3 +1,5 @@
+import java.security.DigestInputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.Properties
 import java.util.zip.ZipFile
@@ -27,6 +29,36 @@ fun sha256(f: File): String {
 // those hashes, or the build fails. Deduplicated by SHA-256 into
 // assets/oneos/files/<sha256>; per-set lists in assets/oneos/sets/.
 val repoRoot: File = rootProject.projectDir.parentFile
+
+// The parent oneios-tool build owns the payload. Never package its download cache.
+val bootstrap = File(repoRoot.parentFile, "out/ikernel-cache/jailbreak/jb.tar.gz")
+abstract class OneiosSetupTask : DefaultTask() {
+    @get:InputFile abstract val archive: RegularFileProperty
+    @get:InputFile abstract val metadata: RegularFileProperty
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction fun stage() {
+        val info = Properties().apply { metadata.get().asFile.inputStream().use { load(it) } }
+        // Android expands .gz assets during merging. Preserve the verified gzip bytes with .tgz.
+        val target = outputDir.file("oneios/jb.tgz").get().asFile
+        archive.get().asFile.copyTo(target, overwrite = true)
+        val digest = MessageDigest.getInstance("SHA-256")
+        target.inputStream().use { DigestInputStream(it, digest).copyTo(OutputStream.nullOutputStream()) }
+        check(info["archive_name"] == archive.get().asFile.name &&
+            info["archive_size"] == target.length().toString() &&
+            info["archive_sha256"] == digest.digest().joinToString("") { "%02x".format(it) }) {
+            "Invalid OneiOS setup archive. Run oneios-tool build ikernel jailbreak."
+        }
+    }
+}
+
+val setupAssets = if (bootstrap.isFile && providers.environmentVariable("ONEIOS_SKIP_JAILBREAK").orNull != "1") {
+    tasks.register<OneiosSetupTask>("stageOneiosSetup") {
+        archive.set(bootstrap)
+        metadata.set(bootstrap.resolveSibling("manifest.txt"))
+        outputDir.set(layout.buildDirectory.dir("generated/oneos/setupAssets"))
+    }
+} else null
 // Explicit local test payloads can carry a newly built guest without changing release pins.
 val testPackagesDir = providers.gradleProperty("oneos.testPackagesDir").orNull
 val packagesDir: File = rootProject.file(testPackagesDir ?: "packages")
@@ -887,6 +919,7 @@ androidComponents {
             // Only OneOS carries the package sets and the session scripts.
             "full" -> {
                 variant.sources.assets?.addGeneratedSourceDirectory(oneosFiles, OneOsFilesTask::outputDir)
+                setupAssets?.let { variant.sources.assets?.addGeneratedSourceDirectory(it, OneiosSetupTask::outputDir) }
                 val name = variant.name.replaceFirstChar { it.uppercase() }
                 val apkDir = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)
                 val loader = variant.artifacts.getBuiltArtifactsLoader()

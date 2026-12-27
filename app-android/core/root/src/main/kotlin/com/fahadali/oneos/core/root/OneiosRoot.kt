@@ -105,8 +105,8 @@ object OneiosRoot {
          * (outside image/ and manifest.json, overriding the image's defaults), read and changed through the staged
          * bin/oneios-tool on root's copy in $STAGE/conf; the changes are installed atomically into config/ without
          * touching image/, manifest.json, image.sha256, image.ids or kernel.prev/ ([OneiosConf]). Its one word is the
-         * operation ([CONF_OPS]); stdin carries `set`'s and `unset`'s names, or the text of `write` and `check`
-         * (empty for the others).
+         * operation ([CONF_OPS]); stdin carries names, config text, the engine, or only for
+         * install-jailbreak the archive bundled in this APK. The latter modifies the stopped iOS guest.
          */
         CONF("conf", Stdin.DATA),
 
@@ -174,7 +174,8 @@ object OneiosRoot {
     private val DEC = Regex("^[0-9]{1,18}$")
 
     /** `conf`'s operations: read (load: the catalog and the file; show; check: stdin's text, nothing written) and write (including `engine`). */
-    val CONF_OPS: List<String> = listOf("load", "show", "check", "set", "unset", "write", "write-force", "restore", "engine")
+    const val INSTALL_JAILBREAK = "install-jailbreak"
+    val CONF_OPS: List<String> = listOf("load", "show", "check", "set", "unset", "write", "write-force", "restore", "engine", INSTALL_JAILBREAK)
 
     /** The switch verb's optional third word: the session mode (oneios_switch.sh, "THE SESSION MODE"). */
     val SESSION_MODES: Set<String> = setOf(OneiosSystem.MODE_HOSTED, OneiosSystem.MODE_TAKEOVER)

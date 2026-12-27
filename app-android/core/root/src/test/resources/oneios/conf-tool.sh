@@ -18,6 +18,23 @@ if [ "$(cat "$R/mode" 2>/dev/null)" = old ]; then
     exit 2
 fi
 
+# The app's optional bootstrap goes to the verified phone command as raw
+# bytes. Record them only inside the fake root and model its success/refusal.
+if [ "$*" = "phone ikernel install-jailbreak --local" ]; then
+    case "$(cat "$R/mode" 2>/dev/null)" in
+        no-local) echo "unexpected argument '--local'" >&2; exit 2 ;;
+        fail) echo "incomplete bootstrap" >&2; exit 1 ;;
+    esac
+    cat > "$R/archive"
+    J="$ONEIOS_TEST_ROOT/data/local/tmp/oneios/ikernel-root/private/var/jb"
+    mkdir -p "$J/Applications/Sileo.app"
+    touch "$J/.oneios_jb_enabled" "$J/.procursus_strapped"
+    touch "$J/Applications/Sileo.app/Info.plist"
+    echo test > "$J/Applications/Sileo.app/Sileo"
+    chmod 0755 "$J/Applications/Sileo.app/Sileo"
+    exit 0
+fi
+
 json_text() { # <file>: its text as a JSON string
     awk 'BEGIN { printf "\"" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/\t/, "\\t"); printf "%s\\n", $0 } END { printf "\"" }' "$1"
 }

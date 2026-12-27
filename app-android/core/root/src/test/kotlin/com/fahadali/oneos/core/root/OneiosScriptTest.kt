@@ -91,7 +91,10 @@ class OneiosScriptTest {
             val status: OneiosStatus get() = OneiosStatus.parse(reply.results)
         }
 
-        fun verb(verb: OneiosRoot.Verb, args: List<String> = emptyList(), data: ByteArray? = null, env: Map<String, String> = emptyMap()): Out {
+        fun verb(
+            verb: OneiosRoot.Verb, args: List<String> = emptyList(), data: ByteArray? = null,
+            env: Map<String, String> = emptyMap(), dataFile: File? = null,
+        ): Out {
             val cmd = OneiosRoot.launcher(verb, args, Hashes.sha256(script), script.size.toLong(), layout)
             val pb = ProcessBuilder(sh, "-c", cmd).redirectErrorStream(true)
             pb.environment()["ONEIOS_TEST_ROOT"] = root.path
@@ -99,12 +102,12 @@ class OneiosScriptTest {
             pb.environment().putAll(env)
             val p = pb.start()
             val input = when (verb.stdin) {
-                OneiosRoot.Stdin.SCRIPT -> script
-                OneiosRoot.Stdin.DATA -> data!!
+                OneiosRoot.Stdin.SCRIPT -> script.inputStream()
+                OneiosRoot.Stdin.DATA -> dataFile?.inputStream() ?: data!!.inputStream()
                 OneiosRoot.Stdin.NONE -> null
             }
             val writer = Thread {
-                runCatching { p.outputStream.use { o -> input?.let { o.write(it) } } }
+                runCatching { p.outputStream.use { out -> input?.use { it.copyTo(out, 128 * 1024) } } }
             }.also { it.start() }
             val text = p.inputStream.readBytes().toString(Charsets.UTF_8)
             writer.join()
@@ -1596,13 +1599,19 @@ class OneiosScriptTest {
 
     private fun confStage(
         f: Fake, kc: ByteArray = ByteArray(500) { (it % 13).toByte() }, kernelBid: String? = null, xnu: ByteArray = ByteArray(100) { it.toByte() },
-        catalog: String? = confCatalog, toolBytes: ByteArray? = null,
+        catalog: String? = confCatalog, hostTool: File? = null,
     ) {
-        val tool = toolBytes ?: OneiosScriptTest::class.java.getResourceAsStream("/oneios/conf-tool.sh")!!.readBytes()
         assertOk(f.verb(OneiosRoot.Verb.BEGIN, listOf("runtime")))
         assertOk(f.receive("runtime", "runtime.json", "{}".toByteArray()))
         assertOk(f.receive("runtime", "bin/xnuhost", ELF, "0755"))
-        assertOk(f.receive("runtime", "bin/oneios-tool", tool, "0755"))
+        if (hostTool != null) {
+            // A debug build with symbols may be larger than the entire test JVM heap.
+            val args = listOf("runtime", "bin/oneios-tool", hostTool.length().toString(), Hashes.sha256(hostTool), "0755")
+            assertOk(f.verb(OneiosRoot.Verb.RECEIVE, args, dataFile = hostTool))
+        } else {
+            val tool = OneiosScriptTest::class.java.getResourceAsStream("/oneios/conf-tool.sh")!!.use { it.readBytes() }
+            assertOk(f.receive("runtime", "bin/oneios-tool", tool, "0755"))
+        }
         if (catalog != null) assertOk(f.receive("runtime", "lib/switches.json", catalog.toByteArray(), "0644"))
         val files = 3 + (if (catalog != null) 1 else 0)
         if (kernelBid != null) {
@@ -1651,6 +1660,90 @@ class OneiosScriptTest {
         // Nothing of the tool's lands in image/ (the preflight lists exactly its files) or in the kept kernel set.
         assertEquals(listOf("kernel.kc", "kernel.kc.hashes", "os.img"), File(f.stage, "image").list()!!.filterNot { it == "manifest.json" }.sorted())
         if (prev.isDirectory) assertFalse(prev.walkTopDown().any { it.name.endsWith("xnuhost.conf") })
+    }
+
+    @Test
+    fun confReportsTheStoppedGuestWithoutChangingMarkersOrFollowingLinks() = each { f ->
+        confStage(f)
+        val jb = File(f.stage, "ikernel-root/private/var/jb").apply { mkdirs() }
+        val marker = File(jb, ".oneios_jb_enabled").apply { writeText("1\n") }
+        fun read() = confReply(conf(f, "load").also(::assertOk)).jailbreak
+        val partial = requireNotNull(read())
+        assertTrue(partial.marker)
+        assertFalse(partial.bootstrap || partial.sileo || partial.safeMode || partial.tweaksMarker)
+        fun put(name: String) = File(jb, name).apply { checkNotNull(parentFile).mkdirs(); writeText("test") }
+        put("usr/bin/dpkg").setExecutable(true)
+        put("Library/dpkg/status")
+        put("Applications/Sileo.app/Info.plist")
+        put("Applications/Sileo.app/Sileo").setExecutable(true)
+        File(jb, ".oneios_safe_mode").createNewFile()
+        File(jb, ".oneios_tweaks_enabled").createNewFile()
+        val installed = requireNotNull(read())
+        assertTrue(installed.bootstrap && installed.sileo && installed.safeMode && installed.tweaksMarker)
+        File(jb, "Applications/Sileo.app/Sileo").delete()
+        assertFalse(requireNotNull(read()).sileo)
+        put("Applications/Sileo.app/Sileo").setExecutable(true)
+        val changed = confReply(conf(f, "set", "ikernel-jailbreak=0\n").also(::assertOk))
+        assertEquals(installed, changed.jailbreak)
+        assertEquals("0", changed.show!!.set["ikernel-jailbreak"])
+        assertEquals("1\n", marker.readText())
+        File(jb, "Library/dpkg/status").delete()
+        File(jb, ".procursus_strapped").createNewFile()
+        assertTrue(requireNotNull(read()).bootstrap)
+        val control = File(f.stage, "control").apply { mkdirs() }
+        File(control, "boot").writeText("boot-1\n")
+        File(control, "state").writeText("returning\n")
+        assertNull(read())
+        File(control, "state").writeText("idle\n")
+        val moved = File(jb.parentFile, "old")
+        assertTrue(jb.renameTo(moved))
+        Files.createSymbolicLink(jb.toPath(), moved.toPath())
+        assertNull(read())
+    }
+
+    @Test
+    fun confInstallsOnlyThroughTheVerifiedStoppedLocalToolWithBinaryStdin() = each { f ->
+        confStage(f)
+        val live = File(f.stage, "config/xnuhost.conf")
+        val settings = "engine=ikernel\nikernel-jailbreak=0\nikernel-tweaks=0\n"
+        live.writeText(settings)
+        val args = listOf(OneiosRoot.INSTALL_JAILBREAK)
+        val bytes = ByteArray(OneiosConf.MAX_TEXT_BYTES * 2 + 17) { it.toByte() }
+        fun install() = f.verb(OneiosRoot.Verb.CONF, args, bytes)
+        val seen = File(f.root, "conftool/archive")
+        val mode = File(f.root, "conftool/mode")
+        assertTrue(OneiosRoot.problems(OneiosRoot.Verb.CONF, args + "--replace").isNotEmpty())
+        assertRefused(install(), "Start iOS with iKernel")
+        File(f.stage, "ikernel-root/private/var").mkdirs()
+        live.appendText("ikernel-os=macos\n")
+        assertRefused(install(), "Select iKernel and iOS")
+        live.writeText(settings + "ikernel-root=/data/custom\n")
+        assertRefused(install(), "default iKernel")
+        live.writeText(settings)
+        val control = File(f.stage, "control").apply { mkdirs() }
+        File(control, "boot").writeText("boot-1\n")
+        File(control, "state").writeText("running\n")
+        assertRefused(install(), "session is running")
+        File(control, "state").writeText("returning\n")
+        assertRefused(install(), "session is running")
+        File(control, "state").writeText("idle\n")
+        mode.writeText("no-local")
+        assertRefused(install(), "Update the OneiOS runtime")
+        mode.writeText("fail")
+        assertRefused(install(), "incomplete bootstrap")
+        assertFalse(seen.exists())
+        mode.writeText("ok")
+        val reply = confReply(install().also(::assertOk))
+        assertTrue(bytes.contentEquals(seen.readBytes()))
+        assertEquals(settings, live.readText())
+        val files = requireNotNull(reply.jailbreak)
+        assertTrue(files.marker && files.bootstrap && files.sileo && !files.tweaksMarker)
+        assertEquals("0", reply.show!!.set["ikernel-jailbreak"])
+        val calls = File(f.root, "conftool/calls").readLines()
+        assertEquals(3, calls.count { it == "phone ikernel install-jailbreak --local" })
+        File(f.stage, "runtime/bin/oneios-tool").appendText("\n# changed")
+        assertRefused(install(), "Get the latest OneiOS runtime")
+        assertEquals(calls, File(f.root, "conftool/calls").readLines())
     }
 
     @Test
@@ -1779,9 +1872,8 @@ class OneiosScriptTest {
         val bool = catalog.switches.first {
             it.where == OneiosConf.Where.CONF && it.kind == OneiosConf.Kind.BOOL && it.control == OneiosConf.Control.TOGGLE
         }
-        val tool = bin.readBytes()
         each { f ->
-            confStage(f, catalog = catalogJson, toolBytes = tool)
+            confStage(f, catalog = catalogJson, hostTool = bin)
             val live = File(f.stage, "config/xnuhost.conf")
             val load = confReply(conf(f, "load").also { assertOk(it) })
             assertTrue(load.tool)

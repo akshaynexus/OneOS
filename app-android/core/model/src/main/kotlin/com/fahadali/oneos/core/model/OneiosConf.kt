@@ -360,7 +360,8 @@ object OneiosConf {
 
     /** The rows grouped by the catalog's `group`, in the catalog's order of first appearance. */
     fun groups(catalog: Catalog, show: Show): List<Group> =
-        catalog.switches.groupBy { it.group }.map { (g, list) -> Group(g, list.map { Row(it, show.valueOf(it)) }) }
+        catalog.switches.filterNot { it.name in OneiosJailbreak.keys }
+            .groupBy { it.group }.map { (g, list) -> Group(g, list.map { Row(it, show.valueOf(it)) }) }
 
     /**
      * What setting [row] to [value] sends: the default is an `unset` (the file names only what differs), anything
@@ -490,6 +491,7 @@ object OneiosConf {
         val engine: OneiosEngine? = null,
     ) {
         val catalog: Catalog? get() = parts["catalog"]?.let { parseCatalog(it).getOrNull() }
+        val jailbreak: OneiosJailbreak? get() = parts["jailbreak"]?.let(OneiosJailbreak::parse)
 
         /** The file now: the tool's `conf show`, or the plain text root read. */
         val show: Show?

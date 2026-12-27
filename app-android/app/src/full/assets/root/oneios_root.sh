@@ -155,7 +155,7 @@
 #   untool                      the backstop: ends every process of the
 #                               staged bin/oneios-tool serve (SIGTERM, 2 s,
 #                               SIGKILL)
-#   conf <load|show|check|set|unset|write|write-force|restore|engine>
+#   conf <load|show|check|set|unset|write|write-force|restore|engine|install-jailbreak>
 #                               xnuhost's switches: the separate mutable
 #                               $STAGE/config/xnuhost.conf (outside image/ and
 #                               manifest.json, overriding image defaults)
@@ -168,6 +168,10 @@
 #                               stdin: set's NAME=VALUE lines, unset's names,
 #                               engine's word (xnu or ikernel), write's and
 #                               check's text (64 KiB at most).
+#                               load includes the stopped iOS guest's optional
+#                               bootstrap and app flags. No guest code runs.
+#                               install-jailbreak streams the APK's jb.tgz
+#                               on stdin to the verified local phone tool.
 #                               load, show and check only read; the others
 #                               never during a session. A tool without conf:
 #                               the plain file, no checks
@@ -2994,7 +2998,8 @@ do_remove() {
 # Restore previous). Writes are refused during a session. The answer:
 # @@RESULT conf tool|plain, then parts (@@RESULT part <name>, each line
 # "| <text>"): catalog (load), show (the tool's conf show), text (the plain
-# file), answer (the tool's answer to check, set, unset, write, restore).
+# file), answer (the tool's answer to check, set, unset, write, restore),
+# jailbreak (optional installation facts, never marker contents).
 CONF_REL=config/xnuhost.conf
 CONF_MAX=65536
 CONF_NAMES_MAX=64
@@ -3077,6 +3082,34 @@ conf_work() { # CONF_W: root's folder with a copy of the live file (or empty whe
         rm -rf "$CONF_W" && mkdir "$CONF_W" && own "$CONF_W" 0700 || die "could not make $CONF_W"
     fi
 }
+# Fixed paths only, beside the config reply. Never follow a guest link into Android
+# or treat a marker alone as an installed bootstrap. Older kits carry a Procursus
+# stamp; current install-jailbreak verifies dpkg and its package database.
+conf_jailbreak() {
+    session_open && return 0
+    jb_root="$STAGE/ikernel-root"
+    jb_var="$jb_root/private/var"
+    jb="$jb_var/jb"
+    for dir in "$jb_root" "$jb_root/private" "$jb_var" "$jb" "$jb/usr" "$jb/usr/bin" \
+        "$jb/Library" "$jb/Library/dpkg" "$jb/Applications" "$jb_var/idroid"; do
+        [ ! -L "$dir" ] || return 0
+    done
+    jb_bootstrap=false jb_sileo=false jb_marker=false jb_tweaks=false jb_safe=false
+    if [ ! -L "$jb/.procursus_strapped" ] && [ -f "$jb/.procursus_strapped" ] ||
+        { [ ! -L "$jb/usr/bin/dpkg" ] && [ -f "$jb/usr/bin/dpkg" ] && [ -x "$jb/usr/bin/dpkg" ] &&
+          [ ! -L "$jb/Library/dpkg/status" ] && [ -f "$jb/Library/dpkg/status" ]; }; then
+        jb_bootstrap=true
+    fi
+    jb_app="$jb/Applications/Sileo.app"
+    [ ! -L "$jb_app" ] && [ ! -L "$jb_app/Info.plist" ] && [ -f "$jb_app/Info.plist" ] &&
+        [ ! -L "$jb_app/Sileo" ] && [ -f "$jb_app/Sileo" ] && [ -x "$jb_app/Sileo" ] && jb_sileo=true
+    [ ! -L "$jb/.oneios_jb_enabled" ] && [ -f "$jb/.oneios_jb_enabled" ] && jb_marker=true
+    [ ! -L "$jb/.oneios_tweaks_enabled" ] && [ -f "$jb/.oneios_tweaks_enabled" ] && jb_tweaks=true
+    [ ! -L "$jb_var/idroid/tweaks-enabled" ] && [ -f "$jb_var/idroid/tweaks-enabled" ] && jb_tweaks=true
+    [ ! -L "$jb/.oneios_safe_mode" ] && [ -f "$jb/.oneios_safe_mode" ] && jb_safe=true
+    say "@@RESULT part jailbreak"
+    say "| {\"bootstrap\":$jb_bootstrap,\"sileo\":$jb_sileo,\"marker\":$jb_marker,\"tweaks\":$jb_tweaks,\"safeMode\":$jb_safe}"
+}
 conf_show_part() { # the file now: the tool's conf show (again after a change), or the plain text
     if [ "$CONF_MODE" = tool ]; then
         if [ -z "$SHOW_FRESH" ]; then
@@ -3085,6 +3118,7 @@ conf_show_part() { # the file now: the tool's conf show (again after a change), 
             [ $c_rc -le 1 ] || die "oneios-tool conf show failed (exit $c_rc): $(conf_err)"
         fi
         conf_part show "$CONF_W/show.json"
+        [ "$op" = show ] || conf_jailbreak
     elif [ -f "$CONF_LIVE" ]; then
         conf_part text "$CONF_LIVE"
     else
@@ -3110,12 +3144,37 @@ conf_answer() { # <rc> <op>: the tool's answer to a change; 0 puts the copy in, 
     [ "$a_rc" = 1 ] && refuse "oneios-tool refused conf $2 (its answer above)"
     refuse "oneios-tool: usage: conf $2: $a_err"
 }
+conf_install_jailbreak() {
+    # CONF_MODE=tool requires conf_tool_ok above. Keep the binary stream off the
+    # text-editing path and leave verification, extraction and rollback to Rust.
+    [ "$CONF_MODE" = tool ] || refuse "Get the latest OneiOS runtime to set up the jailbreak and Sileo."
+    [ "$(conf_engine_read)" = ikernel ] && [ "$(guest_os_read)" = ios ] ||
+        refuse "Select iKernel and iOS in Switches before installing."
+    case "$(conf_val_from ikernel-root "$CONF_LIVE")" in
+        ''|/data/ikernel-root|/data/ikernel-root/) ;;
+        *) refuse "Select the default iKernel iOS folder before installing." ;;
+    esac
+    [ -d "$STAGE/ikernel-root/private/var" ] || refuse "Start iOS with iKernel once, then return to One UI and try again."
+    TMPDIR="$CONF_W" timeout 240 "$TOOL_BIN" phone ikernel install-jailbreak --local > "$CONF_W/err" 2>&1
+    jb_rc=$?
+    SHOW_FRESH=
+    if [ "$jb_rc" != 0 ]; then
+        jb_error=$(tail -c 400 "$CONF_W/err" | tr '\r\n' '  ')
+        case "$jb_rc:$jb_error" in
+            2:*|*'unrecognized subcommand'*|*'unexpected argument'*)
+                refuse "Update the OneiOS runtime. This version cannot install from the app." ;;
+            124:*) refuse "Installation timed out. Check iOS storage, then read the status again." ;;
+            *) refuse "Installation failed ($jb_rc). $jb_error" ;;
+        esac
+    fi
+    conf_show_part
+}
 do_conf() {
-    [ $# -eq 1 ] || usage "conf <load|show|check|set|unset|write|write-force|restore|engine>"
+    [ $# -eq 1 ] || usage "conf <load|show|check|set|unset|write|write-force|restore|engine|install-jailbreak>"
     op=$1
     case "$op" in
-        load|show|check|set|unset|write|write-force|restore|engine) ;;
-        *) usage "conf: '$op' is not load, show, check, set, unset, write, write-force, restore or engine" ;;
+        load|show|check|set|unset|write|write-force|restore|engine|install-jailbreak) ;;
+        *) usage "conf: unsupported operation '$op'" ;;
     esac
     stage_ok
     CONF_DIR="$STAGE/config"
@@ -3156,6 +3215,7 @@ do_conf() {
             fi
             conf_show_part ;;
         show) conf_show_part ;;
+        install-jailbreak) conf_install_jailbreak ;;
         check)
             [ "$CONF_MODE" = tool ] || refuse "this runtime's oneios-tool cannot check xnuhost.conf: get the runtime (v$CONF_FIRST or newer)"
             conf_take "$CONF_W/check.conf"
