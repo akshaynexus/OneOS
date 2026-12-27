@@ -25,6 +25,7 @@ import com.fahadali.oneos.core.model.OneiosUpdates
 import com.fahadali.oneos.core.root.OneiosFlow
 import com.fahadali.oneos.core.root.OneiosStatus
 import com.fahadali.oneos.core.root.OneiosSteps
+import com.fahadali.oneos.core.root.OneiosSteps.Home
 import com.fahadali.oneos.session.AppUpdater
 import com.fahadali.oneos.session.OneiosAuto
 import com.fahadali.oneos.session.OneiosConfJob
@@ -36,16 +37,11 @@ import com.fahadali.oneos.session.OneiosLogsJob
 import com.fahadali.oneos.session.OneiosToolJob
 import com.fahadali.oneos.session.UpdateCheck
 import dev.oneuiproject.oneui.layout.ToolbarLayout
+import dev.oneuiproject.oneui.widget.CardItemView
 
 /**
- * iOS 27's page (docs/oneios.md, "UI (2026-11-25)"): One UI's large title that collapses on scroll, with one line
- * under it (ready, the steps to do, the running step and its percentage); **On this phone**, the one place that shows
- * the phone's iOS state (the runtime, the iOS image, the kernel, iOS's data, the last session, and what stops the
- * switch with its fix); **Steps**, the one checklist ([OneiosSteps]: Get the runtime, Make iOS image, Update the
- * kernel, Activate, Switch, Return, Logs), where a running step shows its phase, a real bar, its amount and Cancel,
- * and a failed one its reason and Show log; one primary button at the bottom (the next step); everything else in the
- * app bar's overflow menu. Every action is the same job as before the redesign ([OneiosJob], [OneiosToolJob]): the
- * root verbs, their order and the switch's confirm (with the way back to One UI) are unchanged.
+ * The iOS home page uses the same preflight as the switch button. The first card shows the current job, a fix
+ * or readiness, with a permanent way to find recovery. Setup moves ahead of device details when it needs action.
  */
 class OneiosActivity : EdgeToEdgeActivity() {
     private lateinit var picker: OneiosPicker
@@ -61,7 +57,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
     /** The checklist's rows by step, rebound in place for a byte count (rebuilt only when the page's shape changes). */
     private val rows = HashMap<OneiosSteps.Id, View>()
     private var shape: Any? = null
-    private var busyRow: dev.oneuiproject.oneui.widget.CardItemView? = null
+    private var busyRow: CardItemView? = null
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
     private val returnRecheck = Runnable {
         if (isDestroyed || !started) return@Runnable
@@ -224,14 +220,61 @@ class OneiosActivity : EdgeToEdgeActivity() {
 
     private fun subtitle(s: OneiosJob.State, steps: OneiosSteps.View): String = steps.running?.let { r ->
         r.progress?.percent?.let { getString(R.string.oneios_page_sub_running, title(r.id, s.status?.image?.version), it) } ?: title(r.id, s.status?.image?.version)
-    } ?: when {
-        s.status?.sessionReturning == true -> getString(R.string.oneios_page_sub_returning)
-        s.status?.sessionOpen == true -> getString(R.string.oneios_page_sub_open)
-        OneiosJob.gpuUnsupported != null -> getString(R.string.oneios_gpu_unsupported_title)
-        s.flow.ready -> getString(R.string.oneios_page_sub_ready)
-        steps.todo == 1 -> getString(R.string.oneios_page_sub_todo_one)
-        steps.todo > 1 -> getString(R.string.oneios_page_sub_todo, steps.todo)
-        else -> ""
+    } ?: listOfNotNull(
+        android.os.Build.MODEL,
+        s.status?.takeIf { it.runtime != null }?.engine?.label,
+        s.status?.takeIf { it.guestOs == OneiosStatus.GUEST_OS_IOS }?.bootVersion,
+    ).joinToString(" · ")
+
+    private fun overview(column: LinearLayout, s: OneiosJob.State, steps: OneiosSteps.View): Home {
+        val card = PrebootCards.section(column, gap = false)
+        val gpu = OneiosJob.gpuUnsupported
+        val problem = s.flow.problem
+        val gunyahReady = s.offered == true && OneiosGunyahPrefs.readyToCheck(this, s.status)
+        val home = steps.home(gpu != null || s.offered == false, gunyahReady)
+        fun heading(level: Level, title: Int, detail: Int) {
+            val row = Cards.row(card, Cards.badge(level), getString(title), getString(detail)) as CardItemView
+            row.getTitleView().apply {
+                textSize = 21f
+                setTextColor(Cards.levelColor(context, level))
+                androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
+            }
+        }
+        val active = steps.running
+        when {
+            OneiosConfJob.state.installing -> heading(Level.INFO, R.string.oneios_jb_installing, R.string.oneios_jb_wait)
+            active != null -> addStep(card, active, idle = false)
+            showsStandaloneProgress(s) -> {
+                val title = s.job?.let { OneiosActions.runningTitle(this, it) } ?: getString(R.string.oneios_waiting_title)
+                busyRow = PrebootCards.row(card, title, busyLine(s)) as CardItemView
+                if (s.job == OneiosFlow.Job.CHECK) {
+                    PrebootCards.row(card, getString(R.string.oneios_stop), getString(R.string.oneios_check_stop_line)) { OneiosJob.cancel() }
+                }
+            }
+            home == Home.RETURNING -> heading(Level.INFO, R.string.oneios_page_sub_returning, R.string.oneios_home_returning)
+            home == Home.OPEN -> heading(Level.INFO, R.string.oneios_page_sub_open, R.string.oneios_home_open)
+            gpu != null -> PrebootCards.row(card, getString(R.string.oneios_gpu_unsupported_title), OneiosGpu.message(this, gpu),
+                chevron = true) { OneiosReporting.refuseForGpu(this, gpu) }
+            s.offered == false -> heading(Level.BLOCK, R.string.oneios_not_this_phone_title, R.string.oneios_not_this_phone)
+            home == Home.CHECKING -> heading(Level.INFO, R.string.oneios_running_check, R.string.oneios_home_check)
+            home == Home.BUSY -> heading(Level.INFO, R.string.oneios_page_working, R.string.oneios_home_busy)
+            problem != null && (s.failed || (!gunyahReady && !problem.isNextStep)) ->
+                OneiosErrors.row(this, card, OneiosErrors.root(this, s, problem), fix(problem))
+            home == Home.GUNYAH -> heading(Level.INFO, R.string.oneios_gunyah_prepare_done, R.string.oneios_gunyah_switch_check)
+            home == Home.MACOS -> heading(Level.INFO, R.string.onemacos_ios_selected, R.string.oneios_home_macos)
+            home == Home.READY -> heading(Level.OK, R.string.oneios_ready, R.string.oneios_ready_line)
+            home == Home.SETUP -> heading(Level.INFO, R.string.oneios_home_setup,
+                if (steps.next == OneiosSteps.Id.IMAGE) R.string.oneios_home_image else R.string.oneios_home_runtime)
+            else -> heading(Level.WARN, R.string.oneios_home_waiting, R.string.oneios_home_retry)
+        }
+        if (busyRow != null || OneiosToolJob.state.busy) ticker.postDelayed(tick, 1000)
+        PrebootCards.row(card, getString(R.string.oneios_help), getString(R.string.oneios_home_return_keys),
+            chevron = true, icon = R.drawable.ic_home_back_keys) { startActivity(Intent(this, OneiosHelpActivity::class.java)) }
+        return home
+    }
+
+    private fun addStep(card: LinearLayout, step: OneiosSteps.Step, idle: Boolean) {
+        rows[step.id] = OneiosStepRow.add(card, step, step.id.title, tap(step, idle), cancel(step), log(step), copyError(step))
     }
 
     private fun build(s: OneiosJob.State, steps: OneiosSteps.View, avail: OneiosUpdates.Available, expectedKernel: String?) {
@@ -242,8 +285,17 @@ class OneiosActivity : EdgeToEdgeActivity() {
         ticker.removeCallbacks(tick)
         val st = s.status
         val flow = s.flow
-        val idle = !s.busy
+        val idle = !s.busy && !OneiosConfJob.state.installing
         val toolBusy = OneiosToolJob.state.busy
+        val home = overview(column, s, steps)
+        val earlySteps = home == Home.SETUP || steps.running != null || steps.steps.any { it.state == OneiosSteps.State.FAILED }
+        fun checklist() {
+            val rest = steps.steps.filterNot { it.id in rows }
+            if (rest.isEmpty()) return
+            val card = PrebootCards.section(column, getString(R.string.oneios_page_steps))
+            for (step in rest) addStep(card, step, idle)
+        }
+        if (earlySteps) checklist()
 
         // On this phone: the one place for the phone's iOS state, and what stops the switch with its fix.
         val state = PrebootCards.section(column, getString(R.string.oneios_page_state))
@@ -257,14 +309,6 @@ class OneiosActivity : EdgeToEdgeActivity() {
                 chevron = true,
             ) { promptCrashReport(pendingCrash) }
             (crashRow as? dev.oneuiproject.oneui.widget.CardItemView)?.getTitleView()?.setTextColor(getColor(R.color.oneios_check_fail))
-        }
-        if (showsStandaloneProgress(s)) {
-            busyRow = PrebootCards.row(state, s.job?.let { OneiosActions.runningTitle(this, it) } ?: getString(R.string.oneios_waiting_title), busyLine(s))
-                as dev.oneuiproject.oneui.widget.CardItemView
-            ticker.postDelayed(tick, 1000)
-            if (s.job == OneiosFlow.Job.CHECK) PrebootCards.row(state, getString(R.string.oneios_stop), getString(R.string.oneios_check_stop_line)) { OneiosJob.cancel() }
-        } else if (toolBusy) {
-            ticker.postDelayed(tick, 1000)
         }
         if (gpu == null && idle && !toolBusy && st?.canUpdateHosted == true && !AppUpdater.state.busy && !OneiosConfJob.state.busy) {
             val hosted = st.image
@@ -295,21 +339,11 @@ class OneiosActivity : EdgeToEdgeActivity() {
                 }
             }
         }
+        // An open session keeps the recovery action first. Keep any separate failed job accessible as well.
         val problem = flow.problem
-        if (s.offered == false) PrebootCards.row(state, getString(R.string.oneios_not_this_phone_title), getString(R.string.oneios_not_this_phone))
-        // OneiOS #549: why this phone gets no setup and no switch; the job refusal that says the same is not repeated.
-        if (gpu != null) PrebootCards.row(state, getString(R.string.oneios_gpu_unsupported_title), OneiosGpu.message(this, gpu),
-            chevron = true) { OneiosReporting.refuseForGpu(this, gpu) }
-        val gpuRefusal = gpu != null && OneiosGpuSupport.metalRefusal(problem?.detail) != null
-        val gunyahReady = s.offered != null && OneiosGunyahPrefs.readyToCheck(this, st)
-        if (idle && problem != null && !gpuRefusal && (s.failed || (!gunyahReady && !problem.isNextStep))) {
+        if (idle && s.failed && problem != null && (st?.sessionOpen == true || s.offered == false ||
+                (gpu != null && OneiosGpuSupport.metalRefusal(problem.detail) == null))) {
             OneiosErrors.row(this, state, OneiosErrors.root(this, s, problem), fix(problem))
-        } else if (gpu != null) {
-            // Nothing is ready or next on this phone: the GPU card above says why.
-        } else if (gunyahReady && idle) {
-            PrebootCards.row(state, getString(R.string.oneios_gunyah_prepare_done), getString(R.string.oneios_gunyah_switch_check))
-        } else if (flow.ready && idle && s.offered != false) {
-            PrebootCards.row(state, getString(R.string.oneios_ready), getString(R.string.oneios_ready_line))
         }
         if (idle && s.addonIssue != null) {
             val issue = OneiosFailure(getString(R.string.oneios_error_addons), s.addonIssue, getString(R.string.oneios_error_addons_hint))
@@ -370,8 +404,8 @@ class OneiosActivity : EdgeToEdgeActivity() {
             if (st.hasIosInstallation) {
                 PrebootCards.row(
                     state,
-                    getString(R.string.oneios_hardware_options),
-                    getString(R.string.oneios_hardware_options_line),
+                    getString(if (st.nativeIosActive) R.string.oneios_native_options else R.string.oneios_hardware_options),
+                    getString(if (st.nativeIosActive) R.string.oneios_native_options_line else R.string.oneios_hardware_options_line),
                     chevron = true,
                 ) { startActivity(OneiosSwitchesActivity.intent(this)) }
             }
@@ -435,9 +469,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
             }
         }
 
-        // Steps: the one checklist.
-        val card = PrebootCards.section(column, getString(R.string.oneios_page_steps))
-        for (step in steps.steps) rows[step.id] = OneiosStepRow.add(card, step, title(step.id, st?.image?.version), tap(step, idle), cancel(step), log(step), copyError(step))
+        if (!earlySteps) checklist()
     }
 
     private fun bindStep(v: View, step: OneiosSteps.Step) =
@@ -456,7 +488,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
         if (step.state == OneiosSteps.State.RUNNING) {
             return if (step.cancel == OneiosSteps.Cancel.TOOL || (toolBusy && step.id == OneiosSteps.Id.IMAGE)) { { startActivity(OneiosToolActivity.intent(this)) } } else null
         }
-        if (!idle || toolBusy || step.state == OneiosSteps.State.WAITING || OneiosJob.gpuUnsupported != null) return null
+        if (!idle || toolBusy || OneiosConfJob.state.installing || step.state == OneiosSteps.State.WAITING || OneiosJob.gpuUnsupported != null) return null
         return action(step.id, step.state)
     }
 
@@ -567,6 +599,10 @@ class OneiosActivity : EdgeToEdgeActivity() {
         val flowNext = s.flow.next
         var spin = false
         when {
+            OneiosConfJob.state.installing -> {
+                spin = true
+                set(b, getString(R.string.oneios_jb_installing), enabled = false)
+            }
             t.busy -> set(b, getString(R.string.oneios_page_show_details)) { startActivity(OneiosToolActivity.intent(this)) }
             s.busy -> {
                 spin = true
@@ -618,7 +654,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         val s = OneiosJob.state
         val st = s.status?.let { OneiosGunyahPrefs.forUpdates(this, it) }
-        val idle = !s.busy && !OneiosToolJob.state.busy
+        val idle = !s.busy && !OneiosToolJob.state.busy && !OneiosConfJob.state.installing
         fun item(id: Int, title: Int, enabled: Boolean = true) = menu.add(Menu.NONE, id, Menu.NONE, title).apply {
             setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
             isEnabled = enabled

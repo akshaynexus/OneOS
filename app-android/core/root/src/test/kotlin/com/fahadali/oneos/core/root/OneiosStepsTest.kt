@@ -6,6 +6,7 @@ import com.fahadali.oneos.core.model.OneiosMessage
 import com.fahadali.oneos.core.model.OneiosPart
 import com.fahadali.oneos.core.model.OneiosTool
 import com.fahadali.oneos.core.model.OneiosToolFlow
+import com.fahadali.oneos.core.root.OneiosSteps.Home
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -142,6 +143,24 @@ class OneiosStepsTest {
 
     private val ready = status("stage present", runtime, "kernel runtime $bid xnu-12377.121.6", image, "kernel image $bid ${"a".repeat(64)} 0",
         "session none never", "outcome none", "ready 1")
+
+    @Test
+    fun homeKeepsRecoveryVisibleAndNeverAdvertisesABlockedOrDifferentGuestAsReady() {
+        assertEquals(Home.CHECKING, steps(null).home())
+        assertEquals(Home.SETUP, steps(status("stage none")).home())
+        assertEquals(Home.READY, steps(ready).home())
+        val native = ready.copy(engine = OneiosEngine.IKERNEL, image = null, nativeBuild = "24C69")
+        assertEquals(Home.READY, steps(native).home())
+        assertEquals(Home.MACOS, steps(native.copy(guestOs = OneiosStatus.GUEST_OS_MACOS, macosRootReady = true)).home())
+        assertEquals(Home.CHECKING, steps(ready, OneiosSteps.Job(OneiosFlow.Job.CHECK)).home())
+        assertEquals(Home.BUSY, steps(ready, tool = OneiosSteps.Tool(OneiosSteps.ToolFlow.KERNEL)).home())
+        assertEquals(Home.GUNYAH, steps(ready).home(gunyahReady = true))
+        assertEquals(Home.BLOCKED, steps(ready).home(blocked = true, gunyahReady = true))
+        assertEquals(Home.BLOCKED, steps(status("stage present", runtime, image, "ready 0 battery at 12%")).home())
+        val open = ready.copy(sessionOpen = true, sessionState = "running")
+        assertEquals(Home.OPEN, steps(open).home(blocked = true))
+        assertEquals(Home.RETURNING, steps(open.copy(sessionState = "returning")).home(blocked = true))
+    }
 
     /** The other runtime's kernel in the image, as after a runtime update: Update the kernel is due. */
     private val stale = status("stage present", runtime, "kernel runtime $bid xnu-12377.121.6", image, "kernel image $old ${"a".repeat(64)} 1",

@@ -67,6 +67,9 @@ internal object OneiosStepRow {
 
         val running = v.findViewById<View>(R.id.oneios_step_running)
         running.visibility = if (step.state == OneiosSteps.State.RUNNING && p != null) View.VISIBLE else View.GONE
+        val progressText = p?.let {
+            listOfNotNull(it.percent?.let { n -> "$n%" }?.takeIf { p.amount?.contains("%") != true }, it.amount).joinToString(" · ")
+        }
         if (p != null) {
             v.findViewById<TextView>(R.id.oneios_step_phase).text = p.phase
             v.findViewById<SeslProgressBar>(R.id.oneios_step_bar).apply {
@@ -75,7 +78,7 @@ internal object OneiosStepRow {
                 if (f != null) progress = (f * 1000).toInt().coerceIn(0, 1000)
             }
             val amount = v.findViewById<TextView>(R.id.oneios_step_amount)
-            amount.text = listOfNotNull(p.percent?.let { "$it%" }?.takeIf { p.amount?.contains("%") != true }, p.amount).joinToString(" · ")
+            amount.text = progressText
             amount.visibility = if (amount.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         }
         v.findViewById<Button>(R.id.oneios_step_cancel).apply {
@@ -114,7 +117,10 @@ internal object OneiosStepRow {
             chevron.visibility = View.GONE
         }
         v.contentDescription = listOfNotNull(
-            title, ctx.getString(stateWord(step.state)), step.line, p?.takeIf { step.state == OneiosSteps.State.RUNNING }?.let { listOfNotNull(it.phase, it.amount).joinToString(", ") }, step.reason,
+            title, ctx.getString(stateWord(step.state)), step.line,
+            p?.takeIf { step.state == OneiosSteps.State.RUNNING }?.let {
+                listOfNotNull(it.phase, progressText?.takeIf(String::isNotBlank)).joinToString(", ")
+            }, step.reason,
         ).joinToString(", ")
     }
 

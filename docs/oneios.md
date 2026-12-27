@@ -192,6 +192,7 @@ paths).
 | **Read-only inspection** | `status [ikernel-metal]`, `logs`, `logfile`, `switchlog <offset>` | `status` answers without creating a stage if absent and runs quick stat/id preflight (`ONEIOS_CHECK_QUICK=1`). Log reads require a single-link regular file, reject symlinks and have time limits. The switch follower reads only `switch.log` and accepts a decimal byte offset. |
 | **Package & kernel staging** | `begin`, `receive`, `script`, `finish` (`runtime\|image\|kernel`), `restore kernel`, `kbinput`, `kbcache`, `kbclean`, `remove` | Writes only inside `$STAGE`. Verifies byte count and SHA-256 on every file received. `script` stages only the pinned boot-status assets (`boot_status.sh`, `OneOSBootStatus.dex`, `oneos_boot_icon.png`). `remove` refuses during an active session. |
 | **Session config** | `conf` (`load\|show\|check\|set\|unset\|write\|write-force\|restore\|engine`) | Reads/edits `$STAGE/config/xnuhost.conf` atomically via the staged `oneios-tool` (and `conf engine` for `xnu` vs `ikernel`) without modifying `image/` or `manifest.json`. |
+| **Optional jailbreak setup** | `conf install-jailbreak` | With the default iKernel iOS guest stopped, passes only the confirmed APK asset on stdin to the verified staged tool and reads back the installation and config. |
 | **Native iOS update** | `update-ikernel`, `remove-old-ios` | `update-ikernel` downloads, migrates, selects and verifies iOS 27.3 while stopped (accepts staged `24B156` or `24C69` images; with no native root yet it prepares from the staged image first). A separate switch requires user confirmation. `remove-old-ios` deletes the copy that update replaced (`oneios-tool phone ikernel old-v54 --remove`, or unused `.v54-*` leftovers when `ikernel-root` is absent), on any selected engine while iOS is stopped. |
 | **Experimental macOS guest (iKernel)** | `prepare-macos [ipsw_path_or_url]` | Prepares the separate `$STAGE/ikernel-macos-root` directory using the verified runtime's `oneios-tool phone ikernel prepare-macos --local "$STAGE"` (optionally passing `--ipsw <https-url-or-local-.ipsw>`). Never modifies `$STAGE/ikernel-root` or `$STAGE/image/`, and refuses during an open session. `status` emits `macos-root ready\|missing` and `guest-os ios\|macos`. |
 | **Native iOS storage** | `ikernel-storage show\|auto\|<GiB>` | Measures the prepared iKernel root or updates the shared capacity with the verified runtime tool while iOS is stopped. |
@@ -380,6 +381,53 @@ OneiOS defaults to **iKernel (Native)** on supported installations
 
 ## Screens in OneOS
 
+### Readiness and recovery
+
+Open the iOS page in **Systems**. The first card uses the same phone checks as the button at the bottom.
+It shows the next setup task, the current transfer with its real progress, an actionable refusal, or
+**Ready to switch**. A prepared native iOS installation can be ready without a separate hosted image.
+During setup the checklist comes before the phone details. The selected engine and version appear under
+the device page title when available.
+
+**Help and recovery** stays available before root answers. Hold Volume Up and Volume Down together for
+3 seconds to get back to One UI, including while iOS starts. If the phone still does not respond, hold
+Power and Volume Down for about 7 seconds to restart it. The help page also opens **Hardware checks**,
+**Session logs** and **Reports and issue progress**.
+
+### Optional jailbreak and Sileo
+
+Start iOS with **iKernel (Native)** once and return to One UI. Open **Jailbreak and hardware options**
+on the iOS page or choose **Switches** from the menu. **Jailbreak and apps** shows the bootstrap,
+Sileo and Safe Mode status for the stopped default iOS guest. It stays out of the macOS and hosted XNU
+settings.
+
+If the full APK includes setup, tap **Set up jailbreak and Sileo** and confirm. **Refresh jailbreak and
+Sileo** updates the bundled tools on an existing managed installation and keeps installed packages.
+If the runtime is too old, update it from the iOS page and retry. If the APK omits the archive, tap
+**Set up from a computer** to copy these commands. Run them in order from the OneiOS checkout with
+USB debugging authorized on the phone.
+
+```sh
+oneios-tool build ikernel jailbreak
+oneios-tool phone ikernel install-jailbreak
+```
+
+Choose **Read again** after a computer install. A fresh install creates the opt-in marker. A saved
+**Jailbreak** choice takes precedence, including Off. **Load tweaks** has its own confirmation and
+preference. When only the marker enables Jailbreak, the tweaks dialog asks to save Jailbreak as On
+too, because the host requires that explicit choice to allow tweaks. Safe Mode pauses tweaks.
+Turning Jailbreak off leaves packages in place and prevents
+tweaks from loading. **Reset all** leaves both choices intact. With Jailbreak on, open the **Apps**
+tab in the updated **OneiOS** app in iOS to install IPA files.
+
+The full build stages the verified computer archive `out/ikernel-cache/jailbreak/jb.tar.gz` as
+`oneios/jb.tgz` to preserve the compressed bytes during Android asset merging. The app streams the
+asset through `OneiosConfJob` and `RootShell.Feed`. The root script checks the session, engine, guest,
+default folder and staged tool hash before invoking `oneios-tool phone ikernel install-jailbreak --local`.
+It never passes `--replace`. The tool owns extraction and rollback. The app reads the files and config
+again after installation. The separate `ikernel-jailbreak` and `ikernel-tweaks` overrides use the existing
+`conf set` operation. The app writes an explicit `0` for Off so an existing marker cannot undo it.
+
 ### Understanding a failed step
 
 Open the failed step to see which operation stopped, the reason returned by root or the tool when
@@ -392,6 +440,11 @@ manifests with the same size limits as later versions. A partial, oversized (ove
 or unredacted export manifest stops the export.
 
 ### When a switch seems stuck
+
+The progress screen follows phone checks, session preparation, return protection, One UI shutdown
+and launch. The current attempt’s log drives the checklist. A pause or refusal stops the indicator.
+The launch receipt completes the last step. It does not establish that iOS displayed its first frame.
+The return gesture and log button remain visible while the checklist scrolls.
 
 Tap **Live switch log** while One UI is still running. The screen shows the latest step and time
 since it changed. The dialog lists recent steps and any refusal, newest first. **Copy details**
@@ -465,7 +518,7 @@ reuses OneOS's One UI layouts and components:
   vs **iKernel (Native)** with iKernel and GPU host availability), automatic hourly update banner for
   runtime, kernel, and app releases from `akshaynexus/OneiOS`, the unified setup checklist (**Get the runtime**,
   **Make iOS image**, **Update the kernel**), primary **Switch** (or **Back to One UI**) button, and overflow actions.
-- **Hardware options:** Open the iOS page and tap **Hardware options** below Runtime engine. The staged runtime's
+- **Hardware options** appears as **Jailbreak and hardware options** for iOS on iKernel. The staged runtime's
   catalog determines which controls appear for S Pen, motion, haptics, Wi-Fi, video encoding, and tap to wake.
   **Use device default** removes the session override so the image and phone profile can choose. The other choices
   write explicit overrides for the next iOS session, including **Automatic** for backend discovery. The controls
@@ -619,6 +672,14 @@ reuses OneOS's One UI layouts and components:
   forecast and `ikernel: sapd: sapd-native: ready (staged kit)` on the phone.
 
 ## Tests and related documentation
+
+- **Readiness, progress and jailbreak.** From `app-android`, run
+  `./gradlew :core:model:test --tests '*OneiosJailbreakTest' --tests '*OneiosSwitchTraceTest'`,
+  `./gradlew :core:root:testDebugUnitTest --tests '*OneiosStepsTest' --tests '*OneiosScriptTest.conf*'` and
+  `./gradlew :app:testFullDebugUnitTest --tests '*OneiosSetupAssetTest' :app:assembleFullDebug`.
+  The host tests exercise the packaged asset path, binary retries, stopped-session checks, tool verification,
+  status readback and marker precedence. The install test uses a stand-in runtime. Live setup, the Apps tab
+  and recovery gestures still need a phone test.
 
 - **Config and diagnostics.** Run `./gradlew :core:model:test --tests '*OneiosConf*' --tests '*OneiosFailureTest'`
   from `app-android`. For the end-to-end host test, set `ONEIOS_TOOL_CONF` to the absolute path of a

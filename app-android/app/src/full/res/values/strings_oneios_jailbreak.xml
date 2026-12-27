@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oneios_jb_title">Jailbreak and apps</string>
+    <string name="oneios_jb_installed">Rootless bootstrap installed</string>
+    <string name="oneios_jb_absent">Rootless bootstrap missing</string>
+    <string name="oneios_jb_install">Install</string>
+    <string name="oneios_jb_update">Refresh</string>
+    <string name="oneios_jb_computer">Set up from a computer</string>
+    <string name="oneios_jb_refresh">Refresh jailbreak and Sileo</string>
+    <string name="oneios_jb_install_prompt">Install the bundled rootless jailbreak and Sileo in iOS? Jailbreak will be on at the next start unless you explicitly turned it off. Your separate tweaks setting stays as it is.</string>
+    <string name="oneios_jb_refresh_prompt">Refresh Sileo and the bundled jailbreak tools? Your installed packages and settings stay in place.</string>
+    <string name="oneios_jb_installing">Setting up jailbreak and Sileo</string>
+    <string name="oneios_jb_wait">Keep One UI running while the runtime checks and installs the files.</string>
+    <string name="oneios_jb_success">Jailbreak and Sileo installed</string>
+    <string name="oneios_jb_success_line">Check the Jailbreak switch below before you start iOS.</string>
+    <string name="oneios_jb_failed">Couldn’t set up jailbreak and Sileo</string>
+    <string name="oneios_jb_incomplete">The runtime finished, but the bootstrap, Sileo or the opt-in marker is missing. Check the installation status below.</string>
+    <string name="oneios_jb_retry_hint">Return to One UI and check the installation status. For an older runtime, open Get the runtime on the iOS page before trying again.</string>
+    <string name="oneios_jb_setup">Set up jailbreak and Sileo</string>
+    <string name="oneios_jb_custom_root">Setup is available for the default iKernel iOS folder only.</string>
+    <string name="oneios_jb_old_runtime">Update the runtime to manage jailbreak settings.</string>
+    <string name="oneios_jb_unknown">Couldn’t check the iOS files</string>
+    <string name="oneios_jb_apps">With Jailbreak on, open the Apps tab in the updated OneiOS app in iOS to install IPA files.</string>
+    <string name="oneios_jb_present">Sileo installed</string>
+    <string name="oneios_jb_missing">Sileo missing</string>
+    <string name="oneios_jb_marker">Enabled by the iOS installation marker.</string>
+    <string name="oneios_jb_safe">Safe Mode</string>
+    <string name="oneios_jb_paused">Inactive in Safe Mode.</string>
+    <string name="oneios_jb_safe_hint">Third-party tweaks are paused. Turn them off before starting iOS again.</string>
+    <string name="oneios_jb_enable">Jailbreak</string>
+    <string name="oneios_jb_enable_hint">Use the rootless environment in iOS. Turning it off keeps your packages and stops tweaks.</string>
+    <string name="oneios_jb_setup_hint">Set up jailbreak and Sileo first.</string>
+    <string name="oneios_jb_tweaks">Load tweaks</string>
+    <string name="oneios_jb_tweaks_hint">Allow third-party tweaks at the next start. Requires a compatible tweak loader.</string>
+    <string name="oneios_jb_pending">Your preference is saved. Confirm Jailbreak to let tweaks load at the next start.</string>
+    <string name="oneios_jb_apply_tweaks">Confirm Jailbreak for tweaks</string>
+    <string name="oneios_jb_requires">Inactive until Jailbreak is on.</string>
+    <string name="oneios_jb_confirm">Use the installed rootless environment the next time iOS starts? Tweaks stay off.</string>
+    <string name="oneios_jb_confirm_saved">You previously enabled tweaks. Turning on Jailbreak will allow them to load again when Safe Mode is off.</string>
+    <string name="oneios_jb_confirm_tweaks">Third-party tweaks can make iOS unstable. Allow them to load at the next start?</string>
+    <string name="oneios_jb_confirm_marker_tweaks">The installation marker enables Jailbreak. To load tweaks, save Jailbreak as On and turn on Load tweaks? Third-party tweaks can make iOS unstable.</string>
+    <string name="oneios_jb_turn_on">Turn on</string>
+    <string name="oneios_jb_commands" translatable="false">oneios-tool build ikernel jailbreak\noneios-tool phone ikernel install-jailbreak</string>
+    <string name="oneios_jb_instructions">Start iOS with iKernel once, return to One UI and connect this phone to your computer with USB debugging authorized.\n\nRun these commands in order from the OneiOS checkout.\n\n%1$s\n\nInstallation adds an opt-in marker. An explicit Off still wins. Choose Read again in the Switches menu to refresh the status. Tweaks have their own switch.</string>
+    <string name="oneios_jb_copy">Copy commands</string>
+    <string name="oneios_jb_copied">Setup commands copied</string>
+</resources>

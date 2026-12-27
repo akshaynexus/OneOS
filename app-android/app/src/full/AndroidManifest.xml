@@ -54,6 +54,11 @@
             android:exported="false"
             android:label="@string/oneios_title"
             android:parentActivityName=".ui.SystemsActivity" />
+        <activity
+            android:name=".ui.OneiosHelpActivity"
+            android:exported="false"
+            android:label="@string/oneios_help"
+            android:parentActivityName=".ui.OneiosActivity" />
         <!-- macOS 27 (OneMacOS)'s page (docs/oneios.md, "OneMacOS"): the iOS 27 page's look with the macOS steps. -->
         <activity
             android:name=".ui.OnemacosActivity"

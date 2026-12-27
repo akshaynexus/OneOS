@@ -7,6 +7,7 @@ import com.fahadali.oneos.core.model.OneiosConf.Kind
 import com.fahadali.oneos.core.model.OneiosConfLint.Issue
 import com.fahadali.oneos.core.model.OneiosConfLint.Reason
 import com.fahadali.oneos.core.model.OneiosFailure
+import com.fahadali.oneos.core.root.OneiosRoot
 import com.fahadali.oneos.session.OneiosConfJob
 
 /** Both screens use the same wording. Neither the draft nor a tool message quoting it is a diagnostic. */
@@ -62,6 +63,7 @@ internal class OneiosConfUi(private val a: Activity) {
     fun operation(c: OneiosConfJob.State): OneiosFailure? {
         val problem = c.problem ?: return null
         val step = a.getString(when (c.lastOp) {
+            OneiosRoot.INSTALL_JAILBREAK -> R.string.oneios_jb_failed
             "check" -> R.string.oneios_conf_check_failed
             "load" -> R.string.oneios_conf_load_failed
             "restore" -> R.string.oneios_conf_restore_failed
@@ -70,6 +72,7 @@ internal class OneiosConfUi(private val a: Activity) {
         // set/unset refusals may echo an entire NAME=VALUE pair. Never pass that payload to Copy error.
         val detail = problem.takeUnless { '=' in it || "identity-" in it.lowercase() }
         val advice = when {
+            c.lastOp == OneiosRoot.INSTALL_JAILBREAK -> R.string.oneios_jb_retry_hint
             "64 KiB" in problem || "65536 bytes" in problem -> R.string.oneios_conf_limit_hint
             c.lastOp == "check" -> R.string.oneios_conf_check_hint
             c.lastOp == "restore" && "backup" in problem -> R.string.oneios_conf_restore_hint

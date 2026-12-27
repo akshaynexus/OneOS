@@ -174,7 +174,7 @@
     <string name="oneios_tile_not_checked">not checked yet</string>
     <string name="oneios_tile_placeholder">placeholder</string>
     <string name="oneios_ready">Ready to switch</string>
-    <string name="oneios_ready_line">Root\'s last check passed. Before the switch you read how to get back to One UI.</string>
+    <string name="oneios_ready_line">The last check passed. One UI will close while iOS runs.</string>
     <string name="oneios_checking">Checking…</string>
     <string name="oneios_seconds">%1$d s</string>
     <string name="oneios_waiting_title">Waiting to check this phone</string>
@@ -581,7 +581,7 @@
     <string name="oneios_switches_reload">Read again</string>
     <string name="oneios_switches_reset">Reset</string>
     <string name="oneios_switches_reset_all">Reset all</string>
-    <string name="oneios_switches_reset_all_confirm">Every switch goes back to its default. Other lines of xnuhost.conf stay.</string>
+    <string name="oneios_switches_reset_all_confirm">Reset runtime and hardware switches to their defaults? Jailbreak, tweaks and other file settings stay as they are.</string>
     <string name="oneios_switches_value">%1$s · default %2$s</string>
     <string name="oneios_switches_changed">Changed</string>
     <string name="oneios_switches_default_none">none</string>

@@ -27,6 +27,9 @@ object OneiosSteps {
 
     enum class State { WAITING, TODO, RUNNING, DONE, FAILED }
 
+    /** The heading uses the same preflight and next action as the button, including native roots without an image. */
+    enum class Home { CHECKING, BUSY, SETUP, READY, BLOCKED, OPEN, RETURNING, MACOS, GUNYAH }
+
     /** What Cancel stops: one of the app's root jobs (a download, an import) or oneios-tool's flow. */
     enum class Cancel { JOB, TOOL }
 
@@ -60,6 +63,23 @@ object OneiosSteps {
         fun step(id: Id): Step = steps.first { it.id == id }
         val running: Step? get() = steps.firstOrNull { it.state == State.RUNNING }
         val todo: Int get() = steps.count { it.state == State.TODO || it.state == State.FAILED }
+
+        fun home(blocked: Boolean = false, gunyahReady: Boolean = false): Home {
+            val st = input.status
+            return when {
+                st?.sessionReturning == true -> Home.RETURNING
+                st?.sessionOpen == true -> Home.OPEN
+                input.job.running == OneiosFlow.Job.CHECK || st?.checking == true -> Home.CHECKING
+                input.job.running != null || input.tool.running != null -> Home.BUSY
+                blocked -> Home.BLOCKED
+                gunyahReady -> Home.GUNYAH
+                st == null && input.flow.problem == null -> Home.CHECKING
+                input.flow.ready && st?.guestOs == OneiosStatus.GUEST_OS_MACOS -> Home.MACOS
+                input.flow.ready -> Home.READY
+                next != null -> Home.SETUP
+                else -> Home.BLOCKED
+            }
+        }
 
         /** The Systems badge and the iOS page must offer the same actions as the checklist. */
         fun updates(latestRuntime: String?, appCode: Int, app: AppUpdate?, setupAllowed: Boolean = true): OneiosUpdates.Available {

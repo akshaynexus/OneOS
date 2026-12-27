@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="oneios_home_setup">Set up iOS</string>
+    <string name="oneios_home_runtime">Start with the runtime. It contains the tools this phone needs to prepare iOS.</string>
+    <string name="oneios_home_image">The runtime is in place. Make an iOS image on this phone or import one you built.</string>
+    <string name="oneios_home_check">Checking root access, the installed files and the way back to One UI.</string>
+    <string name="oneios_home_busy">Open the details to follow progress.</string>
+    <string name="oneios_home_waiting">One more check needed</string>
+    <string name="oneios_home_retry">Use Check again to refresh the status before switching.</string>
+    <string name="oneios_home_macos">Choose iOS below to change the next switch. Your macOS files stay on this phone.</string>
+    <string name="oneios_home_open">Use Back to One UI to end the current session.</string>
+    <string name="oneios_home_returning">Wait for the return check to finish before making changes or switching again.</string>
+    <string name="oneios_home_return_keys">Hold both volume buttons for 3 seconds to return to One UI.</string>
+    <string name="oneios_native_options">Jailbreak and hardware options</string>
+    <string name="oneios_native_options_line">Set up Sileo, manage tweaks or change hardware settings for iOS.</string>
+
+    <string name="oneios_help">Help and recovery</string>
+    <string name="oneios_help_trouble">Troubleshooting</string>
+    <string name="oneios_help_setup">Setup stopped</string>
+    <string name="oneios_help_setup_line">Check free space and your connection. Open the failed step for its reason and log. Retry that step after fixing the problem.</string>
+    <string name="oneios_help_switch">The switch seems stuck</string>
+    <string name="oneios_help_switch_line">Open Live switch log while the switch screen is visible. After you return, open Session logs and check the switch and return logs for the last completed stage.</string>
+    <string name="oneios_help_tweaks">iOS stopped after a tweak</string>
+    <string name="oneios_help_tweaks_line">Return to One UI. In Switches, turn off Load tweaks and start iOS again. You can also turn off Jailbreak without removing packages.</string>
+    <string name="oneios_help_tools">Checks and reports</string>
+    <string name="oneios_help_reports_line">Review the details before sharing an issue or attaching logs.</string>
+</resources>

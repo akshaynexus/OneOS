@@ -25,6 +25,9 @@ import com.fahadali.oneos.core.model.OneiosConfLint.Issue
 import com.fahadali.oneos.core.model.OneiosEngine
 import com.fahadali.oneos.core.model.OneiosIkernelFeatures
 import com.fahadali.oneos.core.model.OneiosIkernelGpuEngine
+import com.fahadali.oneos.core.root.OneiosRoot
+import com.fahadali.oneos.core.root.OneiosStatus
+import com.fahadali.oneos.core.root.OneiosSteps
 import com.fahadali.oneos.session.OneiosConfJob
 import com.fahadali.oneos.session.OneiosGunyahPrefs
 import com.fahadali.oneos.session.OneiosJob
@@ -63,7 +66,8 @@ class OneiosSwitchesActivity : EdgeToEdgeActivity() {
         // The file may have changed in Edit file or via a new runtime or a PC's stage.
         if (!OneiosConfJob.state.busy) OneiosConfJob.load(this)
         // The list, its values and every answer of root (not the seconds of a write).
-        val a = OneiosConfJob.observeBy({ listOf(it.loading, it.writing, it.loaded, it.catalog, it.noCatalog, it.show, it.problem, it.lastOp) }) { render() }
+        val a = OneiosConfJob.observeBy({ listOf(it.loading, it.writing, it.loaded, it.catalog, it.noCatalog, it.show,
+            it.jailbreak, it.bundledJailbreak, it.problem, it.lastOp) }) { render() }
         val b = OneiosJob.observeBy({ listOf(it.status?.engine, it.status?.gunyahReady, it.status?.ikernelReady, it.status?.guestOs, it.status?.macosRootReady, it.status?.sessionOpen, it.status?.sessionReturning, it.busy) }) { render() }
         val tool = OneiosToolJob.observeBy({ it.busy }) { render() }
         unsubscribe = { a(); b(); tool() }
@@ -91,9 +95,13 @@ class OneiosSwitchesActivity : EdgeToEdgeActivity() {
         val head = PrebootCards.section(column, gap = false)
         when {
             c.loading && !c.loaded -> PrebootCards.row(head, getString(R.string.oneios_switches_loading))
+            c.installing -> OneiosStepRow.addParts(
+                head, OneiosSteps.State.RUNNING, getString(R.string.oneios_jb_installing),
+                progress = OneiosSteps.Progress(null, getString(R.string.oneios_jb_wait), null),
+            )
             c.writing -> PrebootCards.row(head, getString(R.string.oneios_switches_saving))
             failure != null -> {
-                val action = if (c.lastOp == "load") {
+                val action = if (c.lastOp == "load" || c.lastOp == OneiosRoot.INSTALL_JAILBREAK) {
                     OneiosErrors.Action(getString(R.string.oneios_switches_reload)) { OneiosConfJob.load(this) }
                 } else {
                     OneiosErrors.Action(getString(R.string.oneios_switches_edit)) { startActivity(OneiosConfEditActivity.intent(this)) }
@@ -102,6 +110,8 @@ class OneiosSwitchesActivity : EdgeToEdgeActivity() {
             }
             returning -> PrebootCards.row(head, getString(R.string.oneios_page_sub_returning), getString(R.string.oneios_switches_session_returning))
             session -> PrebootCards.row(head, getString(R.string.oneios_page_sub_open), getString(R.string.oneios_switches_session))
+            c.lastOp == OneiosRoot.INSTALL_JAILBREAK && c.lastOk ->
+                PrebootCards.row(head, getString(R.string.oneios_jb_success), getString(R.string.oneios_jb_success_line))
             c.loaded && c.noCatalog && c.tool -> PrebootCards.row(head, getString(R.string.oneios_switches_edit), getString(R.string.oneios_conf_no_rules))
             c.loaded && c.noCatalog -> PrebootCards.row(head, getString(R.string.oneios_switches_old, OneiosConf.FIRST_RUNTIME), getString(R.string.oneios_switches_old_line))
             else -> PrebootCards.row(head, getString(R.string.oneios_switches_next), getString(R.string.oneios_switches_line))
@@ -153,6 +163,9 @@ class OneiosSwitchesActivity : EdgeToEdgeActivity() {
                     chevron = true,
                     enabled = canWrite,
                 ) { OneiosActions.askGuestOs(this, status) }
+                if (status.guestOs == OneiosStatus.GUEST_OS_IOS && c.loaded && !session && !returning) {
+                    jailbreakCard(column, c, canWrite, ::render)
+                }
                 if (gpuEngineRow != null) {
                     placedGpuEngineTop = true
                     val gpuCard = PrebootCards.section(column, getString(R.string.oneios_ikernel_gpu_engine_title))
@@ -189,7 +202,7 @@ class OneiosSwitchesActivity : EdgeToEdgeActivity() {
             row(card, ikernelFallback, canWrite)
         }
         invalidateOptionsMenu()
-        scroll.post { scroll.scrollTo(0, if (failure != null) 0 else at) }
+        scroll.post { scroll.scrollTo(0, if (failure != null || c.lastOp == OneiosRoot.INSTALL_JAILBREAK) 0 else at) }
     }
 
     private fun hardwareRow(card: LinearLayout, setting: OneiosConf.HardwareSetting, canWrite: Boolean) {
