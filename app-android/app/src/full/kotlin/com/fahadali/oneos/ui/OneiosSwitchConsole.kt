@@ -24,9 +24,14 @@ internal class OneiosSwitchConsole(private val a: OneiosSwitchActivity) {
     private var since = 0L
     private var report = ""
     private var reportedAttempt: String? = null
+    private var tracking: OneiosSwitchTrace.Attempt? = null
 
     fun bind(s: OneiosJob.State) {
         val attempt = s.switchAttempt
+        if (attempt != tracking) {
+            seen = OneiosSwitchTrace.Snapshot()
+            tracking = attempt
+        }
         if (attempt != null && reader?.attempt != attempt) {
             reader?.stop()
             reader = OneiosSwitchReader(attempt).also { it.start() }
@@ -81,28 +86,27 @@ internal class OneiosSwitchConsole(private val a: OneiosSwitchActivity) {
         val label = when {
             reason != null -> a.getString(R.string.oneios_console_stopped)
             seen.ended && !seen.launched -> a.getString(R.string.oneios_console_ended)
-            seen.lines.isNotEmpty() -> seen.lines.last()
+            seen.lines.isNotEmpty() -> seen.headline.orEmpty()
             r != null -> a.getString(R.string.oneios_console_wait)
             else -> checks.lastOrNull() ?: a.getString(R.string.oneios_running_switch)
         }
         val status = if (seen.ended) label else a.getString(R.string.oneios_console_status, label, seconds)
-        a.findViewById<TextView>(R.id.boot_status).apply {
-            maxLines = 3
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            text = status
-        }
-        a.findViewById<View>(R.id.boot_spinner).visibility = if (seen.ended) View.GONE else View.VISIBLE
+        a.findViewById<TextView>(R.id.boot_status).text = status
+        val accepted = r != null || OneiosJob.state.last == OneiosFlow.Job.SWITCH
+        a.showPhase(
+            if (accepted) seen.phase else OneiosSwitchTrace.Phase.CHECK,
+            failed = reason != null, launched = seen.launched, paused = paused || (seen.ended && !seen.launched),
+        )
+        a.findViewById<View>(R.id.boot_spinner).visibility = if (seen.ended || paused) View.GONE else View.VISIBLE
         val advice = when {
             reason != null -> OneiosPlain.refused(reason).line
             paused -> a.getString(R.string.oneios_console_paused)
             !seen.ended && elapsed >= 60 -> a.getString(R.string.oneios_console_long)
             else -> ""
         }
-        // Use the summary slot above the recovery instructions. Never displace the way back.
+        // Long refusals scroll above the pinned recovery instructions.
         a.findViewById<TextView>(R.id.boot_apps).apply {
             text = if (reason != null && OneiosGpu.unsupportedCached() != null) advice else reason ?: advice
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
             visibility = if (text.isBlank()) View.GONE else View.VISIBLE
         }
         if (dialog?.isShowing == true) {

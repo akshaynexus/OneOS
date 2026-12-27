@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="oneios_phase_check">Check this phone</string>
+    <string name="oneios_phase_prepare">Prepare the session</string>
+    <string name="oneios_phase_return">Set up the return to One UI</string>
+    <string name="oneios_phase_close">Close One UI</string>
+    <string name="oneios_phase_launch">Launch the session</string>
+    <string name="oneios_phase_now">Step %1$d of %2$d</string>
     <string name="oneios_console_title">Live switch log</string>
     <string name="oneios_console_full">View full switch log</string>
     <string name="oneios_console_copy">Copy details</string>

@@ -47,10 +47,30 @@ class OneiosSwitchTraceTest {
         val stop = trace.accept("| === [3/5] 21:53:01 Stopping the One UI framework ===")!!
         assertEquals(24, stop.lines.size)
         assertTrue(stop.lines.last().contains("Stopping the One UI framework"))
+        assertTrue(stop.lines.last().startsWith("[3/5] 21:53:01"))
+        assertEquals("Stopping the One UI framework", stop.headline)
         assertFalse(stop.launched)
         val result = trace.accept("| === ONEIOS SESSION LAUNCHED ===")!!
         assertTrue(result.ended && result.launched)
         assertNull(result.failure)
+    }
+
+    @Test fun sessionStepsAreMonotonicAndOnlyTheLaunchReceiptFinishesTheChecklist() {
+        val trace = OneiosSwitchTrace(start)
+        assertNull(trace.accept("| === [5/5] 15:00:00 Session running ==="))
+        trace.accept(marker)
+        fun stage(n: Int) = requireNotNull(trace.accept("| === [$n/5] 15:01:0$n Session step ==="))
+        assertEquals(OneiosSwitchTrace.Phase.PREPARE, stage(1).phase)
+        assertEquals(OneiosSwitchTrace.Phase.ARM_RETURN, stage(2).phase)
+        assertEquals(OneiosSwitchTrace.Phase.CLOSE_ANDROID, stage(3).phase)
+        assertEquals(OneiosSwitchTrace.Phase.CLOSE_ANDROID, stage(2).phase)
+        assertEquals(OneiosSwitchTrace.Phase.LAUNCH, stage(4).phase)
+        val last = stage(5)
+        assertFalse(last.launched || last.ended)
+        val refused = trace.accept("| !!! xnuhost did not start")!!
+        assertEquals(OneiosSwitchTrace.Phase.LAUNCH, refused.phase)
+        assertTrue(refused.ended && !refused.launched)
+        assertNull(trace.accept("| === ONEIOS SESSION LAUNCHED ==="))
     }
 
     @Test fun noSessionDumpInFailureText() {

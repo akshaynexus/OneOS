@@ -6,18 +6,22 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.Toolbar
 import com.fahadali.oneos.R
 import com.fahadali.oneos.core.model.OneiosFix
 import com.fahadali.oneos.core.model.OneiosPlain
+import com.fahadali.oneos.core.model.OneiosSwitchTrace.Phase
+import com.fahadali.oneos.core.model.OneiosSystem
 import com.fahadali.oneos.core.root.OneiosFlow
+import com.fahadali.oneos.core.root.OneiosSteps
 import com.fahadali.oneos.session.OneiosJob
 
 /**
- * Switching to iOS 27 (docs/oneios.md, "In the app"): the Android systems' boot screen
- * (activity_boot_progress) while [OneiosJob.switch] runs: this build's session scripts staged, then
+ * Switching to iOS (docs/oneios.md, "In the app"): the current attempt's checklist
+ * while [OneiosJob.switch] runs: this build's session scripts staged, then
  * root's `switch` with its preflight. It says what happens and, once more before One UI closes, how
  * to come back. Once root has started the switch One UI's framework stops and this app with it; a
  * refusal comes back here in plain words with its fix. After launch the script runs independently.
@@ -27,6 +31,8 @@ class OneiosSwitchActivity : EdgeToEdgeActivity() {
     private var unsubscribe: (() -> Unit)? = null
     private var shownResult = false
     private val console = OneiosSwitchConsole(this)
+    private val rows = mutableMapOf<Phase, View>()
+    private val marks = mutableMapOf<Phase, OneiosSteps.State>()
     private lateinit var logMenu: android.view.MenuItem
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -37,23 +43,23 @@ class OneiosSwitchActivity : EdgeToEdgeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_boot_progress)
+        setContentView(R.layout.activity_oneios_switch)
         findViewById<View>(R.id.boot_window).setOnApplyWindowInsetsListener { root, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             root.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        findViewById<OsArtworkView>(R.id.boot_artwork).bindArtwork(R.drawable.os_oneios)
-        // The way back, said once more on the last screen before One UI closes.
-        findViewById<TextView>(R.id.boot_back).setText(R.string.oneios_switching_back)
-        findViewById<TextView>(R.id.boot_title).apply {
-            setText(R.string.oneios_title)
-            if (!resources.getBoolean(R.bool.home_two_pane)) visibility = View.GONE
+        val status = OneiosJob.state.status
+        val mac = status?.macosGuestActive == true
+        findViewById<OsArtworkView>(R.id.boot_artwork).bindArtwork(if (mac) R.drawable.os_onemacos else R.drawable.os_oneios)
+        val card = PrebootCards.section(findViewById<LinearLayout>(R.id.oneios_switch_steps), gap = false)
+        for (phase in Phase.entries) {
+            rows[phase] = OneiosStepRow.addParts(card, OneiosSteps.State.WAITING, getString(phaseTitle(phase)))
         }
         findViewById<Toolbar>(R.id.boot_toolbar).apply {
             setNavigationIcon(dev.oneuiproject.oneui.R.drawable.ic_oui_back)
             setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description)
-            if (!resources.getBoolean(R.bool.home_two_pane)) setTitle(R.string.oneios_title)
+            title = if (mac) getString(R.string.onemacos_title) else OneiosSystem.shortName(status?.bootVersion)
             setNavigationOnClickListener { leave() }
             logMenu = menu.add(R.string.oneios_console_full).setOnMenuItemClickListener {
                 console.fullLog()
@@ -72,6 +78,34 @@ class OneiosSwitchActivity : EdgeToEdgeActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = leave()
         })
+    }
+
+    private fun phaseTitle(phase: Phase) = when (phase) {
+        Phase.CHECK -> R.string.oneios_phase_check
+        Phase.PREPARE -> R.string.oneios_phase_prepare
+        Phase.ARM_RETURN -> R.string.oneios_phase_return
+        Phase.CLOSE_ANDROID -> R.string.oneios_phase_close
+        Phase.LAUNCH -> R.string.oneios_phase_launch
+    }
+
+    /** No inferred percentage. Only rebind a row when the current attempt changes its state. */
+    internal fun showPhase(current: Phase, failed: Boolean, launched: Boolean = false, paused: Boolean = false) {
+        for ((phase, row) in rows) {
+            val state = when {
+                launched || phase < current -> OneiosSteps.State.DONE
+                phase > current -> OneiosSteps.State.WAITING
+                failed -> OneiosSteps.State.FAILED
+                paused -> OneiosSteps.State.WAITING
+                else -> OneiosSteps.State.RUNNING
+            }
+            if (marks.put(phase, state) == state) continue
+            val line = when (state) {
+                OneiosSteps.State.RUNNING -> getString(R.string.oneios_phase_now, phase.ordinal + 1, Phase.entries.size)
+                OneiosSteps.State.FAILED -> getString(R.string.oneios_console_stopped)
+                else -> null
+            }
+            OneiosStepRow.bindParts(row, state, getString(phaseTitle(phase)), line, null, null, null, null, null)
+        }
     }
 
     override fun onStart() {
@@ -103,6 +137,7 @@ class OneiosSwitchActivity : EdgeToEdgeActivity() {
             ticker.postDelayed(tick, 1000)
         } else if (s.failure != null) {
             console.close()
+            showPhase(Phase.CHECK, failed = true)
             findViewById<View>(R.id.boot_spinner).visibility = View.GONE
             findViewById<TextView>(R.id.boot_status).text = s.flow.problem?.title ?: getString(R.string.oneios_step_state_failed)
         }

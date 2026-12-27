@@ -7,12 +7,20 @@ package com.fahadali.oneos.core.model
  */
 class OneiosSwitchTrace(private val attempt: Attempt, private val secret: String = "") {
     data class Attempt(val id: String, val offset: String)
+    enum class Phase { CHECK, PREPARE, ARM_RETURN, CLOSE_ANDROID, LAUNCH }
+
     data class Snapshot(
         val lines: List<String> = emptyList(),
         val failure: String? = null,
         val launched: Boolean = false,
         val ended: Boolean = false,
-    )
+        // A trace starts after root accepts the request. The second preflight and extraction
+        // can take minutes before the script prints its first numbered session stage.
+        val phase: Phase = Phase.PREPARE,
+    ) {
+        // Keep the script's own clock and numbering in the log. The screen starts one step earlier at preflight.
+        val headline: String? get() = lines.lastOrNull()?.let { STAGE_PREFIX.replaceFirst(it, "") }
+    }
 
     private var matched = false
     private var state = Snapshot()
@@ -34,6 +42,13 @@ class OneiosSwitchTrace(private val attempt: Attempt, private val secret: String
         val refused = line.startsWith("PREFLIGHT REFUSED:")
         val failed = refused || line.startsWith("!!! ") || line.startsWith("nsenter:") || line.startsWith("setsid:")
         val launched = line == "=== ONEIOS SESSION LAUNCHED ==="
+        val stage = STAGE.matchEntire(line)?.groupValues?.get(1)
+        val phase = when {
+            launched || stage == "4" || stage == "5" -> Phase.LAUNCH
+            stage == "3" -> Phase.CLOSE_ANDROID
+            stage == "2" -> Phase.ARM_RETURN
+            else -> state.phase
+        }
         // fwprep's extraction counters restart at zero for the OS cryptex. They are
         // bytes and files for that volume, never a percentage of the whole switch.
         val progress = COUNTS.matchEntire(line)?.takeIf { extraction != null }
@@ -46,7 +61,7 @@ class OneiosSwitchTrace(private val attempt: Attempt, private val secret: String
             line.startsWith("CHECKING: ") -> line.removePrefix("CHECKING: ")
             line.startsWith("iKernel: ") || line == "iKernel guest updated" || line == "iKernel root prepared" -> line
             line.startsWith("Preflight passed (") -> "Preflight passed"
-            STAGE.matches(line) -> line.removePrefix("=== ").removeSuffix(" ===")
+            stage != null -> line.removePrefix("=== ").removeSuffix(" ===")
             launched -> "Session launched"
             else -> return null
         }
@@ -55,7 +70,7 @@ class OneiosSwitchTrace(private val attempt: Attempt, private val secret: String
         if (safe.isBlank() || safe == state.lines.lastOrNull() && !failed && !launched) return null
         val previous = if (lastWasCount && progress != null) state.lines.dropLast(1) else state.lines
         lastWasCount = progress != null
-        state = Snapshot((previous + safe).takeLast(24), safe.takeIf { failed }, launched, failed || launched)
+        state = Snapshot((previous + safe).takeLast(24), safe.takeIf { failed }, launched, failed || launched, maxOf(state.phase, phase))
         return state
     }
 
@@ -70,7 +85,8 @@ class OneiosSwitchTrace(private val attempt: Attempt, private val secret: String
             "step done" to "System files extracted",
         )
         private val ATTEMPT = Regex("""switch-attempt ([0-9]{1,18}\.[0-9]{1,10}) ([0-9]{1,18})""")
-        private val STAGE = Regex("""=== \[[1-5]/5] \d\d:\d\d:\d\d .+ ===""")
+        private val STAGE = Regex("""=== \[([1-5])/5] \d\d:\d\d:\d\d .+ ===""")
+        private val STAGE_PREFIX = Regex("""^\[[1-5]/5] \d\d:\d\d:\d\d """)
 
         fun attempt(results: List<String>): Attempt? {
             val row = results.singleOrNull { it.startsWith("switch-attempt ") } ?: return null
