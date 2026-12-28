@@ -1,3 +1,5 @@
 <resources>
+    <string name="oneios_metal_required">This phone requires iKernel and hardware Metal. Your saved engine choice is unchanged.</string>
+    <string name="oneios_no_image_choices">No compatible iOS build is available. Check the phone profile and runtime again.</string>
     <string name="oneios_auto_note">This automatic profile is untested. It requires iKernel and hardware Metal. If graphics setup fails, the session stops. After returning to Android, use Report a device test to request support.</string>
 </resources>

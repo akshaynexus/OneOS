@@ -30,7 +30,7 @@ object OneiosGunyahPrefs {
 
     /** The engine a switch on this phone uses, given the `xnuhost.conf` engine [confEngine]. */
     fun engine(ctx: Context, status: OneiosStatus?, confEngine: OneiosEngine? = status?.engine): OneiosEngine =
-        if (OneiosJob.automaticProfile) OneiosEngine.IKERNEL
+        if (OneiosJob.requiresMetal) OneiosEngine.IKERNEL
         else OneiosSystem.engineFor(Build.MODEL, confEngine ?: OneiosEngine.XNU, choice(ctx), status?.gunyahReady == true)
 
     /** Root reports xnuhost.conf. Use the same app override as Switch for every update decision. */

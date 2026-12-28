@@ -19,7 +19,7 @@ class OneiosHostDevicesTest {
     @Test
     fun trialProfilesRequireArm64IdentityAndNeverReplaceARejectedOrListedDevice() {
         fun offer(model: String, device: String, soc: String, abis: List<String> = listOf("arm64-v8a"), rows: Set<HostDeviceRow>? = null) =
-            OneiosSystem.offer(Profiles.resolve(model, device, soc), rows, model, device, soc, abis)
+            OneiosSystem.select(Profiles.resolve(model, device, soc), rows, model, device, SocProps(model = soc), abis).offer
         assertEquals(OneiosSystem.Offer.AUTOMATIC, offer("SM-A576B", "a57x", "s5e8865"))
         assertEquals(OneiosSystem.Offer.AUTOMATIC, offer("Other", "other", "SM8650"))
         assertEquals(OneiosSystem.Offer.LISTED, offer("SM-S928B", "e3q", "SM8650"))
@@ -47,6 +47,78 @@ class OneiosHostDevicesTest {
 
     @get:Rule
     val tmp = TemporaryFolder()
+
+    private val nativeManifest = """
+        {"devices":[
+            {"name":"galaxy-s22","models":[],"exact_models":["SCG13"],"devices":["SCG13"],"socs":["SM8450"],
+             "platforms":["taro"],"requires_metal":true,"images":["24C69","24B156"]},
+            {"name":"redmagic-11-pro-plus","models":[],"exact_models":["NX809J"],"devices":["NX809J"],"socs":["SM8850"],
+             "platforms":["canoe"],"soc_manufacturer":"QTI","requires_metal":true,"images":["24C69","24B156"]}
+        ]}
+    """.trimIndent()
+
+    private fun select(
+        model: String, props: SocProps, device: String = model, json: String? = nativeManifest,
+        abis: List<String> = listOf("arm64-v8a"),
+    ) = OneiosSystem.select(
+        Profiles.resolve(model, device, props.model), json?.let(OneiosSystem::hostDevicesOf), model, device, props, abis,
+    )
+
+    @Test
+    fun namedMetalPhonesRequireTheReportedHardwareAndKeepTheLaunchHandshake() {
+        val rows = OneiosSystem.hostDevicesOf(nativeManifest)!!
+        for ((model, props) in listOf("SCG13" to SocProps("QTI", "SM8450", "taro"), "NX809J" to SocProps("QTI", "SM8850", "canoe"))) {
+            val selection = select(model, props)
+            assertFalse(OneiosSystem.offeredOnHost(rows, model, props.model, model))
+            assertTrue(OneiosSystem.offeredOn(null, rows, model, props.model, model, props.platform, props.manufacturer))
+            assertEquals(OneiosSystem.Offer.LISTED, selection.offer)
+            assertEquals(if (model == "SCG13") "galaxy-s22" else "redmagic-11-pro-plus", selection.host?.name)
+            assertTrue(selection.requiresMetal)
+            assertEquals(listOf("ikernel-metal"), selection.statusArgs)
+            for (engine in OneiosEngine.entries) {
+                assertEquals(listOf("42", "1", "takeover", "ikernel-metal"), selection.switchArgs(42, false, engine))
+            }
+            assertEquals(selection.host, select(model.lowercase(), props.copy(platform = props.platform.uppercase())).host)
+            assertNull(select(model + "X", props, device = model).host)
+            assertEquals(OneiosSystem.Offer.UNAVAILABLE, select(model, props, device = "other").offer)
+            assertEquals(OneiosSystem.Offer.UNAVAILABLE, select(model, props.copy(model = "wrong")).offer)
+            assertEquals(OneiosSystem.Offer.UNAVAILABLE, select(model, props.copy(platform = "")).offer)
+            assertEquals(OneiosSystem.Offer.UNAVAILABLE, select(model, props.copy(platform = "wrong")).offer)
+            assertEquals(OneiosSystem.Offer.UNAVAILABLE, select(model, props, abis = listOf("x86_64")).offer)
+            if (model == "NX809J") {
+                assertEquals(OneiosSystem.Offer.UNAVAILABLE, select(model, props.copy(manufacturer = "other")).offer)
+            }
+            val offline = select(model, props, json = null)
+            assertEquals(OneiosSystem.Offer.AUTOMATIC, offline.offer)
+            assertTrue(offline.requiresMetal)
+            assertEquals(listOf("24C69", "24B156"), selection.imageChoices.map { it.build })
+            assertEquals(selection.imageChoices, offline.imageChoices)
+            assertNull(selection.imageFor("24A446"))
+            assertEquals("24C69", selection.imageFor(null)?.build)
+            assertEquals("24B156", selection.imageFor("24B156")?.build)
+        }
+    }
+
+    @Test
+    fun imagePickerAndResumeIntersectTheManifestWithNativePreparationSupport() {
+        val props = SocProps("QTI", "SM8850", "canoe")
+        val stale = nativeManifest.replace("24C69", "24A446")
+        val selection = select("NX809J", props, json = stale)
+        assertEquals(listOf("24B156"), selection.imageChoices.map { it.build })
+        assertNull(selection.imageFor("24A446"))
+        assertNull(selection.imageFor("24C69"))
+        assertEquals("24B156", selection.imageFor(null)?.build)
+        val unavailable = select("NX809J", props, json = stale.replace("24B156", "24A446"))
+        assertTrue(unavailable.imageChoices.isEmpty())
+        assertNull(unavailable.imageFor(null))
+        val old = """{"devices":[{"name":"redmagic-11-pro-plus","models":["NX809J"],"socs":["SM8850"]}]}"""
+        assertEquals(OneiosSystem.Offer.AUTOMATIC, select("NX809J", props, json = old).offer)
+        val s24 = select("SM-S928B", SocProps("QTI", "SM8650", "pineapple"), device = "e3q")
+        assertFalse(s24.requiresMetal)
+        assertTrue(s24.statusArgs.isEmpty())
+        assertEquals("24A446", s24.imageFor("24A446")?.build)
+        assertEquals(listOf("42", "1"), s24.switchArgs(42, false, OneiosEngine.XNU))
+    }
 
     private val manifest = """
         {"devices":[

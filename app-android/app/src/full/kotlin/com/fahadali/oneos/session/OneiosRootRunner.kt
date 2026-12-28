@@ -59,7 +59,9 @@ internal object OneiosRootRunner {
         keepProtocolLines: Boolean = false,
         trackShell: ((RootShell?) -> Unit)? = null,
     ): Answer {
-        val command = OneiosRoot.launcher(verb, args, BuildConfig.ONEIOS_ROOT_SHA256, BuildConfig.ONEIOS_ROOT_BYTES)
+        // Every status preflight, including stage refresh and hardware checks, must agree with Switch.
+        val request = if (verb == OneiosRoot.Verb.STATUS && args.isEmpty()) OneiosJob.statusArgs else args
+        val command = OneiosRoot.launcher(verb, request, BuildConfig.ONEIOS_ROOT_SHA256, BuildConfig.ONEIOS_ROOT_BYTES)
         val input = when (verb.stdin) {
             OneiosRoot.Stdin.SCRIPT -> rootScript(app).let { script -> RootShell.Feed { it.write(script) } }
             OneiosRoot.Stdin.DATA -> requireNotNull(stdin) { "${verb.word} needs its data" }

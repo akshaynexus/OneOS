@@ -3,7 +3,6 @@ package com.fahadali.oneos.session
 import android.content.Context
 import com.fahadali.oneos.R
 import com.fahadali.oneos.core.model.OneiosEngine
-import com.fahadali.oneos.core.model.OneiosSystem
 import com.fahadali.oneos.core.root.OneiosRoot
 import com.fahadali.oneos.core.root.OneiosStatus
 import com.fahadali.oneos.core.root.OneiosUsage
@@ -27,8 +26,7 @@ internal object OneiosUsageJob : BackgroundJob<OneiosUsageJob.State>(State(), "o
         update(State(busy = true, message = notice))
         executor.execute {
             val result = try {
-                val args = if (OneiosJob.automaticProfile) listOf(OneiosSystem.AUTOMATIC_ENGINE) else emptyList()
-                val stage = OneiosRootRunner.run(app, OneiosRoot.Verb.STATUS, args, firstLineMs = 20_000L)
+                val stage = OneiosRootRunner.run(app, OneiosRoot.Verb.STATUS, firstLineMs = 20_000L)
                 check(stage.ok) { stage.problem }
                 val status = OneiosStatus.parse(stage.reply.results)
                 check(status.staged) { app.getString(R.string.oneios_usage_no_stage) }

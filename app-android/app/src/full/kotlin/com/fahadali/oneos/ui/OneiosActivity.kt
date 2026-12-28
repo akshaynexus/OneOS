@@ -362,7 +362,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
         }
         PrebootCards.row(state, getString(R.string.oneios_page_runtime), flow.runtimeLine ?: getString(R.string.oneios_page_none))
         if (st?.runtime != null) {
-            val engineCanChange = !OneiosJob.automaticProfile && idle && !toolBusy && !st.sessionOpen && !st.sessionReturning && !OneiosConfJob.state.busy
+            val engineCanChange = !OneiosJob.requiresMetal && idle && !toolBusy && !st.sessionOpen && !st.sessionReturning && !OneiosConfJob.state.busy
             OneiosConfJob.state.takeIf { it.lastOp == "engine" && !it.busy }?.problem?.let { why ->
                 val issue = OneiosFailure(getString(R.string.oneios_error_engine), why, getString(R.string.oneios_error_engine_hint))
                 OneiosErrors.row(this, state, issue, if (!engineCanChange) null else OneiosErrors.Action(getString(R.string.oneios_engine_title)) {
@@ -374,7 +374,7 @@ class OneiosActivity : EdgeToEdgeActivity() {
                 state,
                 getString(R.string.oneios_engine_title),
                 OneiosActions.engineSummary(this, activeEngine, st.ikernelReady),
-                chevron = !OneiosJob.automaticProfile,
+                chevron = !OneiosJob.requiresMetal,
                 enabled = engineCanChange,
             ) { OneiosActions.askEngine(this) }
             // macOS has its own page (OneMacOS, opened from SystemsActivity). On the iOS 27 page, show only the way

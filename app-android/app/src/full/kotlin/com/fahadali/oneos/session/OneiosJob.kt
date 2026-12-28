@@ -288,8 +288,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
         }
         // Root prints its first line at once; nothing within ROOT_FIRST_LINE_MS is su waiting for a grant that does
         // not come (before 2026-11-22 the page said "Checking…" for the whole 3 minutes of the silence limit).
-        val args = if (automaticProfile) listOf(OneiosSystem.AUTOMATIC_ENGINE) else emptyList()
-        val r = root(app, OneiosRoot.Verb.STATUS, args, silenceMs = 120_000, onLine = hook, firstLineMs = ROOT_FIRST_LINE_MS)
+        val r = root(app, OneiosRoot.Verb.STATUS, silenceMs = 120_000, onLine = hook, firstLineMs = ROOT_FIRST_LINE_MS)
         if (!r.ok && !r.answered && !cancelled) throw Failed(if (r.end.killed) ROOT_SILENT else "$ROOT_REFUSED (${r.problem})")
         val st = OneiosStatus.parse(must(r).reply.results)
         OneiosGpu.checked(st)
@@ -335,56 +334,43 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
     @Volatile var notThisPhoneNote: String? = null
         private set
 
-    /** This phone's profile as [offered] read it ([OneiosImageChoice.choicesOf]); null until then. */
-    @Volatile private var choiceProfile: PhoneProfile? = null
+    /** Publish the matched row and launch policy together, even when a manifest arrived during a check. */
+    @Volatile private var selection: OneiosSystem.Selection? = null
+    val automaticProfile: Boolean get() = selection?.offer == OneiosSystem.Offer.AUTOMATIC
+    val requiresMetal: Boolean get() = selection?.requiresMetal == true
+    internal val statusArgs: List<String> get() = selection?.statusArgs.orEmpty()
 
     /** The iOS page's phone row on an offered phone that is not the tested one ([OneiosFlow.Input.phone]); read with [offered]. */
     @Volatile private var untestedPhone: String? = null
 
-    @Volatile var automaticProfile: Boolean = false
-        private set
-
-    /** This phone's profile, as the gate resolves it (off the main thread: [FactProbe]); null when none matches. */
-    internal fun phoneProfile(app: Context): PhoneProfile? =
-        runCatching { Profiles.resolve(FactProbe(app).collect(RootProbe(app).signals())).profile }.getOrNull()
-
-    /**
-     * The image Make iOS image makes on this phone by default (the recommended one): iOS 16.5 (20F66) on the Galaxy
-     * A55 and A56, iOS 27.2.1 (24B156) everywhere else. The last [offered] read's when there is one; else from Android's own
-     * model, device and chip ids (cheap, for the confirm dialog on the main thread). Make iOS image's run resolves it
-     * again ([phoneProfile]).
-     */
-    fun imageChoice(): OneiosImageChoice = imageChoices().first()
+    /** Recheck the local manifest and phone before a download or resume, off the main thread. */
+    internal fun phoneSelection(app: Context): OneiosSystem.Selection =
+        OneiosSystem.select(FactProbe(app).collect(RootProbe(app).signals()), OneiosDevices.current(app).devices)
 
     /** Current phone profile on the main thread (last [offered] read, falling back to Android Build fields). */
     fun resolvedProfile(): PhoneProfile? =
-        choiceProfile ?: Profiles.resolve(android.os.Build.MODEL.orEmpty(), android.os.Build.DEVICE.orEmpty(), android.os.Build.SOC_MODEL.orEmpty()).profile
+        selection?.profile ?: Profiles.resolve(android.os.Build.MODEL.orEmpty(), android.os.Build.DEVICE.orEmpty(), android.os.Build.SOC_MODEL.orEmpty()).profile
 
-    /**
-     * Every image Make iOS image offers on this phone, the recommended one first ([OneiosImageChoice.choicesOf]): iOS
-     * 27.3 (24C69), recommended, then 27.2.1 (24B156) and 27.0.1 (24A446), on every phone but the A55 and A56; iOS 16.5 there.
-     */
-    fun imageChoices(): List<OneiosImageChoice> = OneiosImageChoice.choicesOf(resolvedProfile())
+    /** Make iOS image offers only builds supported by the checked phone, recommended first. */
+    fun imageChoices(): List<OneiosImageChoice> = selection?.imageChoices.orEmpty()
 
     private fun offered(app: Context): Boolean =
         runCatching {
             val facts = FactProbe(app).collect(RootProbe(app).signals())
-            val profile = Profiles.resolve(facts).profile
-            val devices = OneiosDevices.current(app).devices
-            val hostRow = OneiosSystem.hostDeviceFor(devices, facts.model, facts.socProps.model, facts.device)
-            val offer = OneiosSystem.offer(facts, devices)
+            val resolved = OneiosSystem.select(facts, OneiosDevices.current(app).devices)
+            val (profile, hostRow, offer) = resolved
             // The GPU verdict (OneiOS #549), read here off the main thread so the page shows it from the cache.
             OneiosGpu.support(app)
-            automaticProfile = offer == OneiosSystem.Offer.AUTOMATIC
+            selection = resolved
             takeoverOffered = OneiosSystem.takeoverOfferedOn(profile, hostRow)
             takeoverTested = !automaticProfile && OneiosSystem.takeoverTestedOn(profile, hostRow)
             tested = !automaticProfile && OneiosSystem.testedOn(profile, hostRow)
             notThisPhoneNote = if (automaticProfile) app.getString(R.string.oneios_auto_note)
                 else OneiosSystem.notThisPhoneNote(profile, hostRow)
-            val image = OneiosImageChoice.of(profile)
-            choiceProfile = profile
+            val image = resolved.imageFor(null) ?: OneiosImageChoice.of(profile)
             untestedPhone = when {
                 automaticProfile -> "${facts.model} · automatic profile, untested · iKernel + Metal"
+                requiresMetal -> "${facts.model} · ${hostRow?.name}, untested · iKernel + Metal"
                 offer == OneiosSystem.Offer.LISTED && tested == false -> "${profile?.label ?: facts.model}, iOS ${image.version}, untested there"
                 else -> null
             }
@@ -1281,18 +1267,17 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
         val effectiveTakeover = (takeover && engine != OneiosEngine.GUNYAH) || engine == OneiosEngine.IKERNEL
         job(ctx, Phase.SWITCHING, OneiosFlow.Job.SWITCH, "Checking phone profile and switch gates…") { app ->
             val facts = FactProbe(app).collect(RootProbe(app).signals())
-            val profile = Profiles.resolve(facts).profile
-            val devices = OneiosDevices.current(app).devices
-            val hostRow = OneiosSystem.hostDeviceFor(devices, facts.model, facts.socProps.model, facts.device)
-            val offer = OneiosSystem.offer(facts, devices)
-            val automatic = offer == OneiosSystem.Offer.AUTOMATIC
-            if (offer == OneiosSystem.Offer.UNAVAILABLE || automatic != automaticProfile) {
+            val resolved = OneiosSystem.select(facts, OneiosDevices.current(app).devices)
+            val (profile, hostRow, offer) = resolved
+            val checked = selection
+            if (offer == OneiosSystem.Offer.UNAVAILABLE || checked == null ||
+                offer != checked.offer || hostRow?.name != checked.host?.name || resolved.requiresMetal != checked.requiresMetal) {
                 throw Failed("Device profile changed or unavailable. Recheck this phone before switching.")
             }
             // OneiOS #549: before anything is staged or One UI stops (job() refused it already; this reads it fresh).
             (OneiosGpuSupport.unsupported(facts) ?: OneiosGpu.unsupported(app))?.let { throw Failed(it.message) }
-            if (automatic && (engine != OneiosEngine.IKERNEL || state.status?.ikernelReady != true)) {
-                throw Failed("Automatic profiles need a current runtime with iKernel and hardware Metal. Update the runtime and try again.")
+            if (resolved.requiresMetal && (engine != OneiosEngine.IKERNEL || state.status?.ikernelReady != true)) {
+                throw Failed("This phone needs a current runtime with iKernel and hardware Metal. Update the runtime and try again.")
             }
             val gate = OneiosSystem.gate(profile, ticked, notThisPhoneTicked, hostRow)
             if (gate.level != Level.OK) throw Failed(if (gate.level == Level.BLOCK) gate.detail else "Tick the box first: ${gate.title}.")
@@ -1325,7 +1310,7 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
                 root(
                     app,
                     OneiosRoot.Verb.SWITCH,
-                    OneiosSystem.switchArgs(BuildConfig.VERSION_CODE, effectiveTakeover, engine, automatic),
+                    resolved.switchArgs(BuildConfig.VERSION_CODE, effectiveTakeover, engine),
                     silenceMs = 180_000,
                     onLine = { r ->
                         val step = r.steps.lastOrNull()

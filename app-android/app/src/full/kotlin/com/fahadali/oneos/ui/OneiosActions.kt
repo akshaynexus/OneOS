@@ -198,7 +198,7 @@ internal object OneiosActions {
             .setTitle(R.string.oneios_repair_ikernel_title)
             .setMessage(a.getString(R.string.oneios_repair_ikernel_about) + "\n\n" + detail)
             .setNegativeButton(android.R.string.cancel, null)
-            .setNeutralButton(R.string.oneios_engine_title) { _, _ -> askEngine(a) }
+            .apply { if (!OneiosJob.requiresMetal) setNeutralButton(R.string.oneios_engine_title) { _, _ -> askEngine(a) } }
             .setPositiveButton(OneiosPlain.label(OneiosFix.REPAIR_IKERNEL)) { _, _ -> startRepairIkernel(a) }
             .show()
     }
@@ -281,6 +281,11 @@ internal object OneiosActions {
      * Gunyah (alpha, on every phone with /dev/gunyah), which the app keeps itself ([OneiosGunyahPrefs]).
      */
     fun askEngine(a: AppCompatActivity, current: OneiosEngine? = null) {
+        if (OneiosJob.requiresMetal) {
+            AlertDialog.Builder(a).setTitle(R.string.oneios_engine_title).setMessage(R.string.oneios_metal_required)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
         val st = OneiosJob.state.status
         if (st?.sessionOpen == true || st?.sessionReturning == true || !OneiosConfJob.canWrite()) {
             OneiosErrors.show(a, R.string.oneios_error_engine, a.getString(R.string.oneios_error_busy), R.string.oneios_error_engine_hint, allowReport = false)
@@ -474,6 +479,11 @@ internal object OneiosActions {
             return
         }
         val choices = OneiosJob.imageChoices()
+        if (choices.isEmpty()) {
+            AlertDialog.Builder(a).setTitle(R.string.oneios_make_image_pick_title).setMessage(R.string.oneios_no_image_choices)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
         if (choices.size == 1) return confirmMakeImage(a, choices.first())
         val items = choices.map { c ->
             val line = a.getString(R.string.oneios_make_image_pick_line, Units.bytes(c.downloadBytes), Units.bytes(c.roomBytes))

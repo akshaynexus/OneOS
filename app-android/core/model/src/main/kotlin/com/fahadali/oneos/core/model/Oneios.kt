@@ -268,24 +268,50 @@ object OneiosSystem {
 
     enum class Offer { LISTED, AUTOMATIC, UNAVAILABLE }
 
-    /** Only the iOS card may be offered experimentally. Never synthesize an Android ROM profile. */
-    fun offer(facts: DeviceFacts, devices: Set<HostDeviceRow>?): Offer =
-        offer(Profiles.resolve(facts), devices, facts.model, facts.device, facts.socProps.model, facts.abis64)
+    /** One decision for the engine, image picker and launch. A named phone may still require native Metal. */
+    data class Selection(val profile: PhoneProfile?, val host: HostDeviceRow?, val offer: Offer) {
+        val requiresMetal: Boolean get() = offer == Offer.AUTOMATIC || host?.requiresMetal == true
+        val statusArgs: List<String> get() = if (requiresMetal) listOf(AUTOMATIC_ENGINE) else emptyList()
 
-    internal fun offer(
-        resolution: ProfileResolution, devices: Set<HostDeviceRow>?, model: String, device: String, soc: String, abis64: List<String>,
-    ): Offer {
-        val profile = resolution.profile
-        if (profile?.enabled == false) return Offer.UNAVAILABLE
-        if (offeredOn(profile, devices, model, soc, device)) return Offer.LISTED
-        // Do not bypass a rejected variant, an ambiguous match or a narrowly scoped manifest entry.
-        if (resolution.mismatches.isNotEmpty() || devices?.any { it.matches(model) } == true ||
-            profile?.id in setOf(Profiles.ID_A35, Profiles.ID_S_PLUS_8450, Profiles.ID_S_PLUS_9925)
-        ) return Offer.UNAVAILABLE
-        if ("arm64-v8a" !in abis64 || listOf(model, device).any { it.isBlank() || it.trim().equals("unknown", true) }) {
-            return Offer.UNAVAILABLE
+        fun switchArgs(versionCode: Int, takeover: Boolean, engine: OneiosEngine): List<String> =
+            OneiosSystem.switchArgs(versionCode, takeover, engine, requiresMetal)
+
+        val imageChoices: List<OneiosImageChoice> get() {
+            if (offer == Offer.UNAVAILABLE) return emptyList()
+            // Keep the native preparation constraint even offline or with an older manifest.
+            val builds = if (requiresMetal) listOf(OneiosImageChoice.IOS_27_3, OneiosImageChoice.IOS_27_2)
+                else OneiosImageChoice.choicesOf(profile)
+            val allowed = host?.images.orEmpty()
+            return if (allowed.isEmpty()) builds else builds.filter { it.build in allowed }
         }
-        return Offer.AUTOMATIC
+
+        /** Do not silently substitute a different download for a stale saved choice. */
+        fun imageFor(build: String?): OneiosImageChoice? =
+            imageChoices.firstOrNull { build == null || it.build == build }
+    }
+
+    /** Only the iOS card may be offered experimentally. Never synthesize an Android ROM profile. */
+    fun offer(facts: DeviceFacts, devices: Set<HostDeviceRow>?): Offer = select(facts, devices).offer
+
+    fun select(facts: DeviceFacts, devices: Set<HostDeviceRow>?): Selection =
+        select(Profiles.resolve(facts), devices, facts.model, facts.device, facts.socProps, facts.abis64)
+
+    internal fun select(
+        resolution: ProfileResolution, devices: Set<HostDeviceRow>?, model: String, device: String, soc: SocProps, abis64: List<String>,
+    ): Selection {
+        val profile = resolution.profile
+        val host = hostDeviceFor(devices, model, soc.model, device, soc.platform, soc.manufacturer)
+        val offer = when {
+            profile?.enabled == false -> Offer.UNAVAILABLE
+            host?.requiresMetal == true && "arm64-v8a" !in abis64 -> Offer.UNAVAILABLE
+            offeredOn(profile) || host != null -> Offer.LISTED
+            // Do not bypass a rejected variant, an ambiguous match or a narrowly scoped manifest entry.
+            resolution.mismatches.isNotEmpty() || devices?.any { it.matches(model) } == true ||
+                profile?.id in setOf(Profiles.ID_A35, Profiles.ID_S_PLUS_8450, Profiles.ID_S_PLUS_9925) -> Offer.UNAVAILABLE
+            "arm64-v8a" !in abis64 || listOf(model, device).any { it.isBlank() || it.trim().equals("unknown", true) } -> Offer.UNAVAILABLE
+            else -> Offer.AUTOMATIC
+        }
+        return Selection(profile, host, offer)
     }
 
     fun offeredOn(profile: PhoneProfile?): Boolean = profile != null && profile.enabled && profile.id in PROFILE_IDS
@@ -331,23 +357,38 @@ object OneiosSystem {
         return list.mapNotNull { row ->
             val m = row as? Map<*, *> ?: return@mapNotNull null
             val name = m["name"] as? String ?: return@mapNotNull null
-            val models = (m["models"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
-            val socs = (m["socs"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
+            fun ids(key: String) = (m[key] as? List<*>)?.filterIsInstance<String>()?.filter { it.isNotBlank() }.orEmpty()
+            val exact = ids("exact_models")
+            // An old prefix-only representation of a promoted profile cannot authorize a listed launch.
+            val native = m["requires_metal"] == true || name == "galaxy-s22" || name == "redmagic-11-pro-plus"
+            if (native && exact.isEmpty()) return@mapNotNull null
+            val vendor = m["soc_manufacturer"] as? String
+            if (name == "redmagic-11-pro-plus" && !vendor.equals("QTI", ignoreCase = true)) return@mapNotNull null
             val takeover = m["takeover"] as? Boolean ?: false
             val tested = m["tested"] as? Boolean ?: false
             val note = (m["note"] as? String)?.takeIf { it.isNotBlank() }
-            val images = (m["images"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
-            HostDeviceRow(name, models, socs, takeover, tested, note, images)
+            HostDeviceRow(
+                name, exact.ifEmpty { ids("models") }, ids("socs"), takeover, tested, note, ids("images"),
+                exact = exact.isNotEmpty(), devices = ids("devices"), platforms = ids("platforms"),
+                socManufacturer = vendor, requiresMetal = native,
+            )
         }.toSet()
     }
 
-    /** Whether this OneiOS host-device row covers [model] (`ro.product.model`; the models are prefixes). */
+    /** A model match alone reserves a variant for validation. Only legacy rows use prefixes. */
     fun HostDeviceRow.matches(model: String): Boolean =
-        models.any { model.trim().uppercase(Locale.ROOT).startsWith(it.uppercase(Locale.ROOT)) }
+        models.any { if (exact) model.equals(it, ignoreCase = true) else model.trim().startsWith(it, ignoreCase = true) }
 
-    /** The first matching OneiOS host-device row for this phone's model and SoC, or null. */
-    fun hostDeviceFor(devices: Set<HostDeviceRow>?, model: String, soc: String, device: String = ""): HostDeviceRow? =
+    /** Exact models require all the same hardware identifiers as the runtime. */
+    fun hostDeviceFor(
+        devices: Set<HostDeviceRow>?, model: String, soc: String, device: String = "", platform: String = "", socManufacturer: String = "",
+    ): HostDeviceRow? =
         devices?.firstOrNull {
+            if (it.exact) return@firstOrNull it.matches(model) &&
+                it.devices.any { id -> device.equals(id, ignoreCase = true) } &&
+                it.socs.any { id -> soc.equals(id, ignoreCase = true) } &&
+                it.platforms.any { id -> platform.equals(id, ignoreCase = true) } &&
+                (it.socManufacturer == null || socManufacturer.equals(it.socManufacturer, ignoreCase = true))
             when (it.name) {
                 "galaxy-a35" -> model.trim().equals("SM-A356B", ignoreCase = true) &&
                     device.equals("a35x", ignoreCase = true) && soc.equals("s5e8835", ignoreCase = true)
@@ -357,9 +398,10 @@ object OneiosSystem {
             }
         }
 
-    /** Whether any OneiOS host-device row covers this phone's model and SoC (the manifest's `matches` gate for [offeredOn]). */
-    fun offeredOnHost(devices: Set<HostDeviceRow>, model: String, soc: String, device: String = ""): Boolean =
-        hostDeviceFor(devices, model, soc, device) != null
+    /** Exact rows cannot be offered from a partial hardware identity. */
+    fun offeredOnHost(
+        devices: Set<HostDeviceRow>, model: String, soc: String, device: String = "", platform: String = "", socManufacturer: String = "",
+    ): Boolean = hostDeviceFor(devices, model, soc, device, platform, socManufacturer) != null
 
     /**
      * Whether this phone is offered the system: the built-in profiles ([offeredOn] above), or, when a resolved
@@ -368,8 +410,10 @@ object OneiosSystem {
      * built-in profiles do not know it yet, and [gate] warns it all the same. With no list (the offline fallback
      * before any fetch, cache or staged runtime) this is [offeredOn] alone, exactly as before.
      */
-    fun offeredOn(profile: PhoneProfile?, devices: Set<HostDeviceRow>?, model: String, soc: String, device: String = ""): Boolean =
-        offeredOn(profile) || (devices != null && offeredOnHost(devices, model, soc, device))
+    fun offeredOn(
+        profile: PhoneProfile?, devices: Set<HostDeviceRow>?, model: String, soc: String,
+        device: String = "", platform: String = "", socManufacturer: String = "",
+    ): Boolean = offeredOn(profile) || (devices != null && offeredOnHost(devices, model, soc, device, platform, socManufacturer))
 }
 
 /** One OneiOS host-device row from `lib/devices.json` (see [OneiosSystem.hostDevicesOf]). */
@@ -381,6 +425,11 @@ data class HostDeviceRow(
     val tested: Boolean = false,
     val note: String? = null,
     val images: List<String> = emptyList(),
+    val exact: Boolean = false,
+    val devices: List<String> = emptyList(),
+    val platforms: List<String> = emptyList(),
+    val socManufacturer: String? = null,
+    val requiresMetal: Boolean = false,
 )
 
 /** The two things OneOS stages for iOS; [word] is root's name for it, [manifestName] the file at its top. */

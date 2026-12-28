@@ -151,8 +151,8 @@ class OneiosSwitchesActivity : EdgeToEdgeActivity() {
                 engineCard,
                 engineTitle,
                 OneiosActions.engineSummary(this, engine, status.ikernelReady),
-                chevron = !OneiosJob.automaticProfile,
-                enabled = canWrite && !OneiosJob.automaticProfile,
+                chevron = !OneiosJob.requiresMetal,
+                enabled = canWrite && !OneiosJob.requiresMetal,
             ) { OneiosActions.askEngine(this, engine) }
             if (status.ikernelReady && engine == OneiosEngine.IKERNEL) {
                 val guestCard = PrebootCards.section(column, getString(R.string.oneios_guest_os_title))

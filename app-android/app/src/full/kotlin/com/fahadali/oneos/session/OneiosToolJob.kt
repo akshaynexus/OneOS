@@ -446,14 +446,13 @@ object OneiosToolJob : BackgroundJob<OneiosToolJob.State>(State(), "oneos-oneios
     /**
      * Make iOS image ([OneiosMakeImage] decides the order): root's steps on their own `su`, the latest runtime by
      * [OneiosJob.stageLatestForMakeImage] (no tool session is open then), each tool request shown as any flow's.
-     * [first] is the status [work] read (it installed this build's root script); [build] the user's pick
-     * ([OneiosImageChoice.of] the phone's profile and it: iOS 27.2.1 when none). Returns false when the tool went
+     * [first] is the status [work] read (it installed this build's root script); [build] is the user's pick
+     * or null for the recommended build. Returns false when the tool went
      * away in a request (the flow stays remembered; its next run goes on from the fetched parts).
      */
     private fun runMake(app: Context, first: OneiosStatus, build: String?): Boolean {
-        // The image this phone makes: the user's pick of the phone's choices (iOS 27.0.1 or 27.2.1; iOS 16.5 on the
-        // Galaxy A56, untested there).
-        val image = OneiosImageChoice.of(OneiosJob.phoneProfile(app), build)
+        val image = OneiosJob.phoneSelection(app).imageFor(build)
+            ?: error("This image is unavailable on this phone. Check the phone again and select a supported iOS build.")
         var cached: OneiosStatus? = first
         var watch: (() -> Unit)? = null
         var n = 0
