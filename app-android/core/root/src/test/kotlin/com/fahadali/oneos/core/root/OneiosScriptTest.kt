@@ -7,6 +7,7 @@ import com.fahadali.oneos.core.model.OneiosConf
 import com.fahadali.oneos.core.model.OneiosConfLint
 import com.fahadali.oneos.core.model.OneiosEndKind
 import com.fahadali.oneos.core.model.OneiosEngine
+import com.fahadali.oneos.core.model.OneiosImageChoice
 import com.fahadali.oneos.core.model.OneiosLogs
 import com.fahadali.oneos.core.model.OneiosToolFlow
 import org.junit.After
@@ -1297,7 +1298,7 @@ class OneiosScriptTest {
      * `ONEIOS_TOOL_SERVE=.../oneios-tool ./gradlew :core:root:testDebugUnitTest --tests '*OneiosScriptTest.makeIOSImage*'`.
      * The runtime is staged by root's own verbs with a kernel and one stand-in profile in `lib/profiles/`, whose IPSW
      * (nothing of Apple's: OneiOS's tests/serve.rs `stand_in_ipsw`) `oneios-tool rangeserve` serves on 127.0.0.1; the
-     * pairing files are this APK's own `assets/kb/`. [OneiosMakeImage] sends the app's exact requests:
+     * runtime carries stand-ins for the pairing files in `lib/kb/<build>/`. [OneiosMakeImage] sends the app's exact requests:
      * 1. with the room short (the tool's `ONEIOS_SERVE_TEST_FREE`): `make-image` is refused `space` at `check`, with
      *    one `space` event, before anything is fetched or written;
      * 2. with room: the tool takes the app's keys and its defaults (the profile, the runtime's kernel, kb/), fetches
@@ -1323,9 +1324,13 @@ class OneiosScriptTest {
         assertOk(f.receive("runtime", "runtime.json", """{"format": 1, "kernel": {"path": "kernel/xnu.macho"}}""".toByteArray()))
         assertOk(f.receive("runtime", "bin/xnuhost", ELF, "0755"))
         assertOk(f.receive("runtime", "kernel/xnu.macho", xnu))
-        assertOk(f.receive("runtime", "lib/profiles/test.toml", profile.toByteArray()))
-        assertOk(f.verb(OneiosRoot.Verb.FINISH, listOf("runtime", "4", "0.1.13", "1", "bin/xnuhost", "1", "0", "xnu-12377-test-aaaaaaaaaaaa", Hashes.sha256(xnu), "12377")))
-        runtimeKb(f, "24A446", "349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3")
+        val image = OneiosImageChoice.IOS_27
+        assertOk(f.receive("runtime", image.profile.removePrefix("runtime/"), profile.toByteArray()))
+        // The CLI checks the pairing files before testing space. Placement fails before prelink reads their contents.
+        val inputs = listOf("profile.toml", "reviewed.json", "pairs.json", "stubs.json", "match/fixtures/fileset-test-symbols.json")
+        for (path in inputs) assertOk(f.receive("runtime", "lib/kb/${image.kernelBuild}/$path", "{}".toByteArray()))
+        assertOk(f.verb(OneiosRoot.Verb.FINISH, listOf("runtime", (4 + inputs.size).toString(), "0.1.13", "1", "bin/xnuhost", "1", "0", "xnu-12377-test-aaaaaaaaaaaa", Hashes.sha256(xnu), "12377")))
+        runtimeKb(f, image.kernelBuild, "349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3")
         File(f.stage, "tool").mkdirs()
 
         class Run(val env: Map<String, String>) : OneiosMakeImage.Io {
@@ -1371,7 +1376,7 @@ class OneiosScriptTest {
         fun once(env: Map<String, String>): Pair<OneiosMakeImage.Outcome, Run> {
             val io = Run(env)
             try {
-                return OneiosMakeImage(f.stage.path).run(io) to io
+                return OneiosMakeImage(f.stage.path, image).run(io) to io
             } finally {
                 io.closeTool()
             }
@@ -1397,7 +1402,7 @@ class OneiosScriptTest {
         // 1. The room short: refused at check, nothing fetched or written; root's finish not asked.
         val (short, a) = once(mapOf("ONEIOS_SERVE_TEST_FREE" to "1000"))
         short as OneiosMakeImage.Outcome.Stopped
-        assertEquals("make-image" to "space", short.step to short.code)
+        assertEquals(short.text, "make-image" to "space", short.step to short.code)
         assertEquals(listOf("status", "begin", "tool", "make-image"), a.asked)
         assertEquals(1, a.events.count { it is com.fahadali.oneos.core.model.OneiosTool.Event.Space })
         assertEquals(1000L, short.free)
