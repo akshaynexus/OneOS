@@ -1,6 +1,7 @@
 package com.fahadali.oneos.session
 
 import android.content.Context
+import com.fahadali.oneos.core.model.OneiosUpdates
 import com.fahadali.oneos.core.root.OneiosFlow
 import com.fahadali.oneos.core.root.OneiosNativeUpdate
 import com.fahadali.oneos.core.root.OneiosSteps
@@ -40,6 +41,8 @@ object OneiosAuto {
             }
             return
         }
+        // The page observes both the shared check and the user's Later choice and will tick again.
+        if (AppUpdater.priority(app) != OneiosUpdates.Priority.SYSTEM) return
         if (OneiosNativeUpdate.startLatest(OneiosIkernelPrefs.pendingLatest(app), input.status) && !OneiosConfJob.state.busy) {
             // Once: after a failure the page's Update to iOS 27.3 row is the retry.
             OneiosIkernelPrefs.setPendingLatest(app, false)

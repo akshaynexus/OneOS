@@ -49,10 +49,6 @@ object UpdateCheck {
     @Volatile private var running = false
     @Volatile private var nextTryAt = 0L
 
-    /** The available APK whose metadata and checksum were fetched; installation still verifies the APK itself. */
-    @Volatile var app: AppUpdate? = null
-        private set
-
     /** Last non-fatal check error message (null when the last check succeeded). */
     @Volatile var lastError: String? = null
         private set
@@ -163,7 +159,6 @@ object UpdateCheck {
                         )
                     }
                 edit.apply()
-                this.app = fetched.apk.getOrNull()
                 AppUpdater.offer(app, fetched.apk)
             }.onFailure {
                 nextTryAt = at + OneiosUpdates.RETRY_MS

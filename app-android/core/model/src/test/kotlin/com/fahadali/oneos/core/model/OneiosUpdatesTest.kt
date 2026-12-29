@@ -12,6 +12,28 @@ import org.junit.Test
  * docs/oneios.md, 2026-11-28.
  */
 class OneiosUpdatesTest {
+    @Test
+    fun appComesBeforeCachedRuntimeAndKernelUntilInstalledOrSnoozed() {
+        val apk = OneiosAppReleases.parse(releaseJson())!!.update("a".repeat(64))
+        val all = OneiosUpdates.of("0.1.41", "0.1.42", null, 249, apk, hostedKernelActive = true)
+        fun priority(checking: Boolean = false, installing: Boolean = false, snoozed: String? = null, code: Int = 249) =
+            OneiosUpdates.priority(checking, installing, AppUpdatePolicy.shouldShowBanner(apk, code, snoozed, false))
+
+        val checking = priority(checking = true)
+        assertEquals(OneiosUpdates.Priority.CHECKING, checking)
+        assertFalse(all.copy(app = null).forPriority(checking).any)
+        assertEquals(OneiosUpdates.Priority.APP, priority())
+        assertEquals(OneiosUpdates.Available(app = "0.5.121"), all.forPriority(priority()))
+        val later = AppUpdatePolicy.snoozeKey(apk)
+        assertEquals(OneiosUpdates.Priority.APP, priority(installing = true, snoozed = later))
+        assertEquals(OneiosUpdates.Priority.SYSTEM, priority(snoozed = later))
+        assertEquals(all.copy(app = null), all.forPriority(priority(snoozed = later)))
+        assertEquals(all.copy(app = null), all.forPriority(priority(code = apk.versionCode)))
+        // A failed check without an APK or a runtime-only release must not strand a cached runtime.
+        val runtime = OneiosUpdates.Available(runtime = "0.1.42")
+        assertEquals(runtime, runtime.forPriority(OneiosUpdates.priority(false, false, false)))
+    }
+
     private fun releaseJson(
         tag: String = "v0.1.42",
         apk: String = "OneOS-oneios-0.5.121-debug.apk",

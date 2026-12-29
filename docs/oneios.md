@@ -520,7 +520,10 @@ reuses OneOS's One UI layouts and components:
   dismissible update banner/card and a scrollable **Update Available + Changelog** dialog displaying version, release
   date, APK size, SHA-256 verification status, formatted markdown sections/bullets, **Download & Install** (with live
   progress, SHA-256 + signing verification, root `selfupdate` or Android `PackageInstaller`), **Later** (per-tag snooze),
-  and **View on GitHub**. Installing an APK update ignores automatic read-only status/stage/log checks (`StageCheck`,
+  and **View on GitHub**. The Systems banner and iOS page offer the app first. Automatic runtime and kernel
+  updates wait for the check to finish and for you to install the app or choose **Later**. If the check fails
+  without an app offer, a cached runtime update can still proceed. Installing an APK update ignores automatic
+  read-only status/stage/log checks (`StageCheck`,
   `LogJob`, `OneiosJob` checks, read-only `oneios-tool` queries) and only blocks while a mutating setup, write, delete,
   or switch job is active. Also provides a **What's New / Changelog** viewer in Settings and About, shown once after an
   app upgrade when matching release notes are available.

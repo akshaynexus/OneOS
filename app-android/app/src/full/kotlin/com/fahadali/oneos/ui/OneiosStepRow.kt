@@ -15,6 +15,7 @@ import com.fahadali.oneos.R
 import com.fahadali.oneos.core.model.OneiosPlain
 import com.fahadali.oneos.core.model.OneiosTool
 import com.fahadali.oneos.core.root.OneiosSteps
+import com.fahadali.oneos.session.AppUpdater
 import com.fahadali.oneos.session.OneiosGunyahPrefs
 import com.fahadali.oneos.session.OneiosJob
 import com.fahadali.oneos.session.OneiosToolJob
@@ -161,7 +162,8 @@ internal object OneiosStepRow {
     }
 
     fun updates(ctx: Context, steps: OneiosSteps.View = OneiosSteps.of(input(ctx))) =
-        steps.updates(UpdateCheck.latestRuntime(ctx), BuildConfig.VERSION_CODE, UpdateCheck.app, OneiosJob.gpuUnsupported == null)
+        steps.updates(UpdateCheck.latestRuntime(ctx), BuildConfig.VERSION_CODE, AppUpdater.state.update, OneiosJob.gpuUnsupported == null)
+            .forPriority(AppUpdater.priority(ctx))
 
     /** Resolve the engine once for the page, its checklist and its primary action. */
     fun state(ctx: Context): OneiosJob.State {

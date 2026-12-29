@@ -210,6 +210,16 @@ object OneiosAppReleases {
  * it, then the app, whose install restarts it).
  */
 object OneiosUpdates {
+    enum class Priority { CHECKING, APP, SYSTEM }
+
+    /** A cached runtime can be available before this process has checked for the matching APK. */
+    fun priority(checking: Boolean, installing: Boolean, offerApp: Boolean): Priority = when {
+        installing -> Priority.APP
+        checking -> Priority.CHECKING
+        offerApp -> Priority.APP
+        else -> Priority.SYSTEM
+    }
+
     data class Available(
         /** The newer release's runtime version; null: the staged one is the newest (or none is staged). */
         val runtime: String? = null,
@@ -219,6 +229,13 @@ object OneiosUpdates {
         val app: String? = null,
     ) {
         val any: Boolean get() = runtime != null || kernel != null || app != null
+
+        /** Only show the update that tapping the banner will start. */
+        fun forPriority(priority: Priority): Available = when (priority) {
+            Priority.CHECKING -> Available()
+            Priority.APP -> Available(app = app)
+            Priority.SYSTEM -> copy(app = null)
+        }
 
         /** Whether the tap needs iOS 27's page (the runtime and the kernel run there); false: only the app. */
         val needsPage: Boolean get() = runtime != null || kernel != null

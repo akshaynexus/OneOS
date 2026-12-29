@@ -12,6 +12,7 @@ import com.fahadali.oneos.BuildConfig
 import com.fahadali.oneos.core.model.AppUpdate
 import com.fahadali.oneos.core.model.AppUpdatePolicy
 import com.fahadali.oneos.core.model.OneiosFailure
+import com.fahadali.oneos.core.model.OneiosUpdates
 import com.fahadali.oneos.core.model.SuState
 import com.fahadali.oneos.core.root.RootScript
 import com.fahadali.oneos.core.root.SuProbe
@@ -93,7 +94,9 @@ object AppUpdater : BackgroundJob<AppUpdater.State>(State(), "oneos-update") {
     /** Snoozes update banners/prompts for [update]'s release tag ("Later"). Manual checks still offer it. */
     fun snooze(ctx: Context, update: AppUpdate) {
         prefs(ctx).edit().putString(KEY_SNOOZED, AppUpdatePolicy.snoozeKey(update)).apply()
-        update(state)
+        // Dismissing a failed install also dismisses its retry banner.
+        val current = state
+        update(if (current.phase == Phase.FAILED && current.update == update) State(Phase.AVAILABLE, update) else current)
     }
 
     fun snoozedKey(ctx: Context): String? = prefs(ctx).getString(KEY_SNOOZED, null)
@@ -109,6 +112,12 @@ object AppUpdater : BackgroundJob<AppUpdater.State>(State(), "oneos-update") {
         val active = state.busy || state.phase == Phase.FAILED || state.phase == Phase.CONFIRM
         return AppUpdatePolicy.shouldShowBanner(update, BuildConfig.VERSION_CODE, snoozedKey(ctx), active)
     }
+
+    fun priority(ctx: Context) = OneiosUpdates.priority(
+        checking = UpdateCheck.isRunning || state.phase == Phase.CHECKING,
+        installing = replacingApp,
+        offerApp = shouldShowBanner(ctx),
+    )
 
     /**
      * The team's test channel (Debug settings): update.json from the owner's Drive instead of GitHub, on

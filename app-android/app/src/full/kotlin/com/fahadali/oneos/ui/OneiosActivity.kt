@@ -328,14 +328,14 @@ class OneiosActivity : EdgeToEdgeActivity() {
                 runtime + getString(R.string.oneios_update_ikernel_about), chevron = true,
             ) { OneiosReporting.startNativeUpgrade(this) }
         }
-        val showUpdateRow = avail.any && (avail.needsPage || AppUpdater.shouldShowBanner(this, UpdateCheck.app))
-        if (showUpdateRow && idle && !toolBusy && st?.sessionOpen != true && !AppUpdater.state.busy) {
+        if (avail.any && idle && !toolBusy && st?.sessionOpen != true && !AppUpdater.state.busy) {
             val summary = avail.parts.joinToString(" · ") + "\n" + getString(R.string.oneios_update_available_tap)
             PrebootCards.row(state, getString(R.string.oneios_update_available_title), summary, chevron = true) {
                 when {
+                    avail.app != null -> FixActions.confirmAppUpdate(this)
                     avail.runtime != null -> OneiosActions.download(this, null)
                     avail.kernel != null -> action(OneiosSteps.Id.KERNEL, steps.step(OneiosSteps.Id.KERNEL).state)?.invoke()
-                    else -> FixActions.confirmAppUpdate(this)
+                    else -> Unit
                 }
             }
         }

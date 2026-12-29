@@ -557,8 +557,7 @@ class SystemsFragment : Fragment() {
         val u = com.fahadali.oneos.session.AppUpdater.state
         val next = u.update?.takeIf { it.newerThan(com.fahadali.oneos.BuildConfig.VERSION_CODE) }
         val avail = OneiosStepRow.updates(ctx)
-        val appActive = u.busy || u.phase == com.fahadali.oneos.session.AppUpdater.Phase.FAILED || u.phase == com.fahadali.oneos.session.AppUpdater.Phase.CONFIRM
-        if (avail.needsPage && !appActive && banner != null) {
+        if (avail.needsPage && banner != null) {
             root.findViewById<TextView>(R.id.systems_update_title).text = getString(R.string.oneios_update_available_title)
             root.findViewById<TextView>(R.id.systems_update_text).text = avail.parts.joinToString(" · ")
             val action = root.findViewById<TextView>(R.id.systems_update_action)
@@ -572,8 +571,7 @@ class SystemsFragment : Fragment() {
             banner.visibility = View.VISIBLE
             return
         }
-        val showAppBanner = com.fahadali.oneos.session.AppUpdater.shouldShowBanner(ctx, next)
-        if (next != null && showAppBanner && banner != null) {
+        if (next != null && avail.app != null && banner != null) {
             // 0.4.47 (owner: "the update bar is so small on the main page"): a banner with the version,
             // what it fixes or its progress, and an Update button; the whole card is the tap target.
             val system = EnvironmentNavigation.preparedImage(ctx)?.takeIf { next.changes(it.id) }
