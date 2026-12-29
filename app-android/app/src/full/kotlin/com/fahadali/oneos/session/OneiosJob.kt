@@ -932,7 +932,8 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
                     },
                 ),
             )
-            "iKernel files verified."
+            val healed = healAddonsAfterUpdate(app)
+            if (healed == null) "iKernel files verified." else "iKernel files verified; $healed"
         }
 
     /** Prepare the separate experimental macOS root (`$STAGE/ikernel-macos-root`) in One UI. Never touches iOS. */
@@ -1305,6 +1306,14 @@ object OneiosJob : BackgroundJob<OneiosJob.State>(State(), "oneos-oneios") {
                 say("Staging session script ${idx + 1} of ${files.size}: ${s.name}…")
                 val staged = root(app, OneiosRoot.Verb.SCRIPT, listOf(s.name, s.bytes.size.toString(), s.sha256), RootShell.Feed { it.write(s.bytes) })
                 if (!staged.ok) break
+            }
+            if (engine != OneiosEngine.GUNYAH && state.status?.guestOs != OneiosStatus.GUEST_OS_MACOS && !cancelled) {
+                say("Checking patches and SAPD kit…")
+                upgrade?.step(Stage.PREFLIGHT, label = "Checking patches and SAPD kit…")
+                healAddonsAfterUpdate(app)?.let {
+                    upgrade?.noteLine(it)
+                    say(it)
+                }
             }
             say("Running pre-switch checks…")
             upgrade?.step(Stage.PREFLIGHT, label = "Running pre-switch checks…")
